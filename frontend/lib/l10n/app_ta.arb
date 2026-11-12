@@ -2149,5 +2149,521 @@
   "signingIn": "உள்நுழைகிறது…",
   "@signingIn": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTitle": "குழு ஒப்பந்தம்",
+  "@agreementTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementIntro": "குழு தொடங்கும் முன் ஒவ்வொரு உறுப்பினரும் இந்த நிபந்தனைகளில் கையொப்பமிடுவார். செயலியில் கையொப்பமிட்ட பின், இவை உறுப்பினர்களுக்கிடையேயான கட்டுப்படும் ஒப்பந்தம் ஆகும்.",
+  "@agreementIntro": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermPay": "ஒவ்வொரு சுற்றிலும் ({interval}) செலுத்த வேண்டிய தேதிக்குள் நான் {amount} செலுத்துவேன்.",
+  "@agreementTermPay": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermUntilEnd": "ஒவ்வொரு உறுப்பினரும் ஒருமுறை தொகையைப் பெறும் வரை, நான் என்னுடையதைப் பெற்ற பிறகும், தொடர்ந்து செலுத்துவேன்.",
+  "@agreementTermUntilEnd": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermOrder": "அமைப்பாளர் குழுவைத் தொடங்கும்போது முறை வரிசை ({rule}) நிர்ணயிக்கப்படும், நான் அதை ஏற்கிறேன்.",
+  "@agreementTermOrder": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermDirect": "ஒவ்வொரு சுற்றிலும் அந்தச் சுற்றின் பெறுநருக்கு நேரடியாகச் செலுத்துவேன்.",
+  "@agreementTermDirect": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermViaOrganizer": "ஒவ்வொரு சுற்றிலும் அமைப்பாளருக்குச் செலுத்துவேன்; அவர் தொகையைப் பெறுநரிடம் ஒப்படைப்பார்.",
+  "@agreementTermViaOrganizer": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermFirstDue": "முதல் கட்டணம் {date} அன்று செலுத்த வேண்டும்.",
+  "@agreementTermFirstDue": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermRecord": "தவறிய மற்றும் தாமதமான கட்டணங்கள் குழுவின் பகிரப்பட்ட பதிவில் பதியப்படும்; அதை ஒவ்வொரு உறுப்பினரும் பார்க்கலாம்.",
+  "@agreementTermRecord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermApp": "Pay&Save பதிவை வைத்திருக்கும். அது பணத்தை வைத்திருக்கவோ நகர்த்தவோ செய்யாது.",
+  "@agreementTermApp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementSign": "நான் ஒப்புக்கொண்டு கையொப்பமிடுகிறேன்",
+  "@agreementSign": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementSignedOn": "நீங்கள் {date} அன்று கையொப்பமிட்டீர்கள்",
+  "@agreementSignedOn": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementSignedCount": "{total} உறுப்பினர்களில் {signed} பேர் கையொப்பமிட்டுள்ளனர்",
+  "@agreementSignedCount": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementSignedToast": "ஒப்பந்தத்தில் கையொப்பமிடப்பட்டது",
+  "@agreementSignedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementChanged": "நீங்கள் கையொப்பமிட்ட பின் நிபந்தனைகள் மாறியுள்ளன. மீண்டும் படித்து கையொப்பமிடுங்கள்.",
+  "@agreementChanged": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "signedWord": "கையொப்பமிட்டார்",
+  "@signedWord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notSignedWord": "இன்னும் கையொப்பமிடவில்லை",
+  "@notSignedWord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "setupAgreementAllSigned": "அனைவரும் ஒப்பந்தத்தில் கையொப்பமிட்டனர்",
+  "@setupAgreementAllSigned": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "setupAgreementMissing": "இன்னும் {count} பேர் ஒப்பந்தத்தில் கையொப்பமிட வேண்டும்",
+  "@setupAgreementMissing": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "setupVerificationNeeded": "{count} பேர் முதலில் தங்கள் அடையாளத்தை உறுதிப்படுத்த வேண்டும்",
+  "@setupVerificationNeeded": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "setupLargeCircleNote": "பெரிய குழு: அமைப்பாளரும் முதல் மூன்றில் ஒரு பங்கு முறைகளைப் பெறும் உறுப்பினர்களும் உறுதிப்படுத்தப்பட்டவர்களாக இருக்க வேண்டும்.",
+  "@setupLargeCircleNote": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryAgreementSigned": "{name} ஒப்பந்தத்தில் கையொப்பமிட்டார்",
+  "@entryAgreementSigned": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryPayoutConfirmed": "தொகை பெறப்பட்டது · சுற்று {cycle}",
+  "@entryPayoutConfirmed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryOther": "பதிவு உள்ளீடு",
+  "@entryOther": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "confirmReceived": "பெற்றதை உறுதிப்படுத்து",
+  "@confirmReceived": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "confirmPayoutTitle": "சுற்று {cycle} தொகை உங்களுக்கு வந்ததா?",
+  "@confirmPayoutTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "confirmPayoutBody": "பணம் உங்கள் கையில் அல்லது கணக்கில் வந்த பிறகே உறுதிப்படுத்துங்கள். இந்த உறுதிப்படுத்தலைக் குழுவில் அனைவரும் பார்ப்பார்கள்.",
+  "@confirmPayoutBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "confirmPayoutYes": "ஆம், பெற்றுக்கொண்டேன்",
+  "@confirmPayoutYes": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notYetLabel": "இன்னும் இல்லை",
+  "@notYetLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payoutConfirmedToast": "நன்றி. நீங்கள் தொகையைப் பெற்றதைக் குழு பார்க்கலாம்.",
+  "@payoutConfirmedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payoutReceivedOn": "{date} பெறப்பட்டது",
+  "@payoutReceivedOn": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "newlyAddedLabel": "புதியது",
+  "@newlyAddedLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payoutChangedTitle": "{name} {when} அன்று பணம் பெறும் முறையை மாற்றினார்",
+  "@payoutChangedTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payoutChangedBody": "புதிய கணக்குக்குச் செலுத்தும் முன், உங்களுக்கு ஏற்கனவே தெரிந்த எண்ணில் {name}-ஐ அழையுங்கள். Pay&Save வேறு எங்கும் செலுத்தச் சொல்லாது.",
+  "@payoutChangedBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payoutChangedAdded": "சேர்க்கப்பட்டது: {methods}",
+  "@payoutChangedAdded": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payoutChangedBefore": "முன்பு: {methods}",
+  "@payoutChangedBefore": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifPayoutDetailsChanged": "ஒரு உறுப்பினர் பணம் பெறும் முறையை மாற்றினார்",
+  "@notifPayoutDetailsChanged": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifPayoutDetailsChangedBody": "புதிய விவரங்களுக்குச் செலுத்தும் முன் தொலைபேசியில் அவரிடம் உறுதிசெய்யுங்கள்.",
+  "@notifPayoutDetailsChangedBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifPayoutConfirmed": "பெறுநர் சுற்று {cycle} தொகையை உறுதிப்படுத்தினார்",
+  "@notifPayoutConfirmed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifAgreementReady": "அனைவரும் கையொப்பமிட்டனர். நீங்கள் குழுவைத் தொடங்கலாம்.",
+  "@notifAgreementReady": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errNicAgeMismatch": "உங்கள் வயது தேசிய அடையாள அட்டையில் உள்ள பிறந்த தேதியுடன் பொருந்தவில்லை.",
+  "@errNicAgeMismatch": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errNicUnderAge": "Pay&Save-ஐப் பயன்படுத்த உங்களுக்கு 18 வயது அல்லது அதற்கு மேல் இருக்க வேண்டும்.",
+  "@errNicUnderAge": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errAccountSuspended": "இந்தக் கணக்கு இடைநிறுத்தப்பட்டுள்ளது. Pay&Save உதவியைத் தொடர்புகொள்ளுங்கள்.",
+  "@errAccountSuspended": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errKycRequired": "இவ்வளவு பெரிய குழுவை நடத்த உங்கள் அடையாளத்தை உறுதிப்படுத்துங்கள்.",
+  "@errKycRequired": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errKycRequiredForTurns": "பெரிய குழுவின் முதல் முறைகளைப் பெறும் உறுப்பினர்கள் தங்கள் அடையாளத்தை உறுதிப்படுத்த வேண்டும்.",
+  "@errKycRequiredForTurns": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errCircleNameNotAllowed": "சீட்டுத் தொகை உறுப்பினர்கள் செலுத்துவது மட்டுமே. லாபம் அல்லது வருமானம் உறுதியளிக்கும் சொற்களை நீக்குங்கள்.",
+  "@errCircleNameNotAllowed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errAgreementNotSigned": "குழு தொடங்கும் முன் ஒவ்வொரு உறுப்பினரும் ஒப்பந்தத்தில் கையொப்பமிட வேண்டும்.",
+  "@errAgreementNotSigned": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errCycleNotClosed": "இந்தச் சுற்றின் தொகை இன்னும் வழங்கப்படவில்லை.",
+  "@errCycleNotClosed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errAlreadyReported": "நீங்கள் ஏற்கனவே இதைப் புகாரளித்துள்ளீர்கள். எங்கள் குழு அதைப் பார்க்கும்.",
+  "@errAlreadyReported": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errAccountHasCircles": "முதலில் உங்கள் குழுக்களை முடியுங்கள் அல்லது விலகுங்கள். நடைபெறும் குழுவுக்கு கடைசி முறை வரை ஒவ்வொரு உறுப்பினரும் தேவை.",
+  "@errAccountHasCircles": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "identityVerified": "உறுதிப்படுத்தப்பட்டது",
+  "@identityVerified": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycTitle": "உங்கள் அடையாளத்தை உறுதிப்படுத்துங்கள்",
+  "@kycTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycRowHint": "அடையாள அட்டைப் படங்களும் செல்ஃபியும் · பெரிய குழுக்களுக்குத் தேவை",
+  "@kycRowHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycIntro": "உங்கள் அடையாள அட்டையின் இரு பக்கங்களையும் ஒரு செல்ஃபியையும் படம் எடுங்கள். அட்டை உங்களுடையது என்பதையும் உங்கள் கணக்குடன் பொருந்துவதையும் சரிபார்ப்போம்.",
+  "@kycIntro": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycWhyLarge": "ஒரு முறைக்கு LKR 100,000-க்கு மேல் அல்லது 10-க்கும் மேற்பட்ட உறுப்பினர்களுடன் குழுக்களை ஒழுங்கமைக்கலாம்",
+  "@kycWhyLarge": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycWhyEarly": "பெரிய குழுவில் முந்தைய முறையைப் பெறலாம்",
+  "@kycWhyEarly": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycWhyBadge": "உங்களுடன் சேமிப்பவர்களுக்கு உறுதிப்படுத்தப்பட்ட அடையாளத்தைக் காட்டலாம்",
+  "@kycWhyBadge": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycPhotosTitle": "மூன்று படங்கள்",
+  "@kycPhotosTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycNicFront": "அடையாள அட்டை · முன்பக்கம்",
+  "@kycNicFront": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycNicFrontHint": "தட்டையாக, நல்ல வெளிச்சத்தில், நான்கு மூலைகளும் தெரியும்படி",
+  "@kycNicFrontHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycNicBack": "அடையாள அட்டை · பின்பக்கம்",
+  "@kycNicBack": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycNicBackHint": "பார்கோடு உள்ள பக்கம்",
+  "@kycNicBackHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycSelfie": "செல்ஃபி",
+  "@kycSelfie": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycSelfieHint": "கேமராவைப் பாருங்கள், தொப்பி அல்லது குளிர்கண்ணாடி வேண்டாம்",
+  "@kycSelfieHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycTakePhoto": "படம் எடு",
+  "@kycTakePhoto": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycRetake": "மீண்டும் எடு",
+  "@kycRetake": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycPhotoTaken": "படம் எடுக்கப்பட்டது",
+  "@kycPhotoTaken": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycPrivacy": "உங்கள் படங்கள் சரிபார்ப்புக்காக மட்டுமே எங்கள் அடையாளப் பங்காளருக்குச் செல்லும். Pay&Save முடிவை மட்டும் வைத்திருக்கும், படங்களை அல்ல.",
+  "@kycPrivacy": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycSubmit": "என் அடையாளத்தைச் சரிபார்",
+  "@kycSubmit": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycAttemptsLeft": "இன்று {count} முயற்சிகள் மீதமுள்ளன",
+  "@kycAttemptsLeft": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycNoAttempts": "இன்று முயற்சிகள் இல்லை. நாளை மீண்டும் முயலுங்கள்.",
+  "@kycNoAttempts": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycUnavailable": "அடையாளச் சரிபார்ப்பு விரைவில் தொடங்கும். சிறிய குழுக்கள் அது இல்லாமலே இயங்கும்.",
+  "@kycUnavailable": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycApprovedToast": "நீங்கள் உறுதிப்படுத்தப்பட்டீர்கள்",
+  "@kycApprovedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycVerifiedTitle": "நீங்கள் உறுதிப்படுத்தப்பட்டவர்",
+  "@kycVerifiedTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycVerifiedBody": "உங்கள் அடையாள அட்டையும் செல்ஃபியும் உங்கள் கணக்குடன் பொருந்தின. உங்களுடன் சேமிப்பவர்கள் உறுதிப்படுத்தப்பட்ட அடையாளத்தைப் பார்ப்பார்கள்.",
+  "@kycVerifiedBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycVerifiedOn": "{date} அன்று உறுதிப்படுத்தப்பட்டது",
+  "@kycVerifiedOn": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycInReview": "ஒருவர் உங்கள் படங்களைச் சரிபார்க்கிறார்",
+  "@kycInReview": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycNotMatched": "உங்களை உறுதிப்படுத்த முடியவில்லை",
+  "@kycNotMatched": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycReasonNicUnreadable": "அடையாள அட்டை எண்ணைப் படிக்க முடியவில்லை. தெளிவான படம் எடுங்கள்.",
+  "@kycReasonNicUnreadable": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycReasonNicMismatch": "படத்தில் உள்ள அடையாள அட்டை உங்கள் கணக்கில் உள்ளதல்ல.",
+  "@kycReasonNicMismatch": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycReasonNameMismatch": "அட்டையில் உள்ள பெயர் உங்கள் கணக்குப் பெயருடன் பொருந்தவில்லை.",
+  "@kycReasonNameMismatch": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycReasonLiveness": "செல்ஃபி உங்களுடையதாக, நேரடியாக எடுக்கப்பட வேண்டும்.",
+  "@kycReasonLiveness": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "kycReasonFace": "செல்ஃபி அடையாள அட்டைப் படத்துடன் தெளிவாகப் பொருந்தவில்லை.",
+  "@kycReasonFace": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockTitle": "செயலிப் பூட்டு",
+  "@appLockTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockHint": "Pay&Save திறக்கும்போதும் கட்டணங்களை உறுதிப்படுத்தும் முன்பும் PIN கேட்கவும்",
+  "@appLockHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockBiometricsToggle": "கைரேகை அல்லது முகம் மூலம் திறக்கவும்",
+  "@appLockBiometricsToggle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockEnterPin": "உங்கள் PIN-ஐ உள்ளிடுங்கள்",
+  "@appLockEnterPin": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockPinHint": "4 முதல் 6 இலக்கங்கள்",
+  "@appLockPinHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockWrongPin": "தவறான PIN. {left} முயற்சிகள் மீதமுள்ளன.",
+  "@appLockWrongPin": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockUseBiometrics": "கைரேகை அல்லது முகத்தைப் பயன்படுத்து",
+  "@appLockUseBiometrics": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockForgot": "PIN மறந்துவிட்டதா? வெளியேறி உங்கள் கடவுச்சொல்லுடன் மீண்டும் உள்நுழையுங்கள்.",
+  "@appLockForgot": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockBioReason": "Pay&Save-ஐத் திறக்கவும்",
+  "@appLockBioReason": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockConfirmReason": "இது நீங்கள்தான் என்பதை உறுதிப்படுத்துங்கள்",
+  "@appLockConfirmReason": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockConfirmTitle": "இது நீங்கள்தான் என்பதை உறுதிப்படுத்துங்கள்",
+  "@appLockConfirmTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockConfirmBody": "தொடர உங்கள் PIN-ஐ உள்ளிடுங்கள்.",
+  "@appLockConfirmBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockSetTitle": "செயலி PIN-ஐ அமையுங்கள்",
+  "@appLockSetTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockSetBody": "உங்கள் வீட்டில் மற்றவர்களுக்குத் தெரியாத 4–6 இலக்கங்களைத் தேர்ந்தெடுங்கள். அது இந்தத் தொலைபேசியை விட்டு வெளியேறாது.",
+  "@appLockSetBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockChoosePin": "ஒரு PIN-ஐத் தேர்ந்தெடுங்கள்",
+  "@appLockChoosePin": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockRepeatPin": "அதே PIN-ஐ மீண்டும் உள்ளிடுங்கள்",
+  "@appLockRepeatPin": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockMismatch": "PIN-கள் பொருந்தவில்லை. மீண்டும் தொடங்குங்கள்.",
+  "@appLockMismatch": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockDelete": "இலக்கத்தை நீக்கு",
+  "@appLockDelete": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockOk": "முடிந்தது",
+  "@appLockOk": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "appLockDigitsEntered": "{count} இலக்கங்கள் உள்ளிடப்பட்டன",
+  "@appLockDigitsEntered": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportAction": "புகாரளி",
+  "@reportAction": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportPersonAction": "இவரைப் புகாரளி",
+  "@reportPersonAction": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportCircleAction": "இந்தக் குழுவைப் புகாரளி",
+  "@reportCircleAction": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportCircleHint": "ஏதோ தவறாகத் தெரிகிறது, உதாரணமாக உறுதியளிக்கப்பட்ட லாபம்",
+  "@reportCircleHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportTitle": "{name}-ஐப் புகாரளி",
+  "@reportTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportBody": "எங்கள் பாதுகாப்புக் குழு ஒவ்வொரு புகாரையும் பார்க்கும். யார் புகாரளித்தார் என்று அவர்களுக்குச் சொல்லப்படாது.",
+  "@reportBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportReasonScam": "பணம் எடுத்தார் அல்லது ஏமாற்ற முயன்றார்",
+  "@reportReasonScam": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportReasonPayOutside": "வேறு கணக்குக்குச் செலுத்தச் சொன்னார்",
+  "@reportReasonPayOutside": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportReasonImpersonation": "வேறொருவராக நடிக்கிறார்",
+  "@reportReasonImpersonation": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportReasonPyramid": "லாபம் அல்லது வட்டி உறுதியளிக்கிறது",
+  "@reportReasonPyramid": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportReasonHarassment": "தொல்லை அல்லது மிரட்டல்",
+  "@reportReasonHarassment": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportReasonOther": "வேறு ஏதாவது",
+  "@reportReasonOther": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportDetailsLabel": "என்ன நடந்தது? (விருப்பம்)",
+  "@reportDetailsLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportDetailsHint": "தேதிகள், தொகைகள், சொன்னவை எங்களை விரைவாகச் செயல்பட உதவும்",
+  "@reportDetailsHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportUrgent": "நீங்கள் பணத்தை இழந்திருந்தால், காவல்துறையிடமும் தெரிவியுங்கள். Pay&Save குழுவின் பதிவை அவர்களுக்கு வழங்கலாம்.",
+  "@reportUrgent": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportSend": "புகாரை அனுப்பு",
+  "@reportSend": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "reportSentToast": "நன்றி. எங்கள் பாதுகாப்புக் குழு அதைப் பார்க்கும்.",
+  "@reportSentToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "scamWarning": "குழுவின் 'யாருக்குச் செலுத்த' அட்டையில் உள்ள விவரங்களுக்கு மட்டும் செலுத்துங்கள். Pay&Save உங்கள் OTP அல்லது PIN-ஐக் கேட்காது.",
+  "@scamWarning": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "exportDataTitle": "என் தரவைப் பதிவிறக்கு",
+  "@exportDataTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "exportDataHint": "Pay&Save உங்களைப் பற்றி வைத்திருக்கும் அனைத்தின் நகல்",
+  "@exportDataHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "deleteAccountTitle": "என் கணக்கை நீக்கு",
+  "@deleteAccountTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "deleteAccountBody": "இதைத் திரும்பப் பெற முடியாது.",
+  "@deleteAccountBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "deleteAccountWhatGoes": "உங்கள் பெயர், தொலைபேசி, மின்னஞ்சல், அடையாள அட்டை, படம், கட்டண விவரங்கள், நண்பர்கள், செய்திகள் நீக்கப்படும்.",
+  "@deleteAccountWhatGoes": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "deleteAccountWhatStays": "நீங்கள் இருந்த குழுக்களின் பதிவுகள் 'நீக்கப்பட்ட உறுப்பினர்' என்று இருக்கும், ஏனெனில் மற்ற உறுப்பினர்கள் அவற்றைச் சார்ந்துள்ளனர்.",
+  "@deleteAccountWhatStays": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "deleteAccountCircles": "நடைபெறும் குழுவில் இருக்கும்போது அல்லது தொடங்காத குழுவை ஒழுங்கமைக்கும்போது நீக்க முடியாது.",
+  "@deleteAccountCircles": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "deleteAccountConfirm": "என் கணக்கை நீக்கு",
+  "@deleteAccountConfirm": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

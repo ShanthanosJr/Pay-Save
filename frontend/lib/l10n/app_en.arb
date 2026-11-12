@@ -1660,5 +1660,290 @@
   "yourDataNeverTitle": "What never happens",
   "yourDataNeverBody": "Pay&Save never holds or moves your money. Community officers never see your name or phone number. Nothing is shared outside your circle unless every member agrees.",
   "loadingLabel": "Loading",
-  "signingIn": "Signing you in…"
+  "signingIn": "Signing you in…",
+  "agreementTitle": "Circle agreement",
+  "agreementIntro": "Every member signs these terms before the circle starts. Signed in the app, they are a binding agreement between the members.",
+  "agreementTermPay": "I will pay {amount} every cycle ({interval}) by the due date.",
+  "@agreementTermPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "interval": {
+        "type": "String"
+      }
+    }
+  },
+  "agreementTermUntilEnd": "I will keep paying until every member has received the pot once, including after I receive mine.",
+  "agreementTermOrder": "Turn order ({rule}) is fixed when the organizer starts the circle, and I accept it.",
+  "@agreementTermOrder": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "agreementTermDirect": "Each cycle I pay that cycle's recipient directly.",
+  "agreementTermViaOrganizer": "Each cycle I pay the organizer, who hands the pot to the recipient.",
+  "agreementTermFirstDue": "The first payment is due on {date}.",
+  "@agreementTermFirstDue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "agreementTermRecord": "Missed and late payments are recorded on the circle's shared record, which every member can see.",
+  "agreementTermApp": "Pay&Save keeps the record. It does not hold or move money.",
+  "agreementSign": "I agree and sign",
+  "agreementSignedOn": "You signed on {date}",
+  "@agreementSignedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "agreementSignedCount": "{signed} of {total} members have signed",
+  "@agreementSignedCount": {
+    "placeholders": {
+      "signed": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "agreementSignedToast": "Agreement signed",
+  "agreementChanged": "The terms changed since you signed. Read them again and sign.",
+  "signedWord": "Signed",
+  "notSignedWord": "Not signed yet",
+  "setupAgreementAllSigned": "Everyone signed the agreement",
+  "setupAgreementMissing": "{count} still to sign the agreement",
+  "@setupAgreementMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setupVerificationNeeded": "{count} must verify their identity first",
+  "@setupVerificationNeeded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setupLargeCircleNote": "Large circle: the organizer and the members who take the first third of the turns must be verified.",
+  "entryAgreementSigned": "{name} signed the agreement",
+  "@entryAgreementSigned": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "entryPayoutConfirmed": "Pot received · cycle {cycle}",
+  "@entryPayoutConfirmed": {
+    "placeholders": {
+      "cycle": {
+        "type": "int"
+      }
+    }
+  },
+  "entryOther": "Record entry",
+  "confirmReceived": "Confirm received",
+  "confirmPayoutTitle": "Did the cycle {cycle} pot reach you?",
+  "@confirmPayoutTitle": {
+    "placeholders": {
+      "cycle": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmPayoutBody": "Confirm only when the money is in your hands or your account. Everyone in the circle sees this confirmation.",
+  "confirmPayoutYes": "Yes, I received it",
+  "notYetLabel": "Not yet",
+  "payoutConfirmedToast": "Thank you. The circle can see you received the pot.",
+  "payoutReceivedOn": "Received {date}",
+  "@payoutReceivedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "newlyAddedLabel": "New",
+  "payoutChangedTitle": "{name} changed how they are paid on {when}",
+  "@payoutChangedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutChangedBody": "Call {name} on a number you already know before paying a new account. Pay&Save never asks you to pay anywhere else.",
+  "@payoutChangedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutChangedAdded": "Added: {methods}",
+  "@payoutChangedAdded": {
+    "placeholders": {
+      "methods": {
+        "type": "String"
+      }
+    }
+  },
+  "payoutChangedBefore": "Before: {methods}",
+  "@payoutChangedBefore": {
+    "placeholders": {
+      "methods": {
+        "type": "String"
+      }
+    }
+  },
+  "notifPayoutDetailsChanged": "A member changed how they are paid",
+  "notifPayoutDetailsChangedBody": "Check with them by phone before paying the new details.",
+  "notifPayoutConfirmed": "The recipient confirmed the cycle {cycle} pot",
+  "@notifPayoutConfirmed": {
+    "placeholders": {
+      "cycle": {
+        "type": "int"
+      }
+    }
+  },
+  "notifAgreementReady": "Everyone signed. You can start the circle.",
+  "errNicAgeMismatch": "Your age does not match the date of birth in your NIC.",
+  "errNicUnderAge": "You must be 18 or older to use Pay&Save.",
+  "errAccountSuspended": "This account is suspended. Contact Pay&Save support.",
+  "errKycRequired": "Verify your identity to run a circle this large.",
+  "errKycRequiredForTurns": "Members who take the first turns of a large circle must verify their identity.",
+  "errCircleNameNotAllowed": "A seettu pot is only what members pay in. Remove words that promise profit or returns.",
+  "errAgreementNotSigned": "Every member must sign the agreement before the circle starts.",
+  "errCycleNotClosed": "This cycle has not been paid out yet.",
+  "errAlreadyReported": "You already reported this. Our team will look at it.",
+  "errAccountHasCircles": "Finish or leave your circles first. A running circle needs every member until the last turn.",
+  "identityVerified": "Verified",
+  "kycTitle": "Verify your identity",
+  "kycRowHint": "NIC photos and a selfie · needed for large circles",
+  "kycIntro": "Take photos of both sides of your NIC and a selfie. We check that the NIC is yours and matches your account.",
+  "kycWhyLarge": "Organise circles above LKR 100,000 a turn or with more than 10 members",
+  "kycWhyEarly": "Take an early turn in a large circle",
+  "kycWhyBadge": "Show a Verified badge to the people you save with",
+  "kycPhotosTitle": "Three photos",
+  "kycNicFront": "NIC · front",
+  "kycNicFrontHint": "Flat, in good light, all four corners showing",
+  "kycNicBack": "NIC · back",
+  "kycNicBackHint": "The side with the barcode",
+  "kycSelfie": "Selfie",
+  "kycSelfieHint": "Face the camera, no hat or sunglasses",
+  "kycTakePhoto": "Take photo",
+  "kycRetake": "Retake",
+  "kycPhotoTaken": "Photo taken",
+  "kycPrivacy": "Your photos go to our identity partner only to check them. Pay&Save keeps the result, not the photos.",
+  "kycSubmit": "Check my identity",
+  "kycAttemptsLeft": "{count} tries left today",
+  "@kycAttemptsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kycNoAttempts": "No tries left today. Try again tomorrow.",
+  "kycUnavailable": "Identity checks open soon. Small circles work without them.",
+  "kycApprovedToast": "You are verified",
+  "kycVerifiedTitle": "You are verified",
+  "kycVerifiedBody": "Your NIC and selfie matched your account. People you save with see the Verified badge.",
+  "kycVerifiedOn": "Verified on {date}",
+  "@kycVerifiedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "kycInReview": "A person is checking your photos",
+  "kycNotMatched": "We could not verify you",
+  "kycReasonNicUnreadable": "The NIC number could not be read. Take a clearer photo.",
+  "kycReasonNicMismatch": "The NIC in the photo is not the one on your account.",
+  "kycReasonNameMismatch": "The name on the NIC does not match your account name.",
+  "kycReasonLiveness": "The selfie must be taken live, of you.",
+  "kycReasonFace": "The selfie does not clearly match the NIC photo.",
+  "appLockTitle": "App lock",
+  "appLockHint": "Ask for a PIN when Pay&Save opens and before confirming payments",
+  "appLockBiometricsToggle": "Unlock with fingerprint or face",
+  "appLockEnterPin": "Enter your PIN",
+  "appLockPinHint": "4 to 6 digits",
+  "appLockWrongPin": "Wrong PIN. {left} tries left.",
+  "@appLockWrongPin": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      }
+    }
+  },
+  "appLockUseBiometrics": "Use fingerprint or face",
+  "appLockForgot": "Forgot your PIN? Sign out and sign in again with your password.",
+  "appLockBioReason": "Unlock Pay&Save",
+  "appLockConfirmReason": "Confirm it is you",
+  "appLockConfirmTitle": "Confirm it is you",
+  "appLockConfirmBody": "Enter your PIN to continue.",
+  "appLockSetTitle": "Set an app PIN",
+  "appLockSetBody": "Choose 4 to 6 digits that others in your home do not know. It never leaves this phone.",
+  "appLockChoosePin": "Choose a PIN",
+  "appLockRepeatPin": "Enter the same PIN again",
+  "appLockMismatch": "The PINs did not match. Start again.",
+  "appLockDelete": "Delete digit",
+  "appLockOk": "Done",
+  "appLockDigitsEntered": "{count} digits entered",
+  "@appLockDigitsEntered": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportAction": "Report",
+  "reportPersonAction": "Report this person",
+  "reportCircleAction": "Report this circle",
+  "reportCircleHint": "Something looks wrong, like promised profits",
+  "reportTitle": "Report {name}",
+  "@reportTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reportBody": "Our safety team reviews every report. They are never told who reported them.",
+  "reportReasonScam": "Took money or tried to cheat",
+  "reportReasonPayOutside": "Asked me to pay a different account",
+  "reportReasonImpersonation": "Pretending to be someone else",
+  "reportReasonPyramid": "Promises profit or interest",
+  "reportReasonHarassment": "Harassment or threats",
+  "reportReasonOther": "Something else",
+  "reportDetailsLabel": "What happened? (optional)",
+  "reportDetailsHint": "Dates, amounts and what was said help us act faster",
+  "reportUrgent": "If you lost money, also tell the police. Pay&Save can give them the circle's record.",
+  "reportSend": "Send report",
+  "reportSentToast": "Thank you. Our safety team will look at it.",
+  "scamWarning": "Only pay the details on the circle's Pay-to card. Pay&Save never asks for your OTP or PIN.",
+  "exportDataTitle": "Download my data",
+  "exportDataHint": "A copy of everything Pay&Save holds about you",
+  "deleteAccountTitle": "Delete my account",
+  "deleteAccountBody": "This cannot be undone.",
+  "deleteAccountWhatGoes": "Your name, phone, email, NIC, photo, payment details, pals and messages are removed.",
+  "deleteAccountWhatStays": "Circle records you were part of stay, shown as 'Deleted member', because other members rely on them.",
+  "deleteAccountCircles": "You cannot delete while you are in a running circle or organise one that has not started.",
+  "deleteAccountConfirm": "Delete my account"
 }

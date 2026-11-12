@@ -133,3 +133,9 @@ export class RemoveMemberDto {
   @Length(3, 200)
   reason?: string;
 }
+
+export class SignAgreementDto {
+  @IsString()
+  @Matches(/^[0-9a-f]{64}$/)
+  termsHash!: string;
+}

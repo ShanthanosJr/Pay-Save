@@ -6,6 +6,7 @@ import { App } from 'supertest/types';
 import {
   RecordingSender,
   TestUser,
+  ageForNic,
   createTestApp,
   registerUser,
   verifyPhone,
@@ -96,7 +97,7 @@ describe('Profile, people and chat (e2e)', () => {
           username: '@Amaya.S',
           bio: 'Saving for a scooter',
           city: 'Kandy',
-          age: 32,
+          age: ageForNic('901230001V'),
         })
         .expect(200);
       expect(res.body).toMatchObject({
@@ -104,7 +105,7 @@ describe('Profile, people and chat (e2e)', () => {
         username: 'amaya.s',
         bio: 'Saving for a scooter',
         city: 'Kandy',
-        age: 32,
+        age: ageForNic('901230001V'),
         email: 'user01@social.e2e.test',
       });
 

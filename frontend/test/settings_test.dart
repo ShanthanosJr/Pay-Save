@@ -23,9 +23,10 @@ void main() {
     await tapText(tester, 'Maximised');
     expect(prefs.values['text_size'], 'maximised');
 
-    await tester.ensureVisible(find.byType(SwitchListTile));
+    final hidePreviews = find.widgetWithText(SwitchListTile, 'Hide message text in the chat list');
+    await tester.ensureVisible(hidePreviews);
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(hidePreviews);
     await tester.pumpAndSettle();
     expect(prefs.values['hide_chat_previews'], 'true');
 

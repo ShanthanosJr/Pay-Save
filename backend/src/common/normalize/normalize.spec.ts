@@ -77,3 +77,42 @@ describe('normalizeEmail', () => {
     expect(normalizeEmail('  Foo@Example.COM ')).toBe('foo@example.com');
   });
 });
+
+describe('NIC date of birth', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const nic = require('./nic') as typeof import('./nic');
+
+  it('reads both formats and the +500 offset for women', () => {
+    expect(nic.nicBirthDate('901230012V')).toBe('1990-05-02');
+    expect(nic.nicBirthDate('199012300123')).toBe('1990-05-02');
+    expect(nic.nicBirthDate('906230012V')).toBe('1990-05-02');
+    expect(nic.nicBirthDate('200000101234')).toBe('2000-01-01');
+  });
+
+  it('counts every year as a leap year', () => {
+    expect(nic.nicBirthDate('200006001234')).toBe('2000-02-29');
+    expect(nic.nicBirthDate('199006001234')).toBe('1990-03-01');
+    expect(nic.nicBirthDate('199006101234')).toBe('1990-03-01');
+    expect(nic.nicBirthDate('199036601234')).toBe('1990-12-31');
+  });
+
+  it('computes age on a date', () => {
+    expect(nic.ageOn('1990-05-02', '2026-05-01')).toBe(35);
+    expect(nic.ageOn('1990-05-02', '2026-05-02')).toBe(36);
+  });
+
+  it('rejects an age that disagrees with the NIC, and minors', () => {
+    expect(nic.assertAgeMatchesNic('901230012V', 36, '2026-11-11')).toBe(
+      '1990-05-02',
+    );
+    expect(nic.assertAgeMatchesNic('901230012V', 35, '2026-11-11')).toBe(
+      '1990-05-02',
+    );
+    expect(() =>
+      nic.assertAgeMatchesNic('901230012V', 30, '2026-11-11'),
+    ).toThrow('Age does not match');
+    expect(() =>
+      nic.assertAgeMatchesNic('201012300123', 18, '2026-11-11'),
+    ).toThrow('18 or older');
+  });
+});

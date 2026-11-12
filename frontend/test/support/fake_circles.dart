@@ -218,8 +218,18 @@ class FakeCirclesApi extends CirclesApi {
         'seatsTaken': c.members.length,
         'pendingInvitations': 0,
         'membersMissingPayout': <String>[],
-        'canStart': c.status == 'draft' && c.members.length >= 2,
+        'membersMissingAgreement': [for (final u in c.members) if (!c.signed.contains(u)) u],
+        'membersNeedingVerification': <String>[],
+        'canStart': c.status == 'draft' && c.members.length >= 2 && c.members.every(c.signed.contains),
       },
+      'agreement': {
+        'termsHash': 'ab' * 32,
+        'terms': {'collectionMode': 'direct_to_recipient'},
+        'signedUserIds': [for (final u in c.members) if (c.signed.contains(u)) u],
+        'signedByMe': c.signed.contains(me),
+        'mySignedAt': c.signed.contains(me) ? '2026-11-01T08:00:00Z' : null,
+      },
+      'largeCircle': false,
       'invitations': <Object>[],
       'cycles': c.cycles,
       'lottery': {'commitment': c.commitment, 'seed': c.status == 'draft' ? null : c.seed},
@@ -337,6 +347,23 @@ class FakeCirclesApi extends CirclesApi {
   Future<CircleDetail> commitLottery(String id) async {
     calls.add('commit:$id');
     _get(id).commitment = 'a1b2' * 16;
+    return _detailOf(id);
+  }
+
+  /// Nobody has signed the agreement yet.
+  void clearSignatures(String id) => _get(id).signed.clear();
+
+  @override
+  Future<CircleDetail> signAgreement(String id, String termsHash) async {
+    calls.add('sign:$id:$termsHash');
+    _get(id).signed.add(me);
+    return _detailOf(id);
+  }
+
+  @override
+  Future<CircleDetail> confirmPayout(String id, int cycleNumber) async {
+    calls.add('confirm-payout:$id:$cycleNumber');
+    _get(id).cycles.firstWhere((c) => c['number'] == cycleNumber)['payoutConfirmedAt'] = '2026-11-05T08:00:00Z';
     return _detailOf(id);
   }
 
@@ -533,4 +560,7 @@ class _C {
   final ledger = <Map<String, dynamic>>[];
   String? commitment;
   String? seed;
+
+  /// Who signed the circle agreement; everyone unless a test clears it.
+  late final signed = <String>{...members};
 }

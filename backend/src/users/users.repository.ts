@@ -24,8 +24,16 @@ export interface UserRecord {
   city: string | null;
   avatarUpdatedAt: Date | null;
   isCommunityOfficer: boolean;
+  birthDate: string | null;
+  kycTier: KycTier;
+  kycVerifiedAt: Date | null;
+  suspendedAt: Date | null;
+  deletedAt: Date | null;
   createdAt: Date;
 }
+
+/** 0 = phone verified, 1 = NIC photo + selfie matched, 2 = bank / national e-KYC. */
+export type KycTier = 0 | 1 | 2;
 
 export interface ProfilePatch {
   fullName?: string;
@@ -46,6 +54,7 @@ export interface NewUser {
   email: string;
   passwordHash: string;
   phoneVerifiedAt: Date;
+  birthDate: string;
 }
 
 interface Row {
@@ -69,12 +78,18 @@ interface Row {
   city: string | null;
   avatar_updated_at: Date | null;
   is_community_officer: boolean;
+  birth_date: string | null;
+  kyc_tier: number;
+  kyc_verified_at: Date | null;
+  suspended_at: Date | null;
+  deleted_at: Date | null;
   created_at: Date;
 }
 
 const COLUMNS = `id, full_name, display_name, age, phone_encrypted, phone_hash, nic_encrypted, email,
   email_verified_at, phone_verified_at, password_hash, refresh_token_hash, failed_login_count,
-  locked_until, language, username, bio, city, avatar_updated_at, is_community_officer, created_at`;
+  locked_until, language, username, bio, city, avatar_updated_at, is_community_officer,
+  to_char(birth_date, 'YYYY-MM-DD') AS birth_date, kyc_tier, kyc_verified_at, suspended_at, deleted_at, created_at`;
 
 const toUser = (r: Row): UserRecord => ({
   id: r.id,
@@ -96,6 +111,11 @@ const toUser = (r: Row): UserRecord => ({
   city: r.city,
   avatarUpdatedAt: r.avatar_updated_at,
   isCommunityOfficer: r.is_community_officer,
+  birthDate: r.birth_date,
+  kycTier: r.kyc_tier as KycTier,
+  kycVerifiedAt: r.kyc_verified_at,
+  suspendedAt: r.suspended_at,
+  deletedAt: r.deleted_at,
   createdAt: r.created_at,
 });
 
@@ -156,8 +176,8 @@ export class UsersRepository {
   async create(u: NewUser): Promise<UserRecord> {
     const user = await this.one(
       `INSERT INTO users (display_name, full_name, age, phone_encrypted, phone_hash, nic_encrypted, nic_hash,
-                          email, password_hash, phone_verified_at)
-       VALUES ($1, $1, $2, $3, $4, $5, $6, $7, $8, $9)
+                          email, password_hash, phone_verified_at, birth_date)
+       VALUES ($1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING ${COLUMNS}`,
       [
         u.fullName,
@@ -169,6 +189,7 @@ export class UsersRepository {
         u.email,
         u.passwordHash,
         u.phoneVerifiedAt,
+        u.birthDate,
       ],
     );
     return user as UserRecord;
@@ -262,5 +283,13 @@ export class UsersRepository {
        WHERE id = $1`,
       [userId, phoneEncrypted, phoneHash, verifiedAt],
     );
+  }
+
+  async isNicBanned(nicHash: string): Promise<boolean> {
+    const { rowCount } = await this.pool.query(
+      'SELECT 1 FROM banned_identities WHERE nic_hash = $1',
+      [nicHash],
+    );
+    return rowCount === 1;
   }
 }

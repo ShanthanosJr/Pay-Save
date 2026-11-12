@@ -8,6 +8,7 @@ import 'core/providers/text_scale_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/widgets/ps_brand_loader.dart';
+import 'features/trust/app_lock_ui.dart';
 import 'l10n/gen/app_localizations.dart';
 
 void main() {
@@ -46,7 +47,8 @@ class PayAndSaveApp extends ConsumerWidget {
           child: Consumer(
             builder: (context, ref, _) => PsSplashGate(
               ready: ref.watch(authControllerProvider.select((a) => a is! AuthUnknown)),
-              child: child!,
+              // a PIN or fingerprint before anything shows (CF-ID-06)
+              child: AppLockGate(child: child!),
             ),
           ),
         );

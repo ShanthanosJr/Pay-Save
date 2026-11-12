@@ -176,9 +176,10 @@ void main() {
     expect(find.text('+9477*****21'), findsOneWidget);
     expect(find.text('nadeeshi@example.com'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Verify'));
+    // the email row comes before the NIC row's identity check
+    await tester.ensureVisible(find.text('Verify').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Verify'));
+    await tester.tap(find.text('Verify').first);
     await tester.pumpAndSettle();
     await tester.pumpAndSettle();
     expect(find.text('Verify your email'), findsOneWidget);

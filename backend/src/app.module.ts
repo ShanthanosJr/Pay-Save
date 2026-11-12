@@ -1,6 +1,7 @@
 import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { AccountModule } from './account/account.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -19,7 +20,9 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { CommunityModule } from './community/community.module';
 import { StatementsModule } from './statements/statements.module';
 import { RemindersModule } from './reminders/reminders.module';
+import { ReportsModule } from './reports/reports.module';
 import { MessagingModule } from './messaging/messaging.module';
+import { KycModule } from './kyc/kyc.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { PayoutsModule } from './payouts/payouts.module';
 import { SocialModule } from './social/social.module';
@@ -44,6 +47,7 @@ import { UsersModule } from './users/users.module';
     HealthModule,
     AuthModule,
     UsersModule,
+    KycModule,
     LedgerModule,
     CirclesModule,
     ContributionsModule,
@@ -52,6 +56,8 @@ import { UsersModule } from './users/users.module';
     RemindersModule,
     StatementsModule,
     CommunityModule,
+    ReportsModule,
+    AccountModule,
   ],
   controllers: [AppController],
   providers: [

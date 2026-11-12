@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/api/error_messages.dart';
+import '../../core/circles/circle_labels.dart';
+import '../../core/format/money.dart';
 import '../../core/circles/circle_models.dart';
 import '../../core/circles/circles_providers.dart';
 import '../../core/theme/app_colors.dart';
@@ -15,6 +17,7 @@ import '../../core/widgets/ps_user_avatar.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../payouts/payout_method_picker.dart';
 import '../payouts/payout_ui.dart';
+import '../trust/app_lock_ui.dart';
 
 /// "Getting ready to start": seats, payment details, readiness. Each line
 /// is an icon plus words, never colour alone.
@@ -67,7 +70,23 @@ class SetupChecklist extends StatelessWidget {
             ].join(' · '),
           ),
           _Check(done: missing == 0, text: missing == 0 ? l10n.setupPayoutAllSet : l10n.setupPayoutMissing(missing)),
+          _Check(
+            done: s.membersMissingAgreement.isEmpty,
+            text: s.membersMissingAgreement.isEmpty
+                ? l10n.setupAgreementAllSigned
+                : l10n.setupAgreementMissing(s.membersMissingAgreement.length),
+          ),
+          if (s.membersNeedingVerification.isNotEmpty)
+            _Check(done: false, text: l10n.setupVerificationNeeded(s.membersNeedingVerification.length)),
           if (!enoughMembers) _Check(done: false, text: l10n.setupNeedMembers),
+          if (detail.largeCircle) ...[
+            const SizedBox(height: AppSpace.m),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.verified_user_rounded, size: 18, color: AppColors.forest700),
+              const SizedBox(width: AppSpace.s),
+              Expanded(child: Text(l10n.setupLargeCircleNote, style: AppText.footnote)),
+            ]),
+          ],
         ],
       ),
     );
@@ -279,7 +298,9 @@ class MyCirclePayoutCard extends ConsumerWidget {
         currentIds: [for (final m in mine) m.id],
         currentPreferred: mine.where((m) => m.preferred).firstOrNull?.id,
       );
-      if (picked == null || picked.isEmpty) return;
+      if (picked == null || picked.isEmpty || !context.mounted) return;
+      // where I am paid is what scammers change first (CF-ID-09)
+      if (!await confirmSensitiveAction(context, ref)) return;
       try {
         await ref.read(circlesApiProvider).sharePayout(detail.id, picked.ids, picked.preferredId ?? picked.ids.first);
         refreshCircle(ref, detail.id);
@@ -392,6 +413,117 @@ class InvitePalsButton extends StatelessWidget {
       icon: Icons.group_add_rounded,
       variant: PsButtonVariant.secondary,
       onPressed: open == 0 ? null : () => context.push('/circles/${detail.id}/invite'),
+    );
+  }
+}
+
+
+/// The terms every member signs before the circle starts (CF-CE-09), in the
+/// reader's language. Signing writes an `agreement_signed` ledger entry.
+class AgreementCard extends ConsumerStatefulWidget {
+  const AgreementCard({super.key, required this.detail});
+
+  final CircleDetail detail;
+
+  @override
+  ConsumerState<AgreementCard> createState() => _AgreementCardState();
+}
+
+class _AgreementCardState extends ConsumerState<AgreementCard> {
+  bool _busy = false;
+
+  Future<void> _sign() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final d = widget.detail;
+    if (!await confirmSensitiveAction(context, ref)) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(circlesApiProvider).signAgreement(d.id, d.agreement.termsHash);
+      refreshCircle(ref, d.id);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.agreementSignedToast)));
+    } catch (e) {
+      refreshCircle(ref, d.id);
+      messenger.showSnackBar(SnackBar(content: Text(messageFor(l10n, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final d = widget.detail;
+    final s = d.summary;
+    final a = d.agreement;
+    final changed = !a.signedByMe && a.mySignedAt != null;
+    final terms = [
+      l10n.agreementTermPay(formatLkr(s.contributionMinor), intervalLabel(l10n, s.interval)),
+      l10n.agreementTermUntilEnd,
+      l10n.agreementTermOrder(turnRuleLabel(l10n, s.turnRule)),
+      a.collectionMode == CollectionMode.viaOrganizer
+          ? l10n.agreementTermViaOrganizer
+          : l10n.agreementTermDirect,
+      if (s.firstDueDate != null) l10n.agreementTermFirstDue(longDate(l10n, s.firstDueDate!)),
+      l10n.agreementTermRecord,
+      l10n.agreementTermApp,
+    ];
+    return PsCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          PsIconBadge(
+            icon: a.signedByMe ? Icons.task_alt_rounded : Icons.history_edu_rounded,
+            tone: a.signedByMe ? PsBadgeTone.forest : PsBadgeTone.warning,
+          ),
+          const SizedBox(width: 14),
+          Expanded(child: Text(l10n.agreementTitle, style: AppText.section)),
+        ]),
+        const SizedBox(height: AppSpace.m),
+        Text(l10n.agreementIntro, style: AppText.footnote),
+        const SizedBox(height: AppSpace.m),
+        for (final t in terms)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.s),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 3),
+                child: Icon(Icons.check_rounded, size: 16, color: AppColors.forest700),
+              ),
+              const SizedBox(width: AppSpace.s),
+              Expanded(child: Text(t, style: AppText.callout)),
+            ]),
+          ),
+        const SizedBox(height: AppSpace.s),
+        Text(
+          l10n.agreementSignedCount(a.signedUserIds.length, d.members.length),
+          style: AppText.caption,
+        ),
+        const SizedBox(height: AppSpace.m),
+        if (a.signedByMe)
+          Row(children: [
+            const Icon(Icons.check_circle_rounded, size: 20, color: AppColors.success),
+            const SizedBox(width: AppSpace.s),
+            Expanded(
+              child: Text(
+                l10n.agreementSignedOn(longDate(l10n, a.mySignedAt ?? DateTime.now())),
+                style: AppText.label,
+              ),
+            ),
+          ])
+        else ...[
+          if (changed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpace.m),
+              child: Text(l10n.agreementChanged, style: AppText.footnote.copyWith(color: AppColors.warning)),
+            ),
+          PsButton(
+            label: l10n.agreementSign,
+            icon: Icons.draw_rounded,
+            loading: _busy,
+            onPressed: _busy ? null : _sign,
+          ),
+        ],
+      ]),
     );
   }
 }

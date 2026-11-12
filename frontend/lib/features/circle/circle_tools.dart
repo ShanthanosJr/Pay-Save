@@ -16,6 +16,7 @@ import '../../core/widgets/ps_sheet.dart';
 import '../../core/widgets/ps_status_badge.dart';
 import '../../core/widgets/ps_text_field.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../trust/report_sheet.dart';
 
 /// Per-circle extras: reminders, statement, privacy, and member management.
 class CircleTools extends ConsumerWidget {
@@ -80,6 +81,14 @@ class CircleTools extends ConsumerWidget {
             subtitle: l10n.manageMembersHint,
             showChevron: true,
             onTap: () => showManageMembersSheet(context, ref, detail),
+          ),
+        if (!s.isOrganizer)
+          PsListRow(
+            icon: Icons.flag_rounded,
+            tone: PsBadgeTone.neutral,
+            title: l10n.reportCircleAction,
+            subtitle: l10n.reportCircleHint,
+            onTap: () => showReportSheet(context, ref, circleId: s.id, name: s.name),
           ),
         if (!s.isOrganizer && s.status == CircleStatus.draft)
           PsListRow(

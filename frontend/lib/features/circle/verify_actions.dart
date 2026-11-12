@@ -12,6 +12,7 @@ import '../../core/widgets/ps_list_row.dart';
 import '../../core/widgets/ps_sheet.dart';
 import '../../core/widgets/ps_text_field.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../trust/app_lock_ui.dart';
 import '../auth/widgets/error_banner.dart';
 
 /// What the organizer needs to judge one recorded payment.
@@ -103,6 +104,7 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
+    if (!await confirmSensitiveAction(context, ref)) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -181,6 +183,7 @@ class _RejectBodyState extends ConsumerState<_RejectBody> {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
+    if (!await confirmSensitiveAction(context, ref)) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -266,6 +269,7 @@ class _CloseBodyState extends ConsumerState<_CloseBody> {
 
     Future<void> close() async {
       final nav = Navigator.of(context);
+      if (!await confirmSensitiveAction(context, ref)) return;
       setState(() {
         _busy = true;
         _error = null;

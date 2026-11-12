@@ -1,3 +1,4 @@
+import { ageForNic } from './support/app';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
@@ -117,7 +118,7 @@ describe('Auth (e2e)', () => {
 
   const registerBody = (token: string, over: Record<string, unknown> = {}) => ({
     fullName: 'Kasun Perera',
-    age: 34,
+    age: ageForNic(NIC),
     nic: NIC,
     phone: PHONE,
     email: EMAIL,
@@ -168,7 +169,7 @@ describe('Auth (e2e)', () => {
       };
       expect(regBody.user).toMatchObject({
         fullName: 'Kasun Perera',
-        age: 34,
+        age: ageForNic(NIC),
         email: EMAIL,
         emailVerified: false,
         phoneMasked: '+9477*****01',
@@ -187,6 +188,8 @@ describe('Auth (e2e)', () => {
         'fullName',
         'id',
         'isCommunityOfficer',
+        'kycTier',
+        'kycVerifiedAt',
         'language',
         'nicMasked',
         'phoneMasked',
@@ -387,7 +390,13 @@ describe('Auth (e2e)', () => {
 
       const phone = await http()
         .post('/auth/register')
-        .send(registerBody(t1, { email: 'other@e2e.test', nic: '901234567V' }))
+        .send(
+          registerBody(t1, {
+            email: 'other@e2e.test',
+            nic: '901234567V',
+            age: ageForNic('901234567V'),
+          }),
+        )
         .expect(409);
       expect(phone.body).toMatchObject({
         statusCode: 409,
@@ -397,7 +406,13 @@ describe('Auth (e2e)', () => {
       const t2 = await verifiedToken('0770000002');
       const email = await http()
         .post('/auth/register')
-        .send(registerBody(t2, { phone: '0770000002', nic: '901234567V' }))
+        .send(
+          registerBody(t2, {
+            phone: '0770000002',
+            nic: '901234567V',
+            age: ageForNic('901234567V'),
+          }),
+        )
         .expect(409);
       expect(email.body).toMatchObject({
         statusCode: 409,
@@ -423,6 +438,7 @@ describe('Auth (e2e)', () => {
             phone: '0770000002',
             email: 'other@e2e.test',
             nic: '901234567V',
+            age: ageForNic('901234567V'),
           }),
         )
         .expect(201);

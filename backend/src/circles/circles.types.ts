@@ -1,8 +1,10 @@
+import type { AgreementTerms } from './domain/agreement';
 import type { PaymentMethod } from '../ledger/ledger.types';
 import type { MemberRole } from './circle-role.guard';
 import type { PayoutKind } from '../payouts/payout-details';
 import type {
   PayoutSummary,
+  PayoutChangeNotice,
   SharedPayoutMethod,
 } from '../payouts/payouts.service';
 import type {
@@ -61,6 +63,8 @@ export interface CircleDetail extends CircleSummary {
     payoutPosition: number | null;
     isYou: boolean;
     joinedCycle: number;
+    /** Identity tier: 0 phone, 1 NIC + selfie (shown as "Verified"), 2 bank. */
+    kycTier: number;
     /** Kinds only; never details. Ready = at least one way to pay them. */
     payout: { ready: boolean; kinds: PayoutKind[] };
   }[];
@@ -71,8 +75,22 @@ export interface CircleDetail extends CircleSummary {
     seatsTaken: number;
     pendingInvitations: number;
     membersMissingPayout: string[];
+    /** Members who have not signed the current agreement terms. */
+    membersMissingAgreement: string[];
+    /** Large circles only: members who must verify their identity first. */
+    membersNeedingVerification: string[];
     canStart: boolean;
   };
+  /** What every member signs before the circle starts. */
+  agreement: {
+    terms: AgreementTerms;
+    termsHash: string;
+    signedUserIds: string[];
+    signedByMe: boolean;
+    mySignedAt: string | null;
+  };
+  /** Pot above LKR 100,000 per turn or more than 10 members. */
+  largeCircle: boolean;
   /** Organizer only; empty for members. */
   invitations: {
     id: string;
@@ -85,6 +103,8 @@ export interface CircleDetail extends CircleSummary {
     status: 'open' | 'closed';
     recipientUserId: string | null;
     closedAt: string | null;
+    /** The recipient confirmed they received the pot. */
+    payoutConfirmedAt: string | null;
   }[];
   lottery: {
     commitment: string | null;
@@ -162,4 +182,6 @@ export interface PayTo {
   /** Suggested text for the bank or wallet note, so the payee can match it. */
   reference: string;
   methods: SharedPayoutMethod[];
+  /** The payee changed where they are paid in the last 48 hours. */
+  recentChange: PayoutChangeNotice | null;
 }

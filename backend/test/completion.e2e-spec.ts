@@ -1,3 +1,4 @@
+import { ageForNic, signAgreement } from './support/app';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -74,7 +75,7 @@ describe('Reminders, member removal, statements and community (e2e)', () => {
       .post('/auth/register')
       .send({
         fullName: name,
-        age: 30,
+        age: ageForNic(`8720000${n}V`),
         nic: `8720000${n}V`,
         phone,
         email: `c${n}@complete.e2e.test`,
@@ -126,6 +127,11 @@ describe('Reminders, member removal, statements and community (e2e)', () => {
         .set(p.auth)
         .send({ code: created.joinCode })
         .expect(200);
+    await signAgreement(
+      app,
+      created.id,
+      people.map((p) => p.auth),
+    );
     const started = await http()
       .post(`/circles/${created.id}/start`)
       .set(org.auth)
@@ -633,6 +639,7 @@ describe('Reminders, member removal, statements and community (e2e)', () => {
           .post(`/circles/${created.id}/start`)
           .set(org.auth)
           .send({ order: [org.id, amaya.id] });
+      await signAgreement(app, created.id, [org.auth, amaya.auth]);
 
       clock.setDay(addDays(today, 5));
       await start()
@@ -649,6 +656,13 @@ describe('Reminders, member removal, statements and community (e2e)', () => {
       await patch(org, addDays(today, 1)).expect(400); // still in the past
       await patch(org, '2026-13-40').expect(400);
       await patch(org, addDays(today, 9)).expect(200);
+      // a new first due date is a new agreement
+      await start()
+        .expect(409)
+        .expect((r) =>
+          expect(r.body).toMatchObject({ code: 'AGREEMENT_NOT_SIGNED' }),
+        );
+      await signAgreement(app, created.id, [org.auth, amaya.auth]);
       const started = (await start().expect(200)).body as {
         cycles: { dueDate: string }[];
       };

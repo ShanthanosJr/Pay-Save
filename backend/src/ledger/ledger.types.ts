@@ -14,7 +14,9 @@ export type LedgerEntryType =
   | 'member_added'
   | 'member_removed'
   | 'turn_order_set'
-  | 'cycle_closed';
+  | 'cycle_closed'
+  | 'agreement_signed'
+  | 'payout_confirmed';
 
 export interface AppendInput {
   circleId: string;

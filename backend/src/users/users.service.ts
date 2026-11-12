@@ -5,7 +5,8 @@ import { CLOCK } from '../common/clock/clock';
 import type { Clock } from '../common/clock/clock';
 import { CryptoService } from '../common/crypto/crypto.service';
 import { AppException } from '../common/errors/app.exception';
-import { maskNic } from '../common/normalize/nic';
+import { ageOn, maskNic } from '../common/normalize/nic';
+import { localDate } from '../circles/domain/schedule';
 import { safeEqual } from '../common/crypto/hash';
 import { maskPhone, normalizePhone } from '../common/normalize/phone';
 import { APP_CONFIG } from '../config/app-config';
@@ -19,7 +20,7 @@ import {
 import type { AvatarStorage } from './avatar.storage';
 import { avatarUrl, sniffImageType } from './image-type';
 import { UserRecord, UsersRepository } from './users.repository';
-import type { Language, ProfilePatch } from './users.repository';
+import type { KycTier, Language, ProfilePatch } from './users.repository';
 
 export interface ProfileUpdate {
   fullName?: string;
@@ -49,6 +50,9 @@ export interface PublicUser {
   city: string | null;
   avatarUrl: string | null;
   isCommunityOfficer: boolean;
+  /** 0 phone, 1 NIC + selfie, 2 bank / national e-KYC. */
+  kycTier: KycTier;
+  kycVerifiedAt: string | null;
   createdAt: string;
 }
 
@@ -64,11 +68,18 @@ export class UsersService {
     @Inject(APP_CONFIG) private readonly cfg: AppConfig,
   ) {}
 
+  /** The NIC's date of birth wins over a typed age. */
+  private ageOf(u: UserRecord): number | null {
+    return u.birthDate
+      ? ageOn(u.birthDate, localDate(this.clock.now()))
+      : u.age;
+  }
+
   toPublic(u: UserRecord): PublicUser {
     return {
       id: u.id,
       fullName: u.fullName,
-      age: u.age,
+      age: this.ageOf(u),
       email: u.email,
       emailVerified: u.emailVerifiedAt !== null,
       phoneMasked: maskPhone(this.crypto.decryptPii(u.phoneEncrypted, 'phone')),
@@ -82,6 +93,8 @@ export class UsersService {
       city: u.city,
       avatarUrl: avatarUrl(u.id, u.avatarUpdatedAt),
       isCommunityOfficer: u.isCommunityOfficer,
+      kycTier: u.kycTier,
+      kycVerifiedAt: u.kycVerifiedAt ? u.kycVerifiedAt.toISOString() : null,
       createdAt: u.createdAt.toISOString(),
     };
   }
@@ -97,7 +110,17 @@ export class UsersService {
   }
 
   async updateProfile(id: string, input: ProfileUpdate): Promise<PublicUser> {
-    await this.getOrThrow(id);
+    const user = await this.getOrThrow(id);
+    if (input.age !== undefined && user.birthDate) {
+      const fromNic = this.ageOf(user) ?? input.age;
+      if (Math.abs(fromNic - input.age) > 1)
+        throw new AppException(
+          400,
+          'NIC_AGE_MISMATCH',
+          'Age does not match the date of birth in the NIC',
+          { ageFromNic: fromNic },
+        );
+    }
     const blankToNull = (v: string | undefined) =>
       v === undefined ? undefined : v === '' ? null : v;
     const patch: ProfilePatch = {

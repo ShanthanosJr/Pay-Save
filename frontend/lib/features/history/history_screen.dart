@@ -196,6 +196,23 @@ class _EntryRow extends ConsumerWidget {
         return PsListRow(icon: Icons.lock_rounded, tone: PsBadgeTone.neutral, title: l10n.entryCycleClosed(e.cycleNumber ?? 0), subtitle: '${e.reference} · $when');
       case LedgerType.memberRemoved:
         return PsListRow(icon: Icons.person_remove_rounded, tone: PsBadgeTone.neutral, title: l10n.entryMemberRemoved(e.subjectName ?? ''), subtitle: [e.reference, if (e.note != null) '“${e.note}”', when].join(' · '));
+      case LedgerType.agreementSigned:
+        return PsListRow(
+          icon: Icons.history_edu_rounded,
+          tone: PsBadgeTone.mint,
+          title: l10n.entryAgreementSigned(e.subjectName ?? ''),
+          subtitle: '${e.reference} · $when',
+        );
+      case LedgerType.payoutConfirmed:
+        return PsListRow(
+          icon: Icons.task_alt_rounded,
+          tone: PsBadgeTone.forest,
+          title: '$who${l10n.entryPayoutConfirmed(e.cycleNumber ?? 0)}',
+          subtitle: '${e.reference} · $when',
+          trailing: e.amountMinor == null ? null : Text(formatLkr(e.amountMinor!), style: AppText.label),
+        );
+      case LedgerType.unknown:
+        return PsListRow(icon: Icons.receipt_long_rounded, tone: PsBadgeTone.neutral, title: l10n.entryOther, subtitle: '${e.reference} · $when');
     }
   }
 }

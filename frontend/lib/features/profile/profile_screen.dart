@@ -18,6 +18,7 @@ import '../../core/widgets/ps_list_row.dart';
 import '../../core/widgets/ps_otp_field.dart';
 import '../../core/widgets/ps_section.dart';
 import '../../core/widgets/ps_sheet.dart';
+import '../../core/widgets/ps_verified_badge.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/widgets/error_banner.dart';
 import '../pals/pal_requests_row.dart';
@@ -113,7 +114,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onPressed: () => _openEmailVerify(context, user),
                 ),
         ),
-        PsInfoRow(label: l10n.profileNic, value: user.nicMasked),
+        PsInfoRow(
+          label: l10n.profileNic,
+          value: user.nicMasked,
+          trailing: user.isVerified
+              ? const PsVerifiedBadge()
+              : PsButton(
+                  label: l10n.verifyShort,
+                  compact: true,
+                  expand: false,
+                  onPressed: () => context.push('/profile/verify'),
+                ),
+        ),
         PsInfoRow(label: l10n.profileAge, value: '${user.age}'),
         const SizedBox(height: AppSpace.xxxl),
 

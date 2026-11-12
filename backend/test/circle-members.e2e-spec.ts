@@ -3,7 +3,12 @@ import { Pool } from 'pg';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { localDate, addDays } from '../src/circles/domain/schedule';
-import { RecordingSender, createTestApp } from './support/app';
+import {
+  RecordingSender,
+  ageForNic,
+  createTestApp,
+  signAgreement,
+} from './support/app';
 import { TestDatabase, createTestDatabase } from './support/test-db';
 
 interface User {
@@ -74,7 +79,7 @@ describe('Circle members: invitations and payout details (e2e)', () => {
       .post('/auth/register')
       .send({
         fullName: name,
-        age: 30,
+        age: ageForNic(`8810000${n}V`),
         nic: `8810000${n}V`,
         phone,
         email: `m${n}@members.e2e.test`,
@@ -402,7 +407,9 @@ describe('Circle members: invitations and payout details (e2e)', () => {
           .send({ methodIds: [methods[0].id], preferredId: methods[0].id })
           .expect(200)
       ).body as Detail;
-      expect(shared.setup.canStart).toBe(true);
+      // payout details are ready; the circle still waits for signatures
+      expect(shared.setup.canStart).toBe(false);
+      await signAgreement(app, circle.id, [org.auth, amaya.auth, bimal.auth]);
 
       await http()
         .post(`/circles/${circle.id}/start`)
@@ -497,6 +504,7 @@ describe('Circle members: invitations and payout details (e2e)', () => {
         .set(amaya.auth)
         .send({})
         .expect(200);
+      await signAgreement(app, c.id, [org.auth, amaya.auth]);
       await http()
         .post(`/circles/${c.id}/start`)
         .set(org.auth)

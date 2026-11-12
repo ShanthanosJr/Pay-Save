@@ -7,7 +7,10 @@ import { PG_POOL } from '../database/database.module';
 import { Db, withTransaction } from '../database/transaction';
 import { LedgerService } from '../ledger/ledger.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { PayoutsService } from '../payouts/payouts.service';
+import {
+  PAYOUT_CHANGE_COOLING_HOURS,
+  PayoutsService,
+} from '../payouts/payouts.service';
 import { avatarUrl } from '../users/image-type';
 import { CircleInvitationsRepository } from './circle-invitations.repository';
 import type { LedgerEntry } from '../ledger/ledger.types';
@@ -25,6 +28,13 @@ import { generateJoinCode, normalizeJoinCode } from './domain/join-code';
 import { lotteryOrder, newLotterySeed } from './domain/lottery';
 import { addDays, dueDateFor, isValidDate, localDate } from './domain/schedule';
 import { CreateCircleDto } from './dto/circles.dto';
+import { agreementHash, agreementTerms } from './domain/agreement';
+import {
+  isLargeCircle,
+  mustBeVerifiedToStart,
+  promisesReturns,
+  VERIFIED_TIER,
+} from './domain/trust-policy';
 
 interface Loaded {
   circle: CircleRecord;
@@ -38,6 +48,14 @@ const iso = (d: Date | null): string | null => (d ? d.toISOString() : null);
 
 const conflict = (code: string, message: string) =>
   new AppException(409, code, message);
+
+export const kycRequired = (userIds?: string[]) =>
+  new AppException(
+    403,
+    'KYC_REQUIRED',
+    'Verify your identity to run a circle this large',
+    { requiredTier: VERIFIED_TIER, ...(userIds ? { userIds } : {}) },
+  );
 
 export const notAPal = () =>
   new AppException(
@@ -71,7 +89,18 @@ export class CirclesService {
         'First due date must be between today and one year from today',
       );
     }
+    if (promisesReturns(dto.name))
+      throw new AppException(
+        400,
+        'CIRCLE_NAME_NOT_ALLOWED',
+        'A seettu pot is only what members pay in. Remove words that promise profit or returns',
+      );
     return withTransaction(this.pool, async (tx) => {
+      if (
+        isLargeCircle(dto.contributionMinor, dto.plannedCycles) &&
+        (await this.repo.kycTier(tx, userId)) < VERIFIED_TIER
+      )
+        throw kycRequired();
       let circleId: string | null = null;
       for (let attempt = 0; !circleId; attempt++) {
         if (attempt === 10) throw new Error('could not allocate a join code');
@@ -223,6 +252,38 @@ export class CirclesService {
       }
       payload.order = order;
 
+      // Everyone signs the same terms before money starts moving.
+      const termsHash = agreementHash(agreementTerms(circle));
+      const signatures = await this.repo.agreementSignatures(tx, circle.id);
+      const unsigned = ids.filter(
+        (id) => signatures.get(id)?.termsHash !== termsHash,
+      );
+      if (unsigned.length > 0)
+        throw new AppException(
+          409,
+          'AGREEMENT_NOT_SIGNED',
+          'Every member must sign the circle agreement before it starts',
+          { userIds: unsigned },
+        );
+      payload.termsHash = termsHash;
+
+      if (isLargeCircle(circle.contributionMinor, circle.plannedCycles)) {
+        if ((await this.repo.kycTier(tx, m.userId)) < VERIFIED_TIER)
+          throw kycRequired();
+        const tiers = new Map(members.map((x) => [x.userId, x.kycTier]));
+        const unverified = mustBeVerifiedToStart(
+          order,
+          circle.turnRule === 'lottery',
+        ).filter((id) => (tiers.get(id) ?? 0) < VERIFIED_TIER);
+        if (unverified.length > 0)
+          throw new AppException(
+            409,
+            'KYC_REQUIRED_FOR_TURNS',
+            'Members who take the pot early in a large circle must verify their identity',
+            { requiredTier: VERIFIED_TIER, userIds: unverified },
+          );
+      }
+
       const now = this.clock.now();
       const first = circle.firstDueDate ?? localDate(now);
       if (first < localDate(now))
@@ -302,7 +363,30 @@ export class CirclesService {
       const circle = await this.lock(tx, m.circleId);
       if (circle.status === 'completed')
         throw conflict('CIRCLE_COMPLETED', 'This circle has finished');
-      await this.payouts.share(tx, circle.id, m.userId, methodIds, preferredId);
+      const running = circle.status === 'active';
+      const added = await this.payouts.share(
+        tx,
+        circle.id,
+        m.userId,
+        methodIds,
+        preferredId,
+        running,
+      );
+      if (running && added.length > 0) {
+        // Everyone who may pay this member hears about it at once.
+        const members = await this.repo.members(tx, circle.id);
+        await this.notifications.notify(
+          tx,
+          members
+            .filter((x) => x.userId !== m.userId)
+            .map((x) => ({
+              userId: x.userId,
+              kind: 'payout_details_changed' as const,
+              circleId: circle.id,
+              payload: { userId: m.userId, added },
+            })),
+        );
+      }
       return this.detail(tx, circle.id, m.userId);
     });
   }
@@ -351,6 +435,12 @@ export class CirclesService {
       }
     }
     const youReceive = payee.userId === m.userId;
+    const change = await this.payouts.recentChange(
+      this.pool,
+      circle.id,
+      payee.userId,
+      this.clock.now(),
+    );
     const firstName = me.displayName.trim().split(/\s+/)[0] ?? '';
     return {
       cycleNumber: current.number,
@@ -370,12 +460,30 @@ export class CirclesService {
       ),
       methods: youReceive
         ? []
-        : await this.payouts.revealFor(this.pool, {
-            circleId: circle.id,
-            viewerId: m.userId,
-            ownerId: payee.userId,
-            cycleId: current.id,
-          }),
+        : (
+            await this.payouts.revealFor(
+              this.pool,
+              {
+                circleId: circle.id,
+                viewerId: m.userId,
+                ownerId: payee.userId,
+                cycleId: current.id,
+              },
+              change
+                ? new Date(
+                    this.clock.now().getTime() -
+                      PAYOUT_CHANGE_COOLING_HOURS * 3_600_000,
+                  )
+                : null,
+            )
+          ).map((x) => ({
+            ...x,
+            recentlyAdded:
+              x.recentlyAdded === true &&
+              change !== null &&
+              change.added.includes(x.summary),
+          })),
+      recentChange: youReceive ? null : change,
     };
   }
 
@@ -599,6 +707,112 @@ export class CirclesService {
     });
   }
 
+  /** A member signs the circle's current terms (draft circles only). */
+  signAgreement(m: Membership, termsHash: string): Promise<CircleDetail> {
+    return withTransaction(this.pool, async (tx) => {
+      const circle = await this.lock(tx, m.circleId);
+      if (circle.status !== 'draft')
+        throw conflict('CIRCLE_ALREADY_STARTED', 'This circle has started');
+      const terms = agreementTerms(circle);
+      const current = agreementHash(terms);
+      if (termsHash !== current)
+        throw new AppException(
+          409,
+          'AGREEMENT_CHANGED',
+          'The circle terms changed. Read them again before signing',
+          { termsHash: current },
+        );
+      const signatures = await this.repo.agreementSignatures(tx, circle.id);
+      if (signatures.get(m.userId)?.termsHash !== current) {
+        await this.ledger.append(tx, {
+          circleId: circle.id,
+          type: 'agreement_signed',
+          subjectUserId: m.userId,
+          actorUserId: m.userId,
+          payload: { termsHash: current, terms },
+        });
+        const members = await this.repo.members(tx, circle.id);
+        const organizer = members.find((x) => x.role === 'organizer');
+        const signedNow = new Set(
+          [...signatures]
+            .filter(([, sig]) => sig.termsHash === current)
+            .map(([id]) => id),
+        ).add(m.userId);
+        if (
+          organizer &&
+          organizer.userId !== m.userId &&
+          members.every((x) => signedNow.has(x.userId))
+        )
+          await this.notifications.notify(tx, [
+            {
+              userId: organizer.userId,
+              kind: 'agreement_ready',
+              circleId: circle.id,
+              payload: { members: members.length },
+            },
+          ]);
+      }
+      return this.detail(tx, circle.id, m.userId);
+    });
+  }
+
+  /**
+   * The recipient confirms the pot of a closed cycle reached them. This
+   * closes the loop that most "I never got it" disputes start from.
+   */
+  confirmPayout(m: Membership, numberParam: string): Promise<CircleDetail> {
+    return withTransaction(this.pool, async (tx) => {
+      const circle = await this.lock(tx, m.circleId);
+      const cycle = /^\d+$/.test(numberParam)
+        ? (await this.repo.cycles(tx, circle.id)).find(
+            (c) => c.number === Number(numberParam),
+          )
+        : undefined;
+      if (!cycle)
+        throw new AppException(404, 'CYCLE_NOT_FOUND', 'Cycle not found');
+      if (cycle.payoutUserId !== m.userId) throw forbiddenRole();
+      const payout = (await this.repo.payoutEntries(tx, circle.id)).get(
+        cycle.id,
+      );
+      if (cycle.status !== 'closed' || !payout)
+        throw conflict(
+          'CYCLE_NOT_CLOSED',
+          'This cycle has not been paid out yet',
+        );
+      if (payout.confirmedAt)
+        throw conflict(
+          'PAYOUT_ALREADY_CONFIRMED',
+          'You already confirmed this',
+        );
+      await this.ledger.append(tx, {
+        circleId: circle.id,
+        cycleId: cycle.id,
+        type: 'payout_confirmed',
+        subjectUserId: m.userId,
+        actorUserId: m.userId,
+        targetEntryId: payout.entryId,
+        amountMinor: payout.amountMinor,
+      });
+      const members = await this.repo.members(tx, circle.id);
+      await this.notifications.notify(
+        tx,
+        members
+          .filter((x) => x.role === 'organizer' && x.userId !== m.userId)
+          .map((x) => ({
+            userId: x.userId,
+            kind: 'payout_confirmed' as const,
+            circleId: circle.id,
+            payload: {
+              cycleNumber: cycle.number,
+              userId: m.userId,
+              totalMinor: payout.amountMinor,
+            },
+          })),
+      );
+      return this.detail(tx, circle.id, m.userId);
+    });
+  }
+
   async ledgerEntries(
     m: Membership,
     scope: 'mine' | 'all' = 'mine',
@@ -640,6 +854,28 @@ export class CirclesService {
     const missing = members
       .filter((x) => !kinds.has(x.userId))
       .map((x) => x.userId);
+    const terms = agreementTerms(circle);
+    const termsHash = agreementHash(terms);
+    const signatures = await this.repo.agreementSignatures(db, circleId);
+    const signed = members
+      .filter((x) => signatures.get(x.userId)?.termsHash === termsHash)
+      .map((x) => x.userId);
+    const unsigned = members
+      .map((x) => x.userId)
+      .filter((id) => !signed.includes(id));
+    const mine = signatures.get(userId);
+    const large = isLargeCircle(circle.contributionMinor, circle.plannedCycles);
+    // fixed order: the early turns are only known when the organizer starts
+    const needVerification = large
+      ? members
+          .filter(
+            (x) =>
+              x.kycTier < VERIFIED_TIER &&
+              (circle.turnRule === 'lottery' || x.role === 'organizer'),
+          )
+          .map((x) => x.userId)
+      : [];
+    const payouts = await this.repo.payoutEntries(db, circleId);
     return {
       ...this.toSummary(loaded, userId),
       myPayout: await this.payouts.mySharedSummaries(db, circleId, userId),
@@ -648,11 +884,24 @@ export class CirclesService {
         seatsTaken: members.length,
         pendingInvitations: pending.length,
         membersMissingPayout: missing,
+        membersMissingAgreement: circle.status === 'draft' ? unsigned : [],
+        membersNeedingVerification:
+          circle.status === 'draft' ? needVerification : [],
         canStart:
           circle.status === 'draft' &&
           members.length >= 2 &&
-          missing.length === 0,
+          missing.length === 0 &&
+          unsigned.length === 0 &&
+          needVerification.length === 0,
       },
+      agreement: {
+        terms,
+        termsHash,
+        signedUserIds: signed,
+        signedByMe: mine?.termsHash === termsHash,
+        mySignedAt: mine ? mine.signedAt.toISOString() : null,
+      },
+      largeCircle: large,
       invitations: isOrganizer
         ? pending.map((p) => ({
             id: p.invitation_id,
@@ -677,6 +926,7 @@ export class CirclesService {
         payoutPosition: x.payoutPosition,
         isYou: x.userId === userId,
         joinedCycle: x.joinedCycle,
+        kycTier: x.kycTier,
       })),
       cycles: cycles.map((c) => ({
         number: c.number,
@@ -684,6 +934,7 @@ export class CirclesService {
         status: c.status,
         recipientUserId: c.payoutUserId,
         closedAt: iso(c.closedAt),
+        payoutConfirmedAt: iso(payouts.get(c.id)?.confirmedAt ?? null),
       })),
       lottery: {
         commitment: circle.lotteryCommitment,

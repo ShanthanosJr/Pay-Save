@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { agreementHash, agreementTerms } from './agreement';
 import {
   generateJoinCode,
   JOIN_CODE_ALPHABET,
@@ -100,5 +101,34 @@ describe('join codes', () => {
     expect(normalizeJoinCode('K7P2QXM0')).toBeNull();
     expect(normalizeJoinCode('K7P2QXMI')).toBeNull();
     expect(normalizeJoinCode('')).toBeNull();
+  });
+});
+
+describe('circle agreement', () => {
+  const circle = {
+    id: '00000000-0000-4000-8000-000000000001',
+    name: 'Office seettu',
+    contributionMinor: 500_000,
+    interval: 'monthly',
+    plannedCycles: 6,
+    turnRule: 'fixed',
+    collectionMode: 'direct_to_recipient',
+    firstDueDate: '2027-01-05',
+  } as unknown as Parameters<typeof agreementTerms>[0];
+
+  it('is stable for the same terms and changes with any term', () => {
+    const h = agreementHash(agreementTerms(circle));
+    expect(h).toMatch(/^[0-9a-f]{64}$/);
+    expect(agreementHash(agreementTerms({ ...circle }))).toBe(h);
+    expect(
+      agreementHash(agreementTerms({ ...circle, firstDueDate: '2027-01-06' })),
+    ).not.toBe(h);
+    expect(
+      agreementHash(agreementTerms({ ...circle, contributionMinor: 500_100 })),
+    ).not.toBe(h);
+    // seats shrink to the members who joined when the circle starts
+    expect(agreementHash(agreementTerms({ ...circle, plannedCycles: 4 }))).toBe(
+      h,
+    );
   });
 });

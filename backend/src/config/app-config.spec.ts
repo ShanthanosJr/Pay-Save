@@ -14,6 +14,7 @@ const live = {
   FCM_CLIENT_EMAIL: 'push@pay-and-save.iam.gserviceaccount.com',
   FCM_PRIVATE_KEY:
     '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----\\n',
+  LEDGER_EXPORT_BUCKET: 'payandsave-ledger-exports',
 };
 
 const base = {
@@ -141,5 +142,18 @@ describe('loadConfig', () => {
     expect(cfg.observability.logFormat).toBe('json');
     expect(cfg.smsReminderFallback).toBe(true);
     expect(loadConfig(base).observability.logFormat).toBe('pretty');
+  });
+
+  it('needs a ledger export bucket in production only', () => {
+    const { LEDGER_EXPORT_BUCKET: _b, ...noBucket } = live;
+    void _b;
+    expect(() =>
+      loadConfig({ ...base, ...noBucket, NODE_ENV: 'production' }),
+    ).toThrow(/LEDGER_EXPORT_BUCKET is required/);
+    expect(loadConfig(base).ledgerExport.bucket).toBe('');
+    expect(
+      loadConfig({ ...base, ...live, NODE_ENV: 'production' }).ledgerExport
+        .bucket,
+    ).toBe('payandsave-ledger-exports');
   });
 });

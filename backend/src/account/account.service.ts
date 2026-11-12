@@ -12,7 +12,7 @@ export const DELETED_NAME = 'Deleted member';
 interface MembershipRow {
   circle_id: string;
   name: string;
-  status: 'draft' | 'active' | 'completed';
+  status: 'draft' | 'active' | 'completed' | 'cancelled';
   role: 'organizer' | 'member';
 }
 

@@ -188,6 +188,20 @@ const T: Record<string, Record<Language, Render>> = {
       body: `${c.circle} · சுற்று ${c.cycle}`,
     }),
   },
+  circle_cancelled: {
+    en: (c) => ({
+      title: 'Circle cancelled',
+      body: `The organizer cancelled ${c.circle} before it started. Nothing is owed.`,
+    }),
+    si: (c) => ({
+      title: 'සීට්ටුව අවලංගු කළා',
+      body: `ආරම්භ වීමට පෙර සංවිධායක ${c.circle} අවලංගු කළා. කිසිවක් ගෙවිය යුතු නැත.`,
+    }),
+    ta: (c) => ({
+      title: 'சீட்டு ரத்து செய்யப்பட்டது',
+      body: `தொடங்குவதற்கு முன் ஒருங்கிணைப்பாளர் ${c.circle} ஐ ரத்து செய்தார். எதுவும் செலுத்த வேண்டியதில்லை.`,
+    }),
+  },
   agreement_ready: {
     en: (c) => ({
       title: 'Everyone signed',

@@ -6,7 +6,7 @@ import type { MemberRole } from './circle-role.guard';
 import type { CircleInterval } from './domain/schedule';
 import type { TurnRule } from './dto/circles.dto';
 
-export type CircleStatus = 'draft' | 'active' | 'completed';
+export type CircleStatus = 'draft' | 'active' | 'completed' | 'cancelled';
 export type MemberCycleStatus = 'due' | 'overdue' | 'recorded' | 'verified';
 
 export interface CircleRecord {
@@ -461,6 +461,14 @@ export class CirclesRepository {
     await tx.query(
       `UPDATE cycles SET status = 'closed', closed_at = $2 WHERE id = $1`,
       [cycleId, at],
+    );
+  }
+
+  /** Draft only; members are taken out separately with removeFromDraft. */
+  async markCancelled(tx: PoolClient, circleId: string): Promise<void> {
+    await tx.query(
+      `UPDATE circles SET status = 'cancelled' WHERE id = $1 AND status = 'draft'`,
+      [circleId],
     );
   }
 

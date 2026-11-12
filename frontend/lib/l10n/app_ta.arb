@@ -2346,7 +2346,7 @@
   "@errAlreadyReported": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   },
-  "errAccountHasCircles": "முதலில் உங்கள் குழுக்களை முடியுங்கள் அல்லது விலகுங்கள். நடைபெறும் குழுவுக்கு கடைசி முறை வரை ஒவ்வொரு உறுப்பினரும் தேவை.",
+  "errAccountHasCircles": "முதலில் உங்கள் குழுக்களை முடியுங்கள் அல்லது விலகுங்கள், நீங்கள் ஒருங்கிணைக்கும் தொடங்காத குழுக்களை ரத்து செய்யுங்கள். நடைபெறும் குழுவுக்கு கடைசி முறை வரை ஒவ்வொரு உறுப்பினரும் தேவை.",
   "@errAccountHasCircles": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   },
@@ -2884,6 +2884,30 @@
   },
   "diagnosticsSent": "சோதனை அறிக்கை வரிசையில் உள்ளது. செயலி மீண்டும் தொடங்கிய பின் தோன்றும்.",
   "@diagnosticsSent": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "cancelCircleAction": "சீட்டை ரத்து செய்",
+  "@cancelCircleAction": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "cancelCircleHint": "தொடங்குவதற்கு முன் நிறுத்துங்கள்",
+  "@cancelCircleHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "cancelCircleTitle": "{name} ஐ ரத்து செய்யவா?",
+  "@cancelCircleTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "cancelCircleBody": "இதுவரை யாரும் செலுத்தவில்லை, எனவே எதுவும் செலுத்த வேண்டியதில்லை. ஒவ்வொரு உறுப்பினருக்கும் அழைக்கப்பட்ட நண்பருக்கும் தெரிவிக்கப்படும், சீட்டு அனைவருக்கும் மறைந்துவிடும். இதைத் திரும்பப் பெற முடியாது.",
+  "@cancelCircleBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "cancelledCircleToast": "சீட்டு ரத்து செய்யப்பட்டது",
+  "@cancelledCircleToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifCircleCancelled": "தொடங்குவதற்கு முன் ஒருங்கிணைப்பாளர் இந்தச் சீட்டை ரத்து செய்தார். எதுவும் செலுத்த வேண்டியதில்லை.",
+  "@notifCircleCancelled": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

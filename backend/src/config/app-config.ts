@@ -20,6 +20,14 @@ export interface AppConfig {
   support: SupportConfig;
   /** Text an unpaid member when they have no phone that can receive push. */
   smsReminderFallback: boolean;
+  ledgerExport: LedgerExportConfig;
+}
+
+export interface LedgerExportConfig {
+  /** Write-once S3 bucket for the nightly export; empty = re-walk only, nothing stored. */
+  bucket: string;
+  /** Empty = the SDK's default (AWS_REGION, set by ECS). */
+  region: string;
 }
 
 export type PushProvider = 'console' | 'fcm';
@@ -232,6 +240,11 @@ export function loadConfig(env: Env): AppConfig {
       ? true
       : bool('SMS_REMINDER_FALLBACK');
 
+  const ledgerExportBucket = (env.LEDGER_EXPORT_BUCKET ?? '').trim();
+  // The ledger must leave the database every night (CNFR-02).
+  if (isProd && !ledgerExportBucket)
+    errors.push('LEDGER_EXPORT_BUCKET is required when NODE_ENV=production');
+
   if (errors.length > 0)
     throw new Error(`Invalid configuration: ${errors.join('; ')}`);
 
@@ -285,5 +298,9 @@ export function loadConfig(env: Env): AppConfig {
       whatsapp,
     },
     smsReminderFallback,
+    ledgerExport: {
+      bucket: ledgerExportBucket,
+      region: env.LEDGER_EXPORT_REGION ?? '',
+    },
   };
 }

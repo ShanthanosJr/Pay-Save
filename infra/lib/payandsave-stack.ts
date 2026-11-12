@@ -278,6 +278,34 @@ export class PayAndSaveStack extends Stack {
     );
     alarm('DbConnections', db.metricDatabaseConnections({ period: Duration.minutes(5) }), prod ? 150 : 60, 'Database connections close to the limit', 3);
 
+    // ---------- ledger export health (stable words logged by the API) ----------
+    const namespace = `PayAndSave/${s.stage}`;
+    const logMetric = (name: string, term: string) => {
+      new logs.MetricFilter(this, `${name}Filter`, {
+        logGroup,
+        metricNamespace: namespace,
+        metricName: name,
+        // quoted: CloudWatch splits unquoted terms at underscores
+        filterPattern: logs.FilterPattern.literal(`"${term}"`),
+        metricValue: '1',
+      });
+      return (period: Duration) => new cw.Metric({ namespace, metricName: name, period, statistic: 'Sum' });
+    };
+    const integrity = logMetric('LedgerIntegrityBroken', 'ledger_integrity_broken');
+    const exportFailed = logMetric('LedgerExportFailed', 'ledger_export_failed');
+    const exportDone = logMetric('LedgerExportDone', 'ledger_export_done');
+    alarm('LedgerIntegrity', integrity(Duration.hours(1)), 1, 'A circle failed its nightly hash-chain re-walk: freeze it and investigate', 1);
+    alarm('LedgerExportError', exportFailed(Duration.hours(1)), 1, 'The nightly ledger export failed; it retries the next night', 1);
+    // no successful export in a day: the job is not running at all
+    new cw.Alarm(this, 'LedgerExportMissing', {
+      metric: exportDone(Duration.days(1)),
+      threshold: 1,
+      comparisonOperator: cw.ComparisonOperator.LESS_THAN_THRESHOLD,
+      evaluationPeriods: 1,
+      alarmDescription: 'No ledger export finished in the last 24 hours',
+      treatMissingData: cw.TreatMissingData.BREACHING,
+    }).addAlarmAction(new cwActions.SnsAction(topic));
+
     new CfnOutput(this, 'ApiUrl', { value: `https://${s.domainName}` });
     new CfnOutput(this, 'LoadBalancerDns', { value: api.loadBalancer.loadBalancerDnsName, description: 'Point the domain (CNAME/alias) here' });
     new CfnOutput(this, 'LedgerExportBucket', { value: exports.bucketName });

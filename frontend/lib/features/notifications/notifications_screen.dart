@@ -42,6 +42,7 @@ String notificationTitle(AppLocalizations l10n, AppNotification n) {
     'payout_details_changed' => l10n.notifPayoutDetailsChanged,
     'payout_confirmed' => l10n.notifPayoutConfirmed(cycle),
     'agreement_ready' => l10n.notifAgreementReady,
+    'circle_cancelled' => l10n.notifCircleCancelled,
     _ => l10n.notifGeneric,
   };
 }
@@ -76,6 +77,7 @@ String? notificationDetail(AppLocalizations l10n, AppNotification n) {
       'payout_details_changed' => (Icons.gpp_maybe_rounded, PsBadgeTone.warning),
       'payout_confirmed' => (Icons.task_alt_rounded, PsBadgeTone.forest),
       'agreement_ready' => (Icons.history_edu_rounded, PsBadgeTone.forest),
+      'circle_cancelled' => (Icons.cancel_rounded, PsBadgeTone.neutral),
       'dispute_consent_requested' || 'dispute_updated' => (Icons.gavel_rounded, PsBadgeTone.mint),
       _ => (Icons.groups_rounded, PsBadgeTone.mint),
     };

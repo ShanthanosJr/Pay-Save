@@ -24,6 +24,7 @@ import { ReportsModule } from './reports/reports.module';
 import { MessagingModule } from './messaging/messaging.module';
 import { KycModule } from './kyc/kyc.module';
 import { LedgerModule } from './ledger/ledger.module';
+import { LedgerExportModule } from './ledger-export/ledger-export.module';
 import { PayoutsModule } from './payouts/payouts.module';
 import { PlatformModule } from './platform/platform.module';
 import { PushModule } from './push/push.module';
@@ -52,6 +53,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     KycModule,
     LedgerModule,
+    LedgerExportModule,
     CirclesModule,
     ContributionsModule,
     SocialModule,

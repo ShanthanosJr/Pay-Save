@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/platform/analytics.dart';
 import '../../core/widgets/ps_picker_field.dart';
 import '../../core/validation/input_formatters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,6 +89,7 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
             plannedCycles: _memberCount,
             firstDueDate: _firstDue,
           );
+      ref.read(analyticsProvider).track('circle_created', {'interval': wireName(_interval), 'rule': wireName(_rule), 'members': _memberCount});
       ref.read(selectedCircleIdProvider.notifier).select(d.id);
       refreshCircle(ref, d.id);
       if (mounted) context.go('/home');

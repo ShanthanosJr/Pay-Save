@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../platform/crash_reporting.dart';
 import 'package:dio/dio.dart';
 import '../api/api_exception.dart';
 import 'auth_models.dart';
@@ -63,6 +64,10 @@ Dio buildApiClient({
         } on DioException catch (e) {
           return handler.next(e);
         }
+      }
+      // A server error is a bug or an outage on our side: report it, without payloads.
+      if ((error.response?.statusCode ?? 0) >= 500) {
+        Crash.nonFatal(error, error.stackTrace, reason: 'api_server_error');
       }
       handler.next(error);
     },

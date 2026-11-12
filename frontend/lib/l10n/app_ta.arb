@@ -2665,5 +2665,225 @@
   "deleteAccountConfirm": "என் கணக்கை நீக்கு",
   "@deleteAccountConfirm": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqTitle": "அடிக்கடி கேட்கப்படும் கேள்விகள்",
+  "@faqTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqMoneyQ": "Pay&Save என் பணத்தை வைத்திருக்கிறதா அல்லது நகர்த்துகிறதா?",
+  "@faqMoneyQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqMoneyA": "இல்லை. நீங்கள் எப்போதும் செலுத்துவது போலவே செலுத்துங்கள் (பணம், வங்கி மாற்றம், LANKAQR அல்லது வாலட்). யாரும் மாற்ற முடியாத பகிரப்பட்ட பதிவை Pay&Save வைத்திருக்கும், எனவே யார் செலுத்தினார்கள் என்பதை அனைவரும் பார்க்கலாம்.",
+  "@faqMoneyA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqPendingQ": "என் கட்டணம் ஏன் இன்னும் நிலுவையில் என்று காட்டுகிறது?",
+  "@faqPendingQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqPendingA": "நீங்கள் செலுத்தியவர் அது தனக்கு வந்ததை உறுதிப்படுத்த வேண்டும். குழுவைத் திறந்து உறுதிப்படுத்தச் சொல்லுங்கள். அவர் செய்ததும் உங்களுக்கு அறிவிப்பு வரும்.",
+  "@faqPendingA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqMistakeQ": "தவறுதலாக ஒரு கட்டணத்தைப் பதிவு செய்தேன்",
+  "@faqMistakeQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqMistakeA": "காரணத்துடன் அதை நிராகரிக்க உங்கள் அமைப்பாளரிடம் கேளுங்கள். பதிவுகள் ஒருபோதும் நீக்கப்படாது; வரலாறு நேர்மையாக இருக்க திருத்தம் புதிய பதிவாகச் சேர்க்கப்படும்.",
+  "@faqMistakeA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqScamQ": "ஒருவர் வேறு கணக்குக்குச் செலுத்தச் சொன்னார்",
+  "@faqScamQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqScamA": "உங்களுக்குத் தெரிந்த எண்ணில் அவரை அழைக்கும் வரை செலுத்த வேண்டாம். குழுவின் 'யாருக்குச் செலுத்த' அட்டையில் உள்ள விவரங்களுக்கு மட்டும் செலுத்தி, அந்தச் செய்தியை அரட்டையிலிருந்து புகாரளியுங்கள்.",
+  "@faqScamA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqLostPhoneQ": "என் தொலைபேசி தொலைந்துவிட்டது",
+  "@faqLostPhoneQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqLostPhoneA": "உங்கள் கடவுச்சொல்லுடன் புதிய தொலைபேசியில் உள்நுழைந்து, பழைய தொலைபேசி வெளியேற அமைப்புகளில் கடவுச்சொல்லை மாற்றுங்கள். உங்கள் பதிவுகள் எங்கள் சேவையகங்களில் பாதுகாப்பாக உள்ளன.",
+  "@faqLostPhoneA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqDeleteQ": "என் கணக்கை எப்படி நீக்குவது?",
+  "@faqDeleteQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqDeleteA": "அமைப்புகளுக்குச் சென்று, என் கணக்கை நீக்கு என்பதைத் தேர்ந்தெடுங்கள். மற்ற உறுப்பினர்கள் உங்களைச் சார்ந்துள்ளதால், முதலில் நடைபெறும் குழுக்களை முடியுங்கள் அல்லது விலகுங்கள்.",
+  "@faqDeleteA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "noticeInfo": "அறிவிப்பு",
+  "@noticeInfo": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "noticeWarning": "சேவை அறிவிப்பு",
+  "@noticeWarning": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "prefShareUsage": "அநாமதேய பயன்பாட்டுத் தரவைப் பகிரவும்",
+  "@prefShareUsage": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "prefShareUsageHint": "எந்தத் திரைகள், அம்சங்கள் பயன்படுகின்றன என்பது மட்டும்; உங்கள் பெயர், எண்கள், தொகைகள் ஒருபோதும் இல்லை. Pay&Save-ஐ மேம்படுத்த உதவும்.",
+  "@prefShareUsageHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "pushArrived": "உங்கள் குழுவில் புதிய தகவல்",
+  "@pushArrived": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "pushOpen": "திற",
+  "@pushOpen": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportTitle": "உதவி மற்றும் ஆதரவு",
+  "@supportTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportRowHint": "பொதுவான கேள்விகள், எங்களைத் தொடர்புகொள்ள, உங்கள் கோரிக்கைகள்",
+  "@supportRowHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportContactTitle": "எங்களைத் தொடர்புகொள்ளுங்கள்",
+  "@supportContactTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportWhatsapp": "WhatsApp-இல் பேசுங்கள்",
+  "@supportWhatsapp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportWhatsappHint": "பொதுவாக அதே நாளில் பதில் கிடைக்கும்",
+  "@supportWhatsappHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportEmail": "எங்களுக்கு மின்னஞ்சல் அனுப்புங்கள்",
+  "@supportEmail": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportFormTitle": "எங்களுக்கு ஒரு செய்தி அனுப்புங்கள்",
+  "@supportFormTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatPayment": "ஒரு கட்டணம்",
+  "@supportCatPayment": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatCircle": "ஒரு குழு",
+  "@supportCatCircle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatAccount": "என் கணக்கு",
+  "@supportCatAccount": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatSafety": "பாதுகாப்பு அல்லது மோசடி",
+  "@supportCatSafety": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatApp": "செயலி வேலை செய்யவில்லை",
+  "@supportCatApp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatOther": "வேறு ஏதாவது",
+  "@supportCatOther": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportMessageLabel": "உங்கள் செய்தி",
+  "@supportMessageLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportMessageHint": "என்ன நடந்தது, எந்தக் குழு அல்லது கட்டணம் பற்றியது",
+  "@supportMessageHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportPrivacy": "கடவுச்சொற்கள், PIN அல்லது OTP குறியீடுகளை ஒருபோதும் அனுப்ப வேண்டாம். எங்கள் குழு அவற்றைக் கேட்காது.",
+  "@supportPrivacy": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportSend": "அனுப்பு",
+  "@supportSend": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportSentToast": "அனுப்பப்பட்டது. உங்கள் குறிப்பு எண் {reference}.",
+  "@supportSentToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportMyRequests": "என் கோரிக்கைகள்",
+  "@supportMyRequests": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportNoRequests": "நீங்கள் எந்தக் கோரிக்கையும் அனுப்பவில்லை.",
+  "@supportNoRequests": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportOpen": "திறந்துள்ளது",
+  "@supportOpen": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportAnswered": "பதிலளிக்கப்பட்டது",
+  "@supportAnswered": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportClosed": "மூடப்பட்டது",
+  "@supportClosed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "updateRequiredTitle": "தயவுசெய்து Pay&Save-ஐப் புதுப்பிக்கவும்",
+  "@updateRequiredTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "updateRequiredBody": "இந்தப் பதிப்பை இனி பாதுகாப்பாகப் பயன்படுத்த முடியாது. உங்கள் பதிவுகள் பாதுகாப்பாக உள்ளன; தொடர்ந்து பயன்படுத்தப் புதுப்பிக்கவும்.",
+  "@updateRequiredBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "updateAvailableTitle": "புதிய பதிப்பு தயார்",
+  "@updateAvailableTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "updateAvailableBody": "சமீபத்திய திருத்தங்கள், அம்சங்களுக்குப் புதுப்பிக்கவும்.",
+  "@updateAvailableBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "updateNow": "இப்போது புதுப்பி",
+  "@updateNow": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "prefCrashReports": "செயலிழப்பு அறிக்கைகளை அனுப்பவும்",
+  "@prefCrashReports": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "prefCrashReportsHint": "செயலி தோல்வியடையும்போது தொழில்நுட்ப விவரங்களை (தொலைபேசி மாடல், செயலிப் பதிப்பு, தோல்வியடைந்த இடம்) அனுப்பவும். உங்கள் பெயர், எண்கள், தொகைகள், செய்திகள் ஒருபோதும் இல்லை.",
+  "@prefCrashReportsHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsTitle": "கண்டறிதல் (சோதனைப் பதிப்புகள்)",
+  "@diagnosticsTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsHint": "செயலிழப்பு அறிக்கையிடலைச் சரிபார்க்க கட்டுப்படுத்தப்பட்ட சோதனை அறிக்கைகளை அனுப்புகிறது. ஸ்டோர் பதிப்புகளில் காட்டப்படாது.",
+  "@diagnosticsHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsNonFatal": "சோதனைப் பிழை அறிக்கையை அனுப்பு",
+  "@diagnosticsNonFatal": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsDartCrash": "செயலிக் குறியீட்டில் சோதனைச் செயலிழப்பு",
+  "@diagnosticsDartCrash": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsNativeCrash": "நேட்டிவ் சோதனைச் செயலிழப்பு (செயலியை மூடும்)",
+  "@diagnosticsNativeCrash": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsSent": "சோதனை அறிக்கை வரிசையில் உள்ளது. செயலி மீண்டும் தொடங்கிய பின் தோன்றும்.",
+  "@diagnosticsSent": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

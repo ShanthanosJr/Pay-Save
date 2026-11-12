@@ -9,6 +9,11 @@ const live = {
   SMTP_HOST: 'smtp.example.com',
   EMAIL_FROM: 'Pay&Save <no-reply@example.com>',
   PUBLIC_BASE_URL: 'https://api.example.com',
+  PUSH_PROVIDER: 'fcm',
+  FCM_PROJECT_ID: 'pay-and-save',
+  FCM_CLIENT_EMAIL: 'push@pay-and-save.iam.gserviceaccount.com',
+  FCM_PRIVATE_KEY:
+    '-----BEGIN PRIVATE KEY-----\\nabc\\n-----END PRIVATE KEY-----\\n',
 };
 
 const base = {
@@ -96,5 +101,45 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...base, NODE_ENV: 'production' })).toThrow(
       /SMS_PROVIDER must be a real gateway.*EMAIL_PROVIDER must be smtp.*PUBLIC_BASE_URL must be https/,
     );
+  });
+
+  it('reads the FCM service account as fields or one base64 JSON', () => {
+    const fields = loadConfig({ ...base, ...live }).push;
+    expect(fields.fcmPrivateKey).toBe(
+      '-----BEGIN PRIVATE KEY-----\nabc\n-----END PRIVATE KEY-----\n',
+    );
+    const json = Buffer.from(
+      JSON.stringify({
+        project_id: 'p1',
+        client_email: 'e@p1.iam.gserviceaccount.com',
+        private_key: 'k',
+      }),
+    ).toString('base64');
+    expect(
+      loadConfig({
+        ...base,
+        PUSH_PROVIDER: 'fcm',
+        FCM_SERVICE_ACCOUNT_BASE64: json,
+      }).push,
+    ).toMatchObject({
+      provider: 'fcm',
+      fcmProjectId: 'p1',
+      fcmPrivateKey: 'k',
+    });
+    expect(() => loadConfig({ ...base, PUSH_PROVIDER: 'fcm' })).toThrow(
+      /PUSH_PROVIDER=fcm needs/,
+    );
+  });
+
+  it('refuses console push in production and defaults to JSON logs there', () => {
+    const { PUSH_PROVIDER: _p, ...noPush } = live;
+    void _p;
+    expect(() =>
+      loadConfig({ ...base, ...noPush, NODE_ENV: 'production' }),
+    ).toThrow(/PUSH_PROVIDER must be fcm/);
+    const cfg = loadConfig({ ...base, ...live, NODE_ENV: 'production' });
+    expect(cfg.observability.logFormat).toBe('json');
+    expect(cfg.smsReminderFallback).toBe(true);
+    expect(loadConfig(base).observability.logFormat).toBe('pretty');
   });
 });

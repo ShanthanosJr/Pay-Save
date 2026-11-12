@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/platform/analytics.dart';
 import '../../core/auth/auth_controller.dart';
 import '../../core/outbox/outbox.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -95,6 +96,11 @@ class _RecordPaymentBodyState extends ConsumerState<_RecordPaymentBody> {
             receiptReference: ref0.isEmpty ? null : ref0,
             subjectUserId: widget.subject?.userId,
           ));
+      ref.read(analyticsProvider).track('payment_recorded', {
+        'method': wireName(_method),
+        'offline': entry == null,
+        'by_organizer': widget.subject != null,
+      });
       if (!mounted) return;
       if (entry != null) refreshCircle(ref, widget.circle.id);
       setState(() {

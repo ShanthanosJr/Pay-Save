@@ -16,6 +16,8 @@ import '../../core/widgets/ps_icon_badge.dart';
 import '../../core/widgets/ps_list_row.dart';
 import '../../core/widgets/ps_section.dart';
 import '../../core/widgets/ps_sheet.dart';
+import '../../core/platform/analytics.dart';
+import '../../core/platform/crash_reporting.dart';
 import '../../core/trust/app_lock.dart';
 import '../../core/widgets/ps_verified_badge.dart';
 import '../../l10n/gen/app_localizations.dart';
@@ -36,6 +38,8 @@ class SettingsScreen extends ConsumerWidget {
     final textSize = ref.watch(textScaleProvider);
     final hidePreviews = ref.watch(hideChatPreviewsProvider);
     final lock = ref.watch(appLockProvider);
+    final shareUsage = ref.watch(shareUsageProvider);
+    final crashReports = ref.watch(crashReportsProvider);
 
     return Scaffold(
       body: PsForestPage(
@@ -67,6 +71,17 @@ class SettingsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpace.s),
           Text(l10n.settingsLanguageNote, style: AppText.footnote),
+          const SizedBox(height: AppSpace.xxl),
+
+          PsSectionHeader(title: l10n.supportTitle),
+          PsListRow(
+            icon: Icons.support_agent_rounded,
+            tone: PsBadgeTone.mint,
+            title: l10n.supportTitle,
+            subtitle: l10n.supportRowHint,
+            showChevron: true,
+            onTap: () => context.push('/support'),
+          ),
           const SizedBox(height: AppSpace.xxl),
 
           PsSectionHeader(title: l10n.settingsNotifications),
@@ -101,6 +116,30 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: AppSpace.m),
+          PsCard(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+            child: SwitchListTile(
+              value: shareUsage,
+              onChanged: ref.read(shareUsageProvider.notifier).set,
+              title: Text(l10n.prefShareUsage, style: AppText.headline),
+              subtitle: Text(l10n.prefShareUsageHint, style: AppText.footnote),
+              contentPadding: EdgeInsets.zero,
+              activeThumbColor: AppColors.forest700,
+            ),
+          ),
+          const SizedBox(height: AppSpace.m),
+          PsCard(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+            child: SwitchListTile(
+              value: crashReports,
+              onChanged: ref.read(crashReportsProvider.notifier).set,
+              title: Text(l10n.prefCrashReports, style: AppText.headline),
+              subtitle: Text(l10n.prefCrashReportsHint, style: AppText.footnote),
+              contentPadding: EdgeInsets.zero,
+              activeThumbColor: AppColors.forest700,
+            ),
+          ),
+          const SizedBox(height: AppSpace.m),
           PsListRow(
             icon: Icons.shield_rounded,
             tone: PsBadgeTone.mint,
@@ -110,6 +149,34 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => showYourDataSheet(context),
           ),
           const SizedBox(height: AppSpace.xxl),
+
+          if (diagnosticsTools) ...[
+            PsSectionHeader(title: l10n.diagnosticsTitle),
+            Text(l10n.diagnosticsHint, style: AppText.footnote),
+            const SizedBox(height: AppSpace.m),
+            PsListRow(
+              icon: Icons.bug_report_rounded,
+              tone: PsBadgeTone.warning,
+              title: l10n.diagnosticsNonFatal,
+              onTap: () {
+                sendTestNonFatal();
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.diagnosticsSent)));
+              },
+            ),
+            PsListRow(
+              icon: Icons.error_rounded,
+              tone: PsBadgeTone.danger,
+              title: l10n.diagnosticsDartCrash,
+              onTap: throwTestDartCrash,
+            ),
+            PsListRow(
+              icon: Icons.dangerous_rounded,
+              tone: PsBadgeTone.danger,
+              title: l10n.diagnosticsNativeCrash,
+              onTap: () => Crash.reporter.testNativeCrash(),
+            ),
+            const SizedBox(height: AppSpace.xxl),
+          ],
 
           if (user != null) ...[
             PsSectionHeader(title: l10n.settingsSecurity),
@@ -129,7 +196,9 @@ class SettingsScreen extends ConsumerWidget {
                   value: lock.enabled,
                   onChanged: (on) async {
                     if (on) {
-                      await showSetPinSheet(context, ref);
+                      if (await showSetPinSheet(context, ref)) {
+                        ref.read(analyticsProvider).track('app_lock_enabled');
+                      }
                     } else if (await confirmSensitiveAction(context, ref)) {
                       await ref.read(appLockProvider.notifier).disable();
                     }

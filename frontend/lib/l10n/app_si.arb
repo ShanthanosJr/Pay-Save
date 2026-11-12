@@ -2665,5 +2665,225 @@
   "deleteAccountConfirm": "මගේ ගිණුම මකන්න",
   "@deleteAccountConfirm": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqTitle": "නිතර අසන ප්‍රශ්න",
+  "@faqTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqMoneyQ": "Pay&Save මගේ මුදල් තබා ගන්නවාද හෝ මාරු කරනවාද?",
+  "@faqMoneyQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqMoneyA": "නැත. ඔබ සෑම විටම ගෙවන ආකාරයටම ගෙවන්න (මුදල්, බැංකු මාරු, LANKAQR හෝ පසුම්බියක්). Pay&Save කිසිවෙකුට වෙනස් කළ නොහැකි පොදු වාර්තාවක් තබා ගනී, එබැවින් ගෙවූ අය සැමට දැකිය හැක.",
+  "@faqMoneyA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqPendingQ": "මගේ ගෙවීම තවමත් බලාපොරොත්තුවෙන් ලෙස පෙන්වන්නේ ඇයි?",
+  "@faqPendingQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqPendingA": "ඔබ ගෙවූ පුද්ගලයා එය ලැබුණු බව තහවුරු කළ යුතුය. කවය විවෘත කර එය තහවුරු කරන ලෙස ඔවුන්ගෙන් ඉල්ලන්න. ඔවුන් එසේ කළ විට ඔබට දැනුම්දීමක් ලැබේ.",
+  "@faqPendingA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqMistakeQ": "මම වැරදීමකින් ගෙවීමක් සටහන් කළා",
+  "@faqMistakeQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqMistakeA": "හේතුවක් සමඟ එය ප්‍රතික්ෂේප කරන ලෙස ඔබගේ සංවිධායකගෙන් ඉල්ලන්න. වාර්තා කිසිවිටෙක මකා නොදමයි; ඉතිහාසය අවංකව පවතින ලෙස නිවැරදි කිරීම නව සටහනක් ලෙස එක් වේ.",
+  "@faqMistakeA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqScamQ": "කෙනෙක් වෙනත් ගිණුමකට ගෙවන්න කියා ඉල්ලුවා",
+  "@faqScamQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqScamA": "ඔබ දැනටමත් දන්නා අංකයකින් ඔවුන් අමතන තුරු ගෙවන්න එපා. කවයේ ගෙවීම් කාඩ්පතේ ඇති විස්තරවලට පමණක් ගෙවා, කතාබහෙන් එම පණිවිඩය වාර්තා කරන්න.",
+  "@faqScamA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqLostPhoneQ": "මගේ දුරකථනය නැති වුණා",
+  "@faqLostPhoneQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqLostPhoneA": "ඔබගේ මුරපදයෙන් නව දුරකථනයේ පිවිසෙන්න, පසුව පැරණි දුරකථනය ඉවත් වන ලෙස සැකසීම් තුළ මුරපදය වෙනස් කරන්න. ඔබගේ වාර්තා අපගේ සේවාදායකවල ආරක්ෂිතයි.",
+  "@faqLostPhoneA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqDeleteQ": "මගේ ගිණුම මකා දමන්නේ කෙසේද?",
+  "@faqDeleteQ": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "faqDeleteA": "සැකසීම් වෙත ගොස්, මගේ ගිණුම මකන්න තෝරන්න. අනෙක් සාමාජිකයන් ඔබ මත රඳා පවතින බැවින් පළමුව ඔබගේ ක්‍රියාත්මක කව අවසන් කරන්න හෝ ඉවත් වන්න.",
+  "@faqDeleteA": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "noticeInfo": "දැනුම්දීම",
+  "@noticeInfo": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "noticeWarning": "සේවා දැනුම්දීම",
+  "@noticeWarning": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "prefShareUsage": "නිර්නාමික භාවිත දත්ත බෙදාගන්න",
+  "@prefShareUsage": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "prefShareUsageHint": "භාවිත වන තිර සහ විශේෂාංග පමණි, ඔබගේ නම, අංක හෝ මුදල් කිසිවිටෙක නොවේ. Pay&Save වැඩිදියුණු කිරීමට උපකාරී වේ.",
+  "@prefShareUsageHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "pushArrived": "ඔබගේ කවයේ නව යාවත්කාලීනයක්",
+  "@pushArrived": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "pushOpen": "විවෘත කරන්න",
+  "@pushOpen": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportTitle": "උදව් සහ සහාය",
+  "@supportTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportRowHint": "නිතර අසන ප්‍රශ්න, අප අමතන්න, ඔබගේ ඉල්ලීම්",
+  "@supportRowHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportContactTitle": "අප අමතන්න",
+  "@supportContactTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportWhatsapp": "WhatsApp හරහා කතා කරන්න",
+  "@supportWhatsapp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportWhatsappHint": "සාමාන්‍යයෙන් එදිනම පිළිතුරු ලැබේ",
+  "@supportWhatsappHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportEmail": "අපට ඊමේල් කරන්න",
+  "@supportEmail": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportFormTitle": "අපට පණිවිඩයක් එවන්න",
+  "@supportFormTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatPayment": "ගෙවීමක්",
+  "@supportCatPayment": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatCircle": "කවයක්",
+  "@supportCatCircle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatAccount": "මගේ ගිණුම",
+  "@supportCatAccount": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatSafety": "ආරක්ෂාව හෝ වංචාවක්",
+  "@supportCatSafety": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatApp": "ඇප් එක ක්‍රියා නොකරයි",
+  "@supportCatApp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportCatOther": "වෙනත් දෙයක්",
+  "@supportCatOther": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportMessageLabel": "ඔබගේ පණිවිඩය",
+  "@supportMessageLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportMessageHint": "සිදු වූයේ කුමක්ද, සහ එය කුමන කවයක් හෝ ගෙවීමක් ගැනද",
+  "@supportMessageHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportPrivacy": "කිසිවිටෙක මුරපද, PIN හෝ OTP කේත එවන්න එපා. අපගේ කණ්ඩායම ඒවා කිසිවිටෙක ඉල්ලන්නේ නැත.",
+  "@supportPrivacy": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportSend": "යවන්න",
+  "@supportSend": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportSentToast": "යැව්වා. ඔබගේ යොමු අංකය {reference}.",
+  "@supportSentToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportMyRequests": "මගේ ඉල්ලීම්",
+  "@supportMyRequests": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportNoRequests": "ඔබ කිසිදු ඉල්ලීමක් යවා නැත.",
+  "@supportNoRequests": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportOpen": "විවෘතයි",
+  "@supportOpen": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportAnswered": "පිළිතුරු දුන්නා",
+  "@supportAnswered": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "supportClosed": "වසා ඇත",
+  "@supportClosed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "updateRequiredTitle": "කරුණාකර Pay&Save යාවත්කාලීන කරන්න",
+  "@updateRequiredTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "updateRequiredBody": "මෙම අනුවාදය තවදුරටත් ආරක්ෂිතව භාවිත කළ නොහැක. ඔබගේ වාර්තා ආරක්ෂිතයි; ඇප් එක දිගටම භාවිත කිරීමට යාවත්කාලීන කරන්න.",
+  "@updateRequiredBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "updateAvailableTitle": "නව අනුවාදයක් සූදානම්",
+  "@updateAvailableTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "updateAvailableBody": "නවතම නිවැරදි කිරීම් සහ විශේෂාංග සඳහා යාවත්කාලීන කරන්න.",
+  "@updateAvailableBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "updateNow": "දැන් යාවත්කාලීන කරන්න",
+  "@updateNow": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "prefCrashReports": "බිඳවැටීම් වාර්තා යවන්න",
+  "@prefCrashReports": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "prefCrashReportsHint": "ඇප් එක අසාර්ථක වූ විට තාක්ෂණික විස්තර (දුරකථන මාදිලිය, ඇප් අනුවාදය, අසාර්ථක වූ ස්ථානය) යවන්න. කිසිවිටෙක ඔබගේ නම, අංක, මුදල් හෝ පණිවිඩ නොවේ.",
+  "@prefCrashReportsHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsTitle": "රෝග විනිශ්චය (පරීක්ෂණ ගොඩනැගීම්)",
+  "@diagnosticsTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsHint": "බිඳවැටීම් වාර්තා කිරීම පරීක්ෂා කිරීමට පාලිත පරීක්ෂණ වාර්තා යවයි. ගබඩා ගොඩනැගීම්වල නොපෙන්වයි.",
+  "@diagnosticsHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsNonFatal": "පරීක්ෂණ දෝෂ වාර්තාවක් යවන්න",
+  "@diagnosticsNonFatal": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsDartCrash": "ඇප් කේතයේ පරීක්ෂණ බිඳවැටීමක්",
+  "@diagnosticsDartCrash": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsNativeCrash": "ස්වදේශීය පරීක්ෂණ බිඳවැටීමක් (ඇප් එක වසයි)",
+  "@diagnosticsNativeCrash": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "diagnosticsSent": "පරීක්ෂණ වාර්තාව පෝලිමට එක් කළා. ඇප් එක නැවත ආරම්භ වූ පසු එය පෙනේ.",
+  "@diagnosticsSent": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

@@ -5,6 +5,12 @@ import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { OTP_SENDER, OtpPurpose, OtpSender } from '../../src/otp/otp-sender';
+import { PUSH_TRANSPORT } from '../../src/push/push.types';
+import type {
+  PushMessage,
+  PushResult,
+  PushTransport,
+} from '../../src/push/push.types';
 import { localDate } from '../../src/circles/domain/schedule';
 import { ageOn, nicBirthDate } from '../../src/common/normalize/nic';
 
@@ -26,16 +32,29 @@ export class RecordingSender implements OtpSender {
   }
 }
 
-export async function createTestApp() {
+/** Records pushes instead of calling FCM; `dead` tokens report as invalid. */
+export class RecordingPush implements PushTransport {
+  sent: PushMessage[] = [];
+  dead = new Set<string>();
+  send(m: PushMessage): Promise<PushResult> {
+    if (this.dead.has(m.token)) return Promise.resolve('invalid');
+    this.sent.push(m);
+    return Promise.resolve('sent');
+  }
+}
+
+export async function createTestApp(push = new RecordingPush()) {
   const sender = new RecordingSender();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(PUSH_TRANSPORT)
+    .useValue(push)
     .overrideProvider(OTP_SENDER)
     .useValue(sender)
     .compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   configureApp(app);
   await app.init();
-  return { app, sender };
+  return { app, sender, push };
 }
 
 export interface TestUser {

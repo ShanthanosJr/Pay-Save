@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/platform/analytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -440,6 +441,7 @@ class _AgreementCardState extends ConsumerState<AgreementCard> {
     setState(() => _busy = true);
     try {
       await ref.read(circlesApiProvider).signAgreement(d.id, d.agreement.termsHash);
+      ref.read(analyticsProvider).track('agreement_signed');
       refreshCircle(ref, d.id);
       messenger.showSnackBar(SnackBar(content: Text(l10n.agreementSignedToast)));
     } catch (e) {

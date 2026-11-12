@@ -15,6 +15,9 @@ import type {
   SmsTransport,
 } from '../messaging/messaging.types';
 import { NotificationsService } from '../notifications/notifications.service';
+import { APP_CONFIG } from '../config/app-config';
+import type { AppConfig } from '../config/app-config';
+import { PushService } from '../push/push.service';
 import type { NotificationKind } from '../notifications/notifications.service';
 import type { Language } from '../users/users.repository';
 import { formatLkr, reminderText } from './reminder-templates';
@@ -77,6 +80,8 @@ export class RemindersService {
     @Inject(EMAIL_TRANSPORT) private readonly email: EmailTransport,
     private readonly crypto: CryptoService,
     private readonly notifications: NotificationsService,
+    private readonly push: PushService,
+    @Inject(APP_CONFIG) private readonly cfg: AppConfig,
   ) {}
 
   async get(m: Membership): Promise<ReminderPreferences> {
@@ -233,7 +238,13 @@ export class RemindersService {
     });
     // A gateway outage must not lose the in-app reminder or stop the batch.
     try {
-      if (t.channels.includes('sms'))
+      // Push carries reminders now; a member with no phone that can get
+      // push still hears about it by SMS (CF-EN-02).
+      const smsFallback =
+        this.cfg.smsReminderFallback &&
+        !t.channels.includes('sms') &&
+        !(await this.push.reachable(t.user_id));
+      if (t.channels.includes('sms') || smsFallback)
         await this.sms.send({
           to: this.crypto.decryptPii(t.phone_encrypted, 'phone'),
           text,

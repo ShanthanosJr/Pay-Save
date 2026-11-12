@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import { PG_POOL } from '../database/database.module';
 import { Db } from '../database/transaction';
+import { enqueuePush } from '../push/push-outbox';
 
 /** Rendered by the app in the reader's language from `kind` + `payload`. */
 export type NotificationKind =
@@ -59,6 +60,8 @@ export class NotificationsService {
         items.map((i) => JSON.stringify(i.payload ?? {})),
       ],
     );
+    // every inbox item also goes to the person's phones
+    await enqueuePush(db, items);
   }
 
   async list(

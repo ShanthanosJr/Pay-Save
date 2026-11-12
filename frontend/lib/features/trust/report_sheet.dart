@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/platform/analytics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -71,6 +72,7 @@ class _ReportFormState extends ConsumerState<_ReportForm> {
             reason: _reason!,
             details: _details.text,
           );
+      ref.read(analyticsProvider).track('report_sent', {'reason': reportReasonWire(_reason!), 'target': widget.circleId != null ? 'circle' : 'person'});
       nav.pop();
       messenger.showSnackBar(SnackBar(content: Text(l10n.reportSentToast)));
     } catch (e) {

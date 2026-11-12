@@ -21,6 +21,10 @@ plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     id("com.android.application") version "9.1.0" apply false
     id("org.jetbrains.kotlin.android") version "2.4.0" apply false
+    // Reads app/google-services.json (per stage, never committed); Crashlytics needs it to upload
+    id("com.google.gms.google-services") version "4.6.0" apply false
+    // Crashlytics: uploads R8 mapping and native symbols for readable release stacks
+    id("com.google.firebase.crashlytics") version "3.0.8" apply false
 }
 
 include(":app")

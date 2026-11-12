@@ -1,4 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { Pool } from 'pg';
+import { PG_POOL } from '../database/database.module';
+import { enqueuePush } from '../push/push-outbox';
 import { AppException } from '../common/errors/app.exception';
 import { avatarUrl, sniffImageType } from '../users/image-type';
 import {
@@ -142,7 +145,32 @@ const noRequest = () =>
 
 @Injectable()
 export class SocialService {
-  constructor(private readonly repo: SocialRepository) {}
+  constructor(
+    private readonly repo: SocialRepository,
+    @Inject(PG_POOL) private readonly pool: Pool,
+  ) {}
+
+  /** Push "New message from …" to the other person; never the text itself. */
+  private async pushToPeer(
+    me: string,
+    peerId: string,
+    conversationId: string,
+  ): Promise<void> {
+    const { rows } = await this.pool.query<{ display_name: string }>(
+      'SELECT display_name FROM users WHERE id = $1',
+      [me],
+    );
+    await enqueuePush(this.pool, [
+      {
+        userId: peerId,
+        kind: 'chat_message',
+        payload: {
+          chatId: conversationId,
+          senderName: rows[0]?.display_name ?? '',
+        },
+      },
+    ]);
+  }
 
   // ---------- people ----------
 
@@ -372,6 +400,7 @@ export class SocialService {
         'DUPLICATE_CLIENT_ID',
         'clientMessageId was already used',
       );
+    await this.pushToPeer(me, peerId, conversationId);
     return toMessage(conversationId, m);
   }
 
@@ -415,6 +444,7 @@ export class SocialService {
         'DUPLICATE_CLIENT_ID',
         'clientMessageId was already used',
       );
+    await this.pushToPeer(me, peerId, conversationId);
     return toMessage(conversationId, m);
   }
 

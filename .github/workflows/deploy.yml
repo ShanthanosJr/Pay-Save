@@ -1,0 +1,70 @@
+name: Deploy API
+
+# main → staging automatically; production only by hand, behind the
+# "production" environment's required reviewers.
+on:
+  push:
+    branches: [main]
+    paths: [backend/**, infra/**, .github/workflows/deploy.yml]
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  id-token: write   # OIDC to AWS, no long-lived keys
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.event.inputs.stage || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.stage || 'staging' }}
+    env:
+      STAGE: ${{ github.event.inputs.stage || 'staging' }}
+      AWS_REGION: ap-south-1
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push the API image
+        run: |
+          IMAGE=${{ steps.ecr.outputs.registry }}/payandsave-api:$IMAGE_TAG
+          docker build -t "$IMAGE" backend
+          docker push "$IMAGE"
+
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: infra/package-lock.json }
+
+      - name: Deploy (migrations run in the new containers before they take traffic)
+        working-directory: infra
+        run: |
+          npm ci
+          npx cdk deploy "PayAndSave-$STAGE" --require-approval never \
+            -c imageTag="$IMAGE_TAG" \
+            -c certificateArn="${{ vars.CERTIFICATE_ARN }}" \
+            -c alarmEmail="${{ vars.ALARM_EMAIL }}" \
+            -c ${STAGE}Domain="${{ vars.API_DOMAIN }}" \
+            -c ${STAGE}Env='${{ vars.APP_ENV_JSON }}'
+
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 20); do
+            curl -fsS "https://${{ vars.API_DOMAIN }}/health/ready" && exit 0
+            sleep 15
+          done
+          echo "API did not become ready" && exit 1

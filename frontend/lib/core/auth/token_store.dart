@@ -1,5 +1,6 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'auth_models.dart';
+import '../platform/crash_reporting.dart';
 
 abstract class TokenStore {
   Future<AuthTokens?> read();
@@ -22,7 +23,9 @@ class SecureTokenStore implements TokenStore {
       final refresh = await _storage.read(key: _refreshKey);
       if (access == null || refresh == null) return null;
       return AuthTokens(accessToken: access, refreshToken: refresh);
-    } catch (_) {
+    } catch (e, st) {
+      // a keystore that cannot be read signs the person out: worth knowing
+      Crash.nonFatal(e, st, reason: 'secure_storage_read');
       return null;
     }
   }

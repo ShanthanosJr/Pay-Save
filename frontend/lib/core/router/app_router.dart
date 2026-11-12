@@ -35,6 +35,7 @@ import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/shell/app_shell.dart';
+import '../../features/trust/verify_identity_screen.dart';
 import '../auth/auth_controller.dart';
 import '../social/social_providers.dart';
 import '../theme/app_colors.dart';
@@ -108,6 +109,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/edit', builder: (context, state) => const EditProfileScreen()),
       GoRoute(path: '/profile/phone', builder: (context, state) => const ChangePhoneScreen()),
       GoRoute(path: '/profile/password', builder: (context, state) => const ChangePasswordScreen()),
+      GoRoute(path: '/profile/verify', builder: (context, state) => const VerifyIdentityScreen()),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
       GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
       GoRoute(

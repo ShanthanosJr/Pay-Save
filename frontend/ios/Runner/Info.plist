@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Pay&amp;Save uses the camera only when you take a new profile photo.</string>
+	<string>Pay&amp;Save uses the camera when you take a profile photo or photograph your NIC and a selfie to verify your identity.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Pay&amp;Save uses Face ID to unlock the app and to confirm payments and payout changes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pay&amp;Save opens your photos only when you choose a profile photo.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

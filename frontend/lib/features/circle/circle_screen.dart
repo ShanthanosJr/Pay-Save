@@ -230,6 +230,8 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SetupChecklist(detail: d),
       const SizedBox(height: AppSpace.l),
+      AgreementCard(detail: d),
+      const SizedBox(height: AppSpace.l),
       MyCirclePayoutCard(detail: d),
       if (organizer) ...[
         const SizedBox(height: AppSpace.l),
@@ -251,6 +253,8 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
           subtitle: [
             if (ordered[i].role == CircleRole.organizer) l10n.organizerLabel,
             ordered[i].payoutReady ? l10n.payoutReadyWord : l10n.payoutMissingWord,
+            d.agreement.signedUserIds.contains(ordered[i].userId) ? l10n.signedWord : l10n.notSignedWord,
+            if (ordered[i].isVerified) l10n.identityVerified,
           ].join(' · '),
           trailing: organizer && !lottery
               ? Row(mainAxisSize: MainAxisSize.min, children: [
@@ -300,7 +304,13 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
         if (!setup.canStart) ...[
           const SizedBox(height: AppSpace.s),
           Text(
-            d.members.length < 2 ? l10n.errNotEnoughMembers : l10n.errPayoutMissingStart,
+            d.members.length < 2
+                ? l10n.errNotEnoughMembers
+                : setup.membersMissingPayout.isNotEmpty
+                    ? l10n.errPayoutMissingStart
+                    : setup.membersMissingAgreement.isNotEmpty
+                        ? l10n.errAgreementNotSigned
+                        : l10n.errKycRequiredForTurns,
             style: AppText.caption,
             textAlign: TextAlign.center,
           ),
@@ -464,8 +474,13 @@ class _LiveCircle extends StatelessWidget {
             if (r == null) return '—';
             return r.isYou ? l10n.youLabel : r.displayName;
           }(),
-          subtitle: longDate(l10n, c.dueDate),
-          trailing: c.closed
+          subtitle: [
+            longDate(l10n, c.dueDate),
+            if (c.payoutConfirmedAt != null) l10n.payoutReceivedOn(shortDate(l10n, c.payoutConfirmedAt!)),
+          ].join(' · '),
+          trailing: c.closed && c.payoutConfirmedAt == null && detail.memberById(c.recipientUserId ?? '')?.isYou == true
+              ? ConfirmPayoutButton(circleId: detail.id, cycleNumber: c.number)
+              : c.closed
               ? PsStatusPill(label: l10n.cycleClosed, tone: PsPillTone.success, icon: Icons.check_rounded)
               : c.number == current?.number
                   ? PsStatusPill(label: l10n.cycleCurrent, tone: PsPillTone.info, filled: false)
@@ -526,6 +541,7 @@ class _MemberRow extends StatelessWidget {
     final subtitle = [
       if (member.payoutPosition != null) l10n.turnNumber(member.payoutPosition!),
       if (member.role == CircleRole.organizer) l10n.organizerLabel,
+      if (member.isVerified) l10n.identityVerified,
       if (status?.reference != null) status!.reference!,
     ].join(' · ');
 
@@ -541,6 +557,61 @@ class _MemberRow extends StatelessWidget {
           : PsStatusBadge(status: st, label: st == ContributionStatus.recorded ? l10n.filterPending : statusLabel(l10n, st)),
       showChevron: onTap != null,
       onTap: onTap,
+    );
+  }
+}
+
+
+/// The recipient confirms the pot of a closed cycle reached them.
+class ConfirmPayoutButton extends ConsumerStatefulWidget {
+  const ConfirmPayoutButton({super.key, required this.circleId, required this.cycleNumber});
+
+  final String circleId;
+  final int cycleNumber;
+
+  @override
+  ConsumerState<ConfirmPayoutButton> createState() => _ConfirmPayoutButtonState();
+}
+
+class _ConfirmPayoutButtonState extends ConsumerState<ConfirmPayoutButton> {
+  bool _busy = false;
+
+  Future<void> _confirm() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await showPsSheet<bool>(
+      context: context,
+      title: l10n.confirmPayoutTitle(widget.cycleNumber),
+      subtitle: l10n.confirmPayoutBody,
+      builder: (ctx) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        PsButton(label: l10n.confirmPayoutYes, icon: Icons.task_alt_rounded, onPressed: () => Navigator.of(ctx).pop(true)),
+        const SizedBox(height: AppSpace.m),
+        PsButton(label: l10n.notYetLabel, variant: PsButtonVariant.secondary, onPressed: () => Navigator.of(ctx).pop(false)),
+      ]),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await ref.read(circlesApiProvider).confirmPayout(widget.circleId, widget.cycleNumber);
+      refreshCircle(ref, widget.circleId);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.payoutConfirmedToast)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(messageFor(l10n, e))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return PsButton(
+      label: l10n.confirmReceived,
+      icon: Icons.south_west_rounded,
+      compact: true,
+      expand: false,
+      loading: _busy,
+      onPressed: _busy ? null : _confirm,
     );
   }
 }

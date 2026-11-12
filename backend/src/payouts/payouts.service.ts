@@ -14,6 +14,11 @@ import {
 import { MethodRow, PayoutsRepository } from './payouts.repository';
 
 export const MAX_PAYOUT_METHODS = 10;
+/**
+ * How long payers are warned after a member adds a new way to be paid to a
+ * running circle. "Pay my new account" is the classic seettu scam.
+ */
+export const PAYOUT_CHANGE_COOLING_HOURS = 48;
 const FIELD = 'payout_details';
 
 /** A member's own method, with full details (only ever sent to its owner). */
@@ -28,6 +33,18 @@ export interface PayoutMethod {
 /** A method shared with a circle, as the payer sees it. */
 export interface SharedPayoutMethod extends PayoutMethod {
   preferred: boolean;
+  sharedAt: string;
+  /** Added to a running circle less than 48 hours ago: confirm before paying. */
+  recentlyAdded: boolean;
+}
+
+/** A recent change to where a member is paid, shown to everyone paying them. */
+export interface PayoutChangeNotice {
+  changedAt: string;
+  /** Until then the app tells payers to confirm by phone first. */
+  coolingUntil: string;
+  previous: string[];
+  added: string[];
 }
 
 /** Masked view used in circle setup. */
@@ -129,13 +146,18 @@ export class PayoutsService {
     if (id) await this.repo.replaceShares(db, circleId, userId, [id], id);
   }
 
+  /**
+   * Returns the summaries of methods that were not shared before. In a
+   * running circle any addition is logged so payers can be warned.
+   */
   async share(
     db: Db,
     circleId: string,
     userId: string,
     methodIds: string[],
     preferredId: string,
-  ): Promise<void> {
+    circleRunning = false,
+  ): Promise<string[]> {
     if (!methodIds.includes(preferredId))
       throw new AppException(
         400,
@@ -143,7 +165,42 @@ export class PayoutsService {
         'The preferred method must be one of the shared methods',
       );
     if (!(await this.repo.ownsActive(db, userId, methodIds))) throw notFound();
+    const before = await this.repo.shares(db, circleId, userId);
+    const known = new Set(before.map((r) => r.id));
     await this.repo.replaceShares(db, circleId, userId, methodIds, preferredId);
+    const after = await this.repo.shares(db, circleId, userId);
+    const added = after.filter((r) => !known.has(r.id)).map((r) => r.summary);
+    if (circleRunning && added.length > 0)
+      await this.repo.logShareChange(db, {
+        circleId,
+        userId,
+        previous: before.map((r) => r.summary),
+        added,
+      });
+    return added;
+  }
+
+  async recentChange(
+    db: Db,
+    circleId: string,
+    ownerId: string,
+    now: Date,
+  ): Promise<PayoutChangeNotice | null> {
+    const ms = PAYOUT_CHANGE_COOLING_HOURS * 3_600_000;
+    const c = await this.repo.latestShareChange(
+      db,
+      circleId,
+      ownerId,
+      new Date(now.getTime() - ms),
+    );
+    return c
+      ? {
+          changedAt: c.changedAt.toISOString(),
+          coolingUntil: new Date(c.changedAt.getTime() + ms).toISOString(),
+          previous: c.previous,
+          added: c.added,
+        }
+      : null;
   }
 
   async mySharedSummaries(
@@ -175,11 +232,19 @@ export class PayoutsService {
       ownerId: string;
       cycleId: string | null;
     },
+    /** Methods shared after this instant are flagged as recently added. */
+    recentSince: Date | null = null,
   ): Promise<SharedPayoutMethod[]> {
     const rows = await this.repo.shares(db, a.circleId, a.ownerId);
     if (rows.length > 0 && a.viewerId !== a.ownerId)
       await this.repo.logAccess(db, a);
-    return rows.map((r) => ({ ...this.open(r), preferred: r.preferred }));
+    return rows.map((r) => ({
+      ...this.open(r),
+      preferred: r.preferred,
+      sharedAt: r.shared_at.toISOString(),
+      recentlyAdded:
+        recentSince !== null && r.shared_at.getTime() > recentSince.getTime(),
+    }));
   }
 }
 

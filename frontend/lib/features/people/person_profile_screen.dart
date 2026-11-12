@@ -18,6 +18,7 @@ import '../../core/widgets/ps_sheet.dart';
 import '../../core/widgets/ps_status_badge.dart';
 import '../../core/widgets/ps_skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../trust/report_sheet.dart';
 import 'pal_actions.dart';
 import 'profile_header.dart';
 
@@ -87,20 +88,31 @@ class _PersonProfileScreenState extends ConsumerState<PersonProfileScreen> {
     showPsSheet<void>(
       context: context,
       title: p.person.fullName,
-      builder: (ctx) => PsListRow(
-        icon: p.blockedByMe ? Icons.lock_open_rounded : Icons.block_rounded,
-        tone: p.blockedByMe ? PsBadgeTone.mint : PsBadgeTone.danger,
-        title: p.blockedByMe ? l10n.unblockUser : l10n.blockUser,
-        titleColor: p.blockedByMe ? null : AppColors.danger,
-        onTap: () {
-          Navigator.of(ctx).pop();
-          if (p.blockedByMe) {
-            _setBlocked(false);
-          } else {
-            _confirmBlock(p);
-          }
-        },
-      ),
+      builder: (ctx) => Column(mainAxisSize: MainAxisSize.min, children: [
+        PsListRow(
+          icon: Icons.flag_rounded,
+          tone: PsBadgeTone.warning,
+          title: l10n.reportPersonAction,
+          onTap: () {
+            Navigator.of(ctx).pop();
+            showReportSheet(context, ref, userId: widget.userId, name: p.person.fullName);
+          },
+        ),
+        PsListRow(
+          icon: p.blockedByMe ? Icons.lock_open_rounded : Icons.block_rounded,
+          tone: p.blockedByMe ? PsBadgeTone.mint : PsBadgeTone.danger,
+          title: p.blockedByMe ? l10n.unblockUser : l10n.blockUser,
+          titleColor: p.blockedByMe ? null : AppColors.danger,
+          onTap: () {
+            Navigator.of(ctx).pop();
+            if (p.blockedByMe) {
+              _setBlocked(false);
+            } else {
+              _confirmBlock(p);
+            }
+          },
+        ),
+      ]),
     );
   }
 

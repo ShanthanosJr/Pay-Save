@@ -29,6 +29,7 @@ import {
   JoinCircleDto,
   LedgerQueryDto,
   RemoveMemberDto,
+  SignAgreementDto,
   StartCircleDto,
 } from './dto/circles.dto';
 
@@ -113,6 +114,17 @@ export class CirclesController {
     return this.circles.commitLottery(m);
   }
 
+  /** Sign the circle agreement shown in `detail.agreement`. */
+  @Post(':id/agreement')
+  @HttpCode(200)
+  @CircleRole('member')
+  signAgreement(
+    @CurrentMembership() m: Membership,
+    @Body() dto: SignAgreementDto,
+  ) {
+    return this.circles.signAgreement(m, dto.termsHash);
+  }
+
   @Post(':id/start')
   @HttpCode(200)
   @CircleRole('organizer')
@@ -129,6 +141,14 @@ export class CirclesController {
     @Body() dto: CloseCycleDto,
   ) {
     return this.circles.closeCycle(m, n, dto.acknowledgeUnpaid);
+  }
+
+  /** The cycle's recipient confirms the pot reached them. */
+  @Post(':id/cycles/:n/confirm-payout')
+  @HttpCode(200)
+  @CircleRole('member')
+  confirmPayout(@CurrentMembership() m: Membership, @Param('n') n: string) {
+    return this.circles.confirmPayout(m, n);
   }
 
   @Post(':id/leave')

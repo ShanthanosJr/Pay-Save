@@ -1,0 +1,49 @@
+import { createHash } from 'node:crypto';
+import type { CircleRecord } from '../circles.repository';
+
+/**
+ * The circle agreement every member signs before the circle starts
+ * (docs/COMMERCIAL_MASTER_PLAN.md CF-CE-09). The app renders the wording
+ * in the member's language from these terms; the hash binds a signature to
+ * exactly these terms, so changing any of them needs everyone to sign again.
+ * The number of members is deliberately not a term: people join after
+ * others have signed, and the rule ("one contribution each turn, one turn
+ * per member, until everyone has received the pot once") does not change.
+ * Signed in the app, it is an electronic contract (Electronic Transactions
+ * Act No. 19 of 2006) and evidence if a member stops paying.
+ */
+export const AGREEMENT_VERSION = 'circle-agreement-v1';
+
+export interface AgreementTerms {
+  version: string;
+  circleId: string;
+  name: string;
+  contributionMinor: number;
+  interval: string;
+  turnRule: string;
+  collectionMode: string;
+  firstDueDate: string | null;
+}
+
+export function agreementTerms(c: CircleRecord): AgreementTerms {
+  return {
+    version: AGREEMENT_VERSION,
+    circleId: c.id,
+    name: c.name,
+    contributionMinor: c.contributionMinor,
+    interval: c.interval,
+    turnRule: c.turnRule,
+    collectionMode: c.collectionMode,
+    firstDueDate: c.firstDueDate,
+  };
+}
+
+/** sha256 over the terms with keys in a fixed order. */
+export function agreementHash(terms: AgreementTerms): string {
+  const canonical = JSON.stringify(
+    Object.fromEntries(
+      Object.entries(terms).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+    ),
+  );
+  return createHash('sha256').update(canonical).digest('hex');
+}

@@ -1,3 +1,4 @@
+import { ageForNic, signAgreement } from './support/app';
 import { createHash, randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -79,6 +80,7 @@ describe('Circles & ledger (e2e)', () => {
   const today = localDate(new Date());
   const firstDue = addDays(today, 20);
 
+  const authOf = (u: User) => ({ Authorization: `Bearer ${u.token}` });
   const as = (u: User) => {
     const auth = { Authorization: `Bearer ${u.token}` };
     return {
@@ -114,7 +116,7 @@ describe('Circles & ledger (e2e)', () => {
       .post('/auth/register')
       .send({
         fullName: name,
-        age: 30,
+        age: ageForNic(`85100${n}V`),
         nic: `85100${n}V`,
         phone,
         email: `user${n}@circles.e2e.test`,
@@ -389,6 +391,7 @@ describe('Circles & ledger (e2e)', () => {
 
     it('starts with an explicit order and schedules every cycle', async () => {
       const order = [org.id.toUpperCase(), m1.id, m2.id];
+      await signAgreement(app, circle.id, [org, m1, m2].map(authOf));
       circle = (
         await as(org).post(`/circles/${circle.id}/start`, { order }).expect(200)
       ).body as CircleDetail;
@@ -407,6 +410,7 @@ describe('Circles & ledger (e2e)', () => {
           status: 'open',
           recipientUserId: id,
           closedAt: null,
+          payoutConfirmedAt: null,
         })),
       );
       expect(circle.currentCycle).toEqual({
@@ -441,7 +445,13 @@ describe('Circles & ledger (e2e)', () => {
         [circle.id],
       );
       expect(rows).toEqual([
-        { payload: { rule: 'fixed', order: [org.id, m1.id, m2.id] } },
+        {
+          payload: {
+            rule: 'fixed',
+            order: [org.id, m1.id, m2.id],
+            termsHash: circle.agreement.termsHash,
+          },
+        },
       ]);
     });
 
@@ -712,6 +722,7 @@ describe('Circles & ledger (e2e)', () => {
         ['contribution_recorded', 'recorded'],
         ['correction', null],
         ['contribution_recorded', 'corrected'],
+        ['agreement_signed', null],
         ['member_added', null],
       ]);
       m2Entry = again;
@@ -914,6 +925,7 @@ describe('Circles & ledger (e2e)', () => {
       expect(seen.lottery.seed).toBeNull();
 
       await as(m2).post('/circles/join', { code: circle.joinCode }).expect(200);
+      await signAgreement(app, circle.id, [org, m1, m2].map(authOf));
       const started = (
         await as(org)
           .post(`/circles/${circle.id}/start`, { order: [m2.id] })
@@ -942,6 +954,7 @@ describe('Circles & ledger (e2e)', () => {
         order: expected,
         seed,
         commitment: second.lottery.commitment,
+        termsHash: started.agreement.termsHash,
       });
 
       await expectError(
@@ -985,6 +998,7 @@ describe('Circles & ledger (e2e)', () => {
         ),
       );
       expect(joins.map((r) => r.status).sort()).toEqual([200, 409, 409]);
+      await signAgreement(app, circle.id, [org, m1].map(authOf));
       await as(org)
         .post(`/circles/${circle.id}/start`, { order: [org.id, m1.id] })
         .expect(200);

@@ -5,6 +5,13 @@ import { App } from 'supertest/types';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { OTP_SENDER, OtpPurpose, OtpSender } from '../../src/otp/otp-sender';
+import { localDate } from '../../src/circles/domain/schedule';
+import { ageOn, nicBirthDate } from '../../src/common/normalize/nic';
+
+/** Today's age of whoever holds `nic`; registration rejects any other age. */
+export function ageForNic(nic: string): number {
+  return ageOn(nicBirthDate(nic.toUpperCase())!, localDate(new Date()));
+}
 
 export class RecordingSender implements OtpSender {
   sent: { purpose: OtpPurpose; target: string; code: string }[] = [];
@@ -68,7 +75,7 @@ export async function registerUser(
     .post('/auth/register')
     .send({
       fullName,
-      age: 30 + n,
+      age: ageForNic(`9012300${suffix}V`),
       nic: `9012300${suffix}V`,
       phone,
       email: `user${suffix}@social.e2e.test`,
@@ -82,4 +89,28 @@ export async function registerUser(
     token: body.accessToken,
     auth: { Authorization: `Bearer ${body.accessToken}` },
   };
+}
+
+/**
+ * Every listed member signs the circle's current agreement, as the app
+ * does before a circle can start (CF-CE-09).
+ */
+export async function signAgreement(
+  app: INestApplication<App>,
+  circleId: string,
+  members: { Authorization: string }[],
+): Promise<void> {
+  for (const auth of members) {
+    const detail = await request(app.getHttpServer())
+      .get(`/circles/${circleId}`)
+      .set(auth)
+      .expect(200);
+    const { termsHash } = (detail.body as { agreement: { termsHash: string } })
+      .agreement;
+    await request(app.getHttpServer())
+      .post(`/circles/${circleId}/agreement`)
+      .set(auth)
+      .send({ termsHash })
+      .expect(200);
+  }
 }

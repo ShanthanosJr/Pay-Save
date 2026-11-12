@@ -39,6 +39,9 @@ String notificationTitle(AppLocalizations l10n, AppNotification n) {
         _ => l10n.notifDisputeConsented,
       },
     'evidence_viewed' => l10n.notifEvidenceViewed,
+    'payout_details_changed' => l10n.notifPayoutDetailsChanged,
+    'payout_confirmed' => l10n.notifPayoutConfirmed(cycle),
+    'agreement_ready' => l10n.notifAgreementReady,
     _ => l10n.notifGeneric,
   };
 }
@@ -50,6 +53,7 @@ String? notificationDetail(AppLocalizations l10n, AppNotification n) {
   final unit = n.intOf('unitMinor');
   return switch (n.kind) {
     'payment_rejected' => n.textOf('reason'),
+    'payout_details_changed' => l10n.notifPayoutDetailsChangedBody,
     'member_removed' => n.textOf('reason'),
     'cycle_closed' || 'payout_due_to_you' when total != null && count != null && unit != null =>
       l10n.arithmeticVerified(count, formatLkr(unit), formatLkr(total)),
@@ -69,6 +73,9 @@ String? notificationDetail(AppLocalizations l10n, AppNotification n) {
       'reminder_overdue' => (Icons.alarm_rounded, PsBadgeTone.warning),
       'member_removed' => (Icons.person_remove_rounded, PsBadgeTone.warning),
       'evidence_viewed' => (Icons.visibility_rounded, PsBadgeTone.warning),
+      'payout_details_changed' => (Icons.gpp_maybe_rounded, PsBadgeTone.warning),
+      'payout_confirmed' => (Icons.task_alt_rounded, PsBadgeTone.forest),
+      'agreement_ready' => (Icons.history_edu_rounded, PsBadgeTone.forest),
       'dispute_consent_requested' || 'dispute_updated' => (Icons.gavel_rounded, PsBadgeTone.mint),
       _ => (Icons.groups_rounded, PsBadgeTone.mint),
     };

@@ -6,7 +6,8 @@ import { CryptoService } from '../common/crypto/crypto.service';
 import { safeEqual } from '../common/crypto/hash';
 import { AppException } from '../common/errors/app.exception';
 import { normalizeEmail } from '../common/normalize/email';
-import { normalizeNic } from '../common/normalize/nic';
+import { assertAgeMatchesNic, normalizeNic } from '../common/normalize/nic';
+import { localDate } from '../circles/domain/schedule';
 import { normalizePhone, tryNormalizePhone } from '../common/normalize/phone';
 import { APP_CONFIG } from '../config/app-config';
 import type { AppConfig } from '../config/app-config';
@@ -101,6 +102,11 @@ export class AuthService implements OnModuleInit {
     const email = normalizeEmail(input.email);
     const phoneHash = this.crypto.lookupHash(phone);
     const nicHash = this.crypto.lookupHash(`nic:${nic}`);
+    const birthDate = assertAgeMatchesNic(
+      nic,
+      input.age,
+      localDate(this.clock.now()),
+    );
 
     const tokenPhoneHash = await this.tokens.verifyPhoneVerified(
       input.phoneVerificationToken,
@@ -112,6 +118,8 @@ export class AuthService implements OnModuleInit {
         'Phone verification is invalid or expired',
       );
     }
+
+    if (await this.users.isNicBanned(nicHash)) throw suspended();
 
     const taken = await this.users.findConflicts({ phoneHash, email, nicHash });
     if (taken.phone)
@@ -133,6 +141,7 @@ export class AuthService implements OnModuleInit {
         email,
         passwordHash: await this.crypto.hashPassword(input.password),
         phoneVerifiedAt: this.clock.now(),
+        birthDate,
       });
     } catch (err) {
       const conflict =
@@ -168,6 +177,7 @@ export class AuthService implements OnModuleInit {
       );
       throw this.invalidCredentials();
     }
+    if (user.suspendedAt) throw suspended();
     return this.startSession(user);
   }
 
@@ -227,7 +237,8 @@ export class AuthService implements OnModuleInit {
   async refresh(refreshToken: string): Promise<AuthResult> {
     const userId = await this.tokens.verifyRefresh(refreshToken);
     const user = userId ? await this.users.findById(userId) : null;
-    if (!user) throw this.invalidRefresh();
+    if (!user || user.deletedAt) throw this.invalidRefresh();
+    if (user.suspendedAt) throw suspended();
 
     const presented = this.crypto.hashToken(refreshToken);
     if (
@@ -288,3 +299,11 @@ export class AuthService implements OnModuleInit {
     );
   }
 }
+
+/** Same answer for a suspended account and a banned identity. */
+const suspended = () =>
+  new AppException(
+    403,
+    'ACCOUNT_SUSPENDED',
+    'This account is suspended. Contact support',
+  );

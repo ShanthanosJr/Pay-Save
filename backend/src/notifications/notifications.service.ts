@@ -20,7 +20,10 @@ export type NotificationKind =
   | 'organizer_nudge'
   | 'dispute_consent_requested'
   | 'dispute_updated'
-  | 'evidence_viewed';
+  | 'evidence_viewed'
+  | 'payout_details_changed'
+  | 'payout_confirmed'
+  | 'agreement_ready';
 
 export interface NewNotification {
   userId: string;

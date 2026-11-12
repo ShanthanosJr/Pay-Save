@@ -16,6 +16,7 @@ export interface MethodRow {
 
 export interface ShareRow extends MethodRow {
   preferred: boolean;
+  shared_at: Date;
 }
 
 const COLS =
@@ -101,7 +102,10 @@ export class PayoutsRepository {
     return rowCount === 1;
   }
 
-  /** Replaces a member's shares for one circle. */
+  /**
+   * Replaces a member's shares for one circle. Methods that stay shared keep
+   * their original `shared_at`, so only genuinely new ones look new to payers.
+   */
   async replaceShares(
     db: Db,
     circleId: string,
@@ -110,15 +114,64 @@ export class PayoutsRepository {
     preferredId: string,
   ): Promise<void> {
     await db.query(
-      'DELETE FROM circle_payout_shares WHERE circle_id = $1 AND user_id = $2',
-      [circleId, userId],
+      `DELETE FROM circle_payout_shares
+       WHERE circle_id = $1 AND user_id = $2 AND NOT (method_id = ANY($3::uuid[]))`,
+      [circleId, userId, methodIds],
     );
     await db.query(
       `INSERT INTO circle_payout_shares (circle_id, user_id, method_id, preferred)
        SELECT $1, $2, id, id = $4 FROM payout_methods
-       WHERE id = ANY($3::uuid[]) AND user_id = $2 AND archived_at IS NULL`,
+       WHERE id = ANY($3::uuid[]) AND user_id = $2 AND archived_at IS NULL
+       ON CONFLICT (circle_id, method_id) DO UPDATE SET preferred = EXCLUDED.preferred`,
       [circleId, userId, methodIds, preferredId],
     );
+  }
+
+  async logShareChange(
+    db: Db,
+    c: {
+      circleId: string;
+      userId: string;
+      previous: string[];
+      added: string[];
+    },
+  ): Promise<void> {
+    await db.query(
+      `INSERT INTO payout_share_changes (circle_id, user_id, previous_summaries, added_summaries)
+       VALUES ($1, $2, $3, $4)`,
+      [c.circleId, c.userId, c.previous, c.added],
+    );
+  }
+
+  /** The member's latest change to this circle since `since`, if any. */
+  async latestShareChange(
+    db: Db,
+    circleId: string,
+    userId: string,
+    since: Date,
+  ): Promise<{
+    previous: string[];
+    added: string[];
+    changedAt: Date;
+  } | null> {
+    const { rows } = await db.query<{
+      previous_summaries: string[];
+      added_summaries: string[];
+      changed_at: Date;
+    }>(
+      `SELECT previous_summaries, added_summaries, changed_at FROM payout_share_changes
+       WHERE circle_id = $1 AND user_id = $2 AND changed_at > $3
+       ORDER BY changed_at DESC LIMIT 1`,
+      [circleId, userId, since],
+    );
+    const r = rows[0];
+    return r
+      ? {
+          previous: r.previous_summaries,
+          added: r.added_summaries,
+          changedAt: r.changed_at,
+        }
+      : null;
   }
 
   async ownsActive(db: Db, userId: string, ids: string[]): Promise<boolean> {
@@ -141,7 +194,7 @@ export class PayoutsRepository {
 
   async shares(db: Db, circleId: string, userId: string): Promise<ShareRow[]> {
     const { rows } = await db.query<ShareRow>(
-      `SELECT ${COLS}, s.preferred FROM circle_payout_shares s
+      `SELECT ${COLS}, s.preferred, s.shared_at FROM circle_payout_shares s
        JOIN payout_methods m ON m.id = s.method_id
        WHERE s.circle_id = $1 AND s.user_id = $2 AND m.archived_at IS NULL
        ORDER BY s.preferred DESC, m.created_at`,

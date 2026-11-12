@@ -26,6 +26,7 @@ class UserProfile {
     this.city,
     this.avatarUrl,
     this.isCommunityOfficer = false,
+    this.kycTier = 0,
   });
 
   final String id;
@@ -47,6 +48,11 @@ class UserProfile {
   /// Community officers see consented totals, never member names.
   final bool isCommunityOfficer;
 
+  /// 0 phone only, 1 NIC + selfie matched ("Verified"), 2 bank / national e-KYC.
+  final int kycTier;
+
+  bool get isVerified => kycTier >= 1;
+
   String get firstName => fullName.trim().split(RegExp(r'\s+')).first;
 
   UserProfile copyWith({bool? emailVerified, String? language}) => UserProfile(
@@ -64,6 +70,7 @@ class UserProfile {
         city: city,
         avatarUrl: avatarUrl,
         isCommunityOfficer: isCommunityOfficer,
+        kycTier: kycTier,
       );
 
   factory UserProfile.fromJson(Map<String, dynamic> j) => UserProfile(
@@ -81,6 +88,7 @@ class UserProfile {
         city: j['city'] as String?,
         avatarUrl: j['avatarUrl'] as String?,
         isCommunityOfficer: j['isCommunityOfficer'] as bool? ?? false,
+        kycTier: (j['kycTier'] as num?)?.toInt() ?? 0,
       );
 }
 

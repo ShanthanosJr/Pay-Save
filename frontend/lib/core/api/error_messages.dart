@@ -100,6 +100,36 @@ String messageFor(AppLocalizations l10n, Object error) {
       return l10n.errNotYourRecord;
     case 'NOT_FOUND':
       return l10n.personNotFound;
+    case 'NIC_AGE_MISMATCH':
+      return l10n.errNicAgeMismatch;
+    case 'NIC_UNDER_AGE':
+      return l10n.errNicUnderAge;
+    case 'ACCOUNT_SUSPENDED':
+      return l10n.errAccountSuspended;
+    case 'KYC_REQUIRED':
+      return l10n.errKycRequired;
+    case 'KYC_REQUIRED_FOR_TURNS':
+      return l10n.errKycRequiredForTurns;
+    case 'KYC_UNAVAILABLE':
+      return l10n.kycUnavailable;
+    case 'KYC_ATTEMPTS_EXCEEDED':
+      return l10n.kycNoAttempts;
+    case 'ALREADY_VERIFIED':
+      return l10n.kycVerifiedTitle;
+    case 'CIRCLE_NAME_NOT_ALLOWED':
+      return l10n.errCircleNameNotAllowed;
+    case 'AGREEMENT_NOT_SIGNED':
+      return l10n.errAgreementNotSigned;
+    case 'AGREEMENT_CHANGED':
+      return l10n.agreementChanged;
+    case 'PAYOUT_ALREADY_CONFIRMED':
+      return l10n.payoutConfirmedToast;
+    case 'CYCLE_NOT_CLOSED':
+      return l10n.errCycleNotClosed;
+    case 'ALREADY_REPORTED':
+      return l10n.errAlreadyReported;
+    case 'ACCOUNT_HAS_CIRCLES':
+      return l10n.errAccountHasCircles;
   }
   return switch (e.statusCode) {
     401 => l10n.errInvalidCredentials,

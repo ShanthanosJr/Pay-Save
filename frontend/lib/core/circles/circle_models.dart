@@ -31,6 +31,11 @@ enum LedgerType {
   memberRemoved,
   turnOrderSet,
   cycleClosed,
+  agreementSigned,
+  payoutConfirmed,
+
+  /// A type this version of the app does not know yet.
+  unknown,
 }
 
 String _snake(String camel) => camel.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
@@ -203,6 +208,7 @@ class CircleMember {
     this.avatarUrl,
     this.payoutReady = false,
     this.payoutKinds = const [],
+    this.kycTier = 0,
   });
 
   final String userId;
@@ -216,6 +222,10 @@ class CircleMember {
   final bool payoutReady;
   final List<PayoutKind> payoutKinds;
 
+  /// Identity tier; 1 and above shows as "Verified".
+  final int kycTier;
+  bool get isVerified => kycTier >= 1;
+
   factory CircleMember.fromJson(Map<String, dynamic> j) => CircleMember(
         userId: j['userId'] as String,
         displayName: j['displayName'] as String,
@@ -225,22 +235,33 @@ class CircleMember {
         avatarUrl: j['avatarUrl'] as String?,
         payoutReady: (j['payout'] as Map?)?['ready'] as bool? ?? false,
         payoutKinds: [for (final k in (j['payout'] as Map?)?['kinds'] as List? ?? const []) PayoutKind.parse(k)],
+        kycTier: (j['kycTier'] as num?)?.toInt() ?? 0,
       );
 }
 
 class CycleInfo {
-  const CycleInfo({required this.number, required this.dueDate, required this.closed, this.recipientUserId});
+  const CycleInfo({
+    required this.number,
+    required this.dueDate,
+    required this.closed,
+    this.recipientUserId,
+    this.payoutConfirmedAt,
+  });
 
   final int number;
   final DateTime dueDate;
   final bool closed;
   final String? recipientUserId;
 
+  /// The recipient confirmed the pot reached them.
+  final DateTime? payoutConfirmedAt;
+
   factory CycleInfo.fromJson(Map<String, dynamic> j) => CycleInfo(
         number: _int(j['number']),
         dueDate: _date(j['dueDate']),
         closed: j['status'] == 'closed',
         recipientUserId: j['recipientUserId'] as String?,
+        payoutConfirmedAt: _ts(j['payoutConfirmedAt']),
       );
 }
 
@@ -343,6 +364,8 @@ class CircleDetail {
     this.myPayout = const [],
     this.setup = const CircleSetup(),
     this.invitations = const [],
+    this.agreement = const CircleAgreement(),
+    this.largeCircle = false,
   });
 
   final CircleSummary summary;
@@ -357,6 +380,12 @@ class CircleDetail {
 
   /// Pending invitations (organizer only).
   final List<CircleInvite> invitations;
+
+  /// What every member signs before the circle starts.
+  final CircleAgreement agreement;
+
+  /// Pot above LKR 100,000 per turn or more than 10 members: needs verified people.
+  final bool largeCircle;
 
   String get id => summary.id;
   CircleMember? get me => members.where((m) => m.isYou).firstOrNull;
@@ -374,6 +403,40 @@ class CircleDetail {
         myPayout: [for (final m in j['myPayout'] as List? ?? const []) PayoutSummary.fromJson(m as Map<String, dynamic>)],
         setup: j['setup'] == null ? const CircleSetup() : CircleSetup.fromJson(j['setup'] as Map<String, dynamic>),
         invitations: [for (final i in j['invitations'] as List? ?? const []) CircleInvite.fromJson(i as Map<String, dynamic>)],
+        agreement: j['agreement'] == null
+            ? const CircleAgreement()
+            : CircleAgreement.fromJson(j['agreement'] as Map<String, dynamic>),
+        largeCircle: j['largeCircle'] as bool? ?? false,
+      );
+}
+
+/// The terms each member signs in the app before the circle starts. The app
+/// words them in the member's language; the hash binds the signature to them.
+class CircleAgreement {
+  const CircleAgreement({
+    this.termsHash = '',
+    this.signedUserIds = const [],
+    this.signedByMe = false,
+    this.mySignedAt,
+    this.collectionMode = CollectionMode.directToRecipient,
+  });
+
+  final String termsHash;
+  final List<String> signedUserIds;
+  final bool signedByMe;
+  final DateTime? mySignedAt;
+  final CollectionMode collectionMode;
+
+  factory CircleAgreement.fromJson(Map<String, dynamic> j) => CircleAgreement(
+        termsHash: j['termsHash'] as String? ?? '',
+        signedUserIds: [for (final id in j['signedUserIds'] as List? ?? const []) id as String],
+        signedByMe: j['signedByMe'] as bool? ?? false,
+        mySignedAt: _ts(j['mySignedAt']),
+        collectionMode: _enum(
+          CollectionMode.values,
+          (j['terms'] as Map?)?['collectionMode'],
+          CollectionMode.directToRecipient,
+        ),
       );
 }
 
@@ -384,6 +447,8 @@ class CircleSetup {
     this.seatsTaken = 0,
     this.pendingInvitations = 0,
     this.membersMissingPayout = const [],
+    this.membersMissingAgreement = const [],
+    this.membersNeedingVerification = const [],
     this.canStart = false,
   });
 
@@ -391,6 +456,12 @@ class CircleSetup {
   final int seatsTaken;
   final int pendingInvitations;
   final List<String> membersMissingPayout;
+
+  /// Members who have not signed the current terms.
+  final List<String> membersMissingAgreement;
+
+  /// Large circles: members who must verify their identity before the start.
+  final List<String> membersNeedingVerification;
   final bool canStart;
 
   int get seatsOpen => (seatsTotal - seatsTaken - pendingInvitations).clamp(0, seatsTotal);
@@ -400,6 +471,10 @@ class CircleSetup {
         seatsTaken: _int(j['seatsTaken'] ?? 0),
         pendingInvitations: _int(j['pendingInvitations'] ?? 0),
         membersMissingPayout: [for (final id in j['membersMissingPayout'] as List? ?? const []) id as String],
+        membersMissingAgreement: [for (final id in j['membersMissingAgreement'] as List? ?? const []) id as String],
+        membersNeedingVerification: [
+          for (final id in j['membersNeedingVerification'] as List? ?? const []) id as String,
+        ],
         canStart: j['canStart'] as bool? ?? false,
       );
 }
@@ -523,6 +598,7 @@ class PayTo {
     required this.amount,
     required this.reference,
     this.methods = const [],
+    this.recentChange,
   });
 
   final int cycleNumber;
@@ -536,6 +612,9 @@ class PayTo {
   final String reference;
   final List<PayoutMethod> methods;
 
+  /// The payee changed where they are paid in the last 48 hours.
+  final PayoutChange? recentChange;
+
   factory PayTo.fromJson(Map<String, dynamic> j) => PayTo(
         cycleNumber: _int(j['cycleNumber']),
         dueDate: _date(j['dueDate']),
@@ -545,6 +624,32 @@ class PayTo {
         amount: Total.fromJson(j['amount'] as Map<String, dynamic>),
         reference: j['reference'] as String? ?? '',
         methods: [for (final m in j['methods'] as List? ?? const []) PayoutMethod.fromJson(m as Map<String, dynamic>)],
+        recentChange: j['recentChange'] == null
+            ? null
+            : PayoutChange.fromJson(j['recentChange'] as Map<String, dynamic>),
+      );
+}
+
+/// "Pay my new account" is the classic seettu scam, so a change is shown to
+/// every payer for 48 hours.
+class PayoutChange {
+  const PayoutChange({
+    required this.changedAt,
+    required this.coolingUntil,
+    this.previous = const [],
+    this.added = const [],
+  });
+
+  final DateTime changedAt;
+  final DateTime coolingUntil;
+  final List<String> previous;
+  final List<String> added;
+
+  factory PayoutChange.fromJson(Map<String, dynamic> j) => PayoutChange(
+        changedAt: _ts(j['changedAt'])!,
+        coolingUntil: _ts(j['coolingUntil'])!,
+        previous: [for (final x in j['previous'] as List? ?? const []) x as String],
+        added: [for (final x in j['added'] as List? ?? const []) x as String],
       );
 }
 
@@ -592,7 +697,7 @@ class LedgerEntry {
   factory LedgerEntry.fromJson(Map<String, dynamic> j) => LedgerEntry(
         id: j['id'] as String,
         seq: _int(j['seq']),
-        type: _enum(LedgerType.values, j['type'], LedgerType.contributionRecorded),
+        type: _enum(LedgerType.values, j['type'], LedgerType.unknown),
         reference: j['reference'] as String,
         actorName: j['actorName'] as String? ?? '',
         createdAt: _ts(j['createdAt'])!,

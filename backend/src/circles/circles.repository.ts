@@ -38,6 +38,7 @@ export interface MemberRecord {
   role: MemberRole;
   payoutPosition: number | null;
   joinedCycle: number;
+  kycTier: number;
 }
 
 export interface CycleRecord {
@@ -370,8 +371,10 @@ export class CirclesRepository {
       role: MemberRole;
       payout_position: number | null;
       joined_cycle: number;
+      kyc_tier: number;
     }>(
-      `SELECT m.user_id, u.display_name, u.avatar_updated_at, m.role, m.payout_position, m.joined_cycle
+      `SELECT m.user_id, u.display_name, u.avatar_updated_at, m.role, m.payout_position, m.joined_cycle,
+              u.kyc_tier
        FROM circle_members m JOIN users u ON u.id = m.user_id
        WHERE m.circle_id = $1 AND m.left_cycle IS NULL
        ORDER BY m.payout_position NULLS LAST, m.joined_at, m.user_id`,
@@ -384,6 +387,7 @@ export class CirclesRepository {
       role: r.role,
       payoutPosition: r.payout_position,
       joinedCycle: r.joined_cycle,
+      kycTier: r.kyc_tier,
     }));
   }
 
@@ -579,5 +583,73 @@ export class CirclesRepository {
       unpaidCount: r.unpaid_count,
       unpaidUserIds: r.unpaid_user_ids,
     };
+  }
+
+  async kycTier(db: Db, userId: string): Promise<number> {
+    const { rows } = await db.query<{ kyc_tier: number }>(
+      'SELECT kyc_tier FROM users WHERE id = $1',
+      [userId],
+    );
+    return rows[0]?.kyc_tier ?? 0;
+  }
+
+  /** Each member's latest signed agreement hash. */
+  async agreementSignatures(
+    db: Db,
+    circleId: string,
+  ): Promise<Map<string, { termsHash: string; signedAt: Date }>> {
+    const { rows } = await db.query<{
+      user_id: string;
+      terms_hash: string;
+      created_at: Date;
+    }>(
+      `SELECT DISTINCT ON (subject_user_id) subject_user_id AS user_id,
+              payload->>'termsHash' AS terms_hash, created_at
+       FROM ledger_entries
+       WHERE circle_id = $1 AND entry_type = 'agreement_signed'
+       ORDER BY subject_user_id, seq DESC`,
+      [circleId],
+    );
+    return new Map(
+      rows.map((r) => [
+        r.user_id,
+        { termsHash: r.terms_hash, signedAt: r.created_at },
+      ]),
+    );
+  }
+
+  /** The payout entry of a closed cycle, and its recipient's confirmation if any. */
+  async payoutEntries(
+    db: Db,
+    circleId: string,
+  ): Promise<
+    Map<
+      string,
+      { entryId: string; amountMinor: number | null; confirmedAt: Date | null }
+    >
+  > {
+    const { rows } = await db.query<{
+      cycle_id: string;
+      id: string;
+      amount_minor: string | null;
+      confirmed_at: Date | null;
+    }>(
+      `SELECT p.cycle_id, p.id, p.amount_minor,
+              (SELECT min(c.created_at) FROM ledger_entries c
+               WHERE c.target_entry_id = p.id AND c.entry_type = 'payout_confirmed') AS confirmed_at
+       FROM ledger_entries p
+       WHERE p.circle_id = $1 AND p.entry_type = 'payout'`,
+      [circleId],
+    );
+    return new Map(
+      rows.map((r) => [
+        r.cycle_id,
+        {
+          entryId: r.id,
+          amountMinor: r.amount_minor === null ? null : Number(r.amount_minor),
+          confirmedAt: r.confirmed_at,
+        },
+      ]),
+    );
   }
 }

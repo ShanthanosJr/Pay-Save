@@ -126,6 +126,7 @@ class _PayToCardState extends ConsumerState<PayToCard> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
               child: CollectionModeExplainer(mode: p.collectionMode),
             ),
+          if (p.recentChange != null) _ChangedWarning(change: p.recentChange!, payee: p.payee.fullName),
           const Divider(height: 1, color: AppColors.stroke),
           if (chosen == null)
             Padding(
@@ -154,11 +155,11 @@ class _PayToCardState extends ConsumerState<PayToCard> {
                           size: 18,
                           color: i == tab ? AppColors.onForest : AppColors.forest700,
                         ),
-                        label: Text(
-                          methods[i].preferred
-                              ? '${payoutKindLabel(l10n, methods[i].kind)} · ${l10n.preferredLabel}'
-                              : payoutKindLabel(l10n, methods[i].kind),
-                        ),
+                        label: Text([
+                          payoutKindLabel(l10n, methods[i].kind),
+                          if (methods[i].preferred) l10n.preferredLabel,
+                          if (methods[i].recentlyAdded) l10n.newlyAddedLabel,
+                        ].join(' · ')),
                         selected: i == tab,
                         showCheckmark: false,
                         onSelected: (_) {
@@ -173,6 +174,11 @@ class _PayToCardState extends ConsumerState<PayToCard> {
                       ),
                   ],
                 ),
+              ),
+            if (methods.length == 1 && chosen.recentlyAdded)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Text(l10n.newlyAddedLabel, style: AppText.label.copyWith(color: AppColors.warning)),
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
@@ -273,4 +279,41 @@ Future<void> showPayToSheet(BuildContext context, String circleId) {
     title: l10n.whoToPay,
     builder: (_) => PayToCard(circleId: circleId),
   );
+}
+
+
+/// "Pay my new account" is the classic seettu scam: for 48 hours after a
+/// payee adds a new way to be paid, every payer sees what changed.
+class _ChangedWarning extends StatelessWidget {
+  const _ChangedWarning({required this.change, required this.payee});
+
+  final PayoutChange change;
+  final String payee;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: AppColors.warningSoft, borderRadius: BorderRadius.circular(AppRadii.small)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Icon(Icons.gpp_maybe_rounded, color: AppColors.warning),
+        const SizedBox(width: AppSpace.s),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l10n.payoutChangedTitle(payee, dateTime(l10n, change.changedAt)), style: AppText.label),
+            const SizedBox(height: 4),
+            Text(l10n.payoutChangedBody(payee), style: AppText.footnote.copyWith(color: AppColors.ink)),
+            if (change.added.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(l10n.payoutChangedAdded(change.added.join(', ')), style: AppText.footnote),
+            ],
+            if (change.previous.isNotEmpty)
+              Text(l10n.payoutChangedBefore(change.previous.join(', ')), style: AppText.footnote),
+          ]),
+        ),
+      ]),
+    );
+  }
 }

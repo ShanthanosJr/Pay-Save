@@ -35,6 +35,28 @@ async function call(method, path, { token, body, form, raw } = {}) {
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
   return { status: res.status, data };
 }
+/** Today's age of whoever holds `nic` (the API rejects any other age). */
+function ageFromNic(nic) {
+  const old = /^\d{9}[VX]$/i.test(nic);
+  const year = old ? 1900 + Number(nic.slice(0, 2)) : Number(nic.slice(0, 4));
+  let day = Number(old ? nic.slice(2, 5) : nic.slice(4, 7));
+  if (day > 500) day -= 500;
+  const birth = new Date(Date.UTC(2000, 0, day));
+  const now = new Date();
+  const before =
+    now.getMonth() < birth.getUTCMonth() ||
+    (now.getMonth() === birth.getUTCMonth() && now.getDate() < birth.getUTCDate());
+  return now.getFullYear() - year - (before ? 1 : 0);
+}
+
+/** Everyone signs the circle agreement, as the app asks before a start. */
+async function signAll(circleId, users) {
+  for (const u of users) {
+    const { data } = await call('GET', `/circles/${circleId}`, { token: u.token });
+    await call('POST', `/circles/${circleId}/agreement`, { token: u.token, body: { termsHash: data.agreement.termsHash } });
+  }
+}
+
 const expectStatus = (r, ...ok) => {
   if (!ok.includes(r.status)) throw new Error(`expected ${ok.join('/')}, got ${r.status} ${JSON.stringify(r.data)?.slice(0, 160)}`);
   return r.data;
@@ -69,7 +91,7 @@ for (const p of people)
     if (p.n === 1)
       expectStatus(await call('POST', '/auth/otp/verify', { body: { phone: p.phone, code: '000000' === otp.devCode ? '111111' : '000000' } }), 400);
     const v = expectStatus(await call('POST', '/auth/otp/verify', { body: { phone: p.phone, code: otp.devCode } }), 200);
-    const reg = expectStatus(await call('POST', '/auth/register', { body: { fullName: p.fullName, age: 30 + p.n, nic: p.nic, phone: p.phone, email: p.email, password: PASSWORD, phoneVerificationToken: v.phoneVerificationToken } }), 201);
+    const reg = expectStatus(await call('POST', '/auth/register', { body: { fullName: p.fullName, age: ageFromNic(p.nic), nic: p.nic, phone: p.phone, email: p.email, password: PASSWORD, phoneVerificationToken: v.phoneVerificationToken } }), 201);
     if (reg.user.phoneMasked.includes(p.phone.slice(3, 8))) throw new Error('phone is not masked');
     U[p.key] = { ...p, id: reg.user.id, token: reg.accessToken, refresh: reg.refreshToken };
   });
@@ -194,6 +216,8 @@ await step('lottery: fingerprint first, seed hidden; after start the draw can be
   expectStatus(await call('POST', `/circles/${circle.id}/start`, { token: a.token, body: {} }), 403);
   const committed = expectStatus(await call('POST', `/circles/${circle.id}/lottery/commit`, { token: org.token }), 200);
   if (!committed.lottery.commitment || committed.lottery.seed !== null) throw new Error('seed visible before the draw');
+  expectStatus(await call('POST', `/circles/${circle.id}/start`, { token: org.token, body: {} }), 409); // not signed yet
+  await signAll(circle.id, [org, a, b, c]);
   const started = expectStatus(await call('POST', `/circles/${circle.id}/start`, { token: org.token, body: {} }), 200);
   const seed = started.lottery.seed;
   eq(createHash('sha256').update(seed).digest('hex'), committed.lottery.commitment, 'sha256(seed)');

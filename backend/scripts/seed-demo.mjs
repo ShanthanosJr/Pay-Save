@@ -12,11 +12,11 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(API)) {
 
 export const PASSWORD = 'Demo12345';
 export const ACCOUNTS = [
-  { key: 'organizer', fullName: 'Kamala Perera', phone: '0719900001', email: 'kamala@demo.payandsave.test', nic: '905550001V', age: 41 },
-  { key: 'member1', fullName: 'Nadeeshi Silva', phone: '0719900002', email: 'nadeeshi@demo.payandsave.test', nic: '905550002V', age: 29 },
-  { key: 'member2', fullName: 'Ruwan Fernando', phone: '0719900003', email: 'ruwan@demo.payandsave.test', nic: '905550003V', age: 35 },
-  { key: 'member3', fullName: 'Tharshini Rajan', phone: '0719900004', email: 'tharshini@demo.payandsave.test', nic: '905550004V', age: 33 },
-  { key: 'officer', fullName: 'Sunil Jayasinghe', phone: '0719900005', email: 'sunil@demo.payandsave.test', nic: '905550005V', age: 52 },
+  { key: 'organizer', fullName: 'Kamala Perera', phone: '0719900001', email: 'kamala@demo.payandsave.test', nic: '905550001V' },
+  { key: 'member1', fullName: 'Nadeeshi Silva', phone: '0719900002', email: 'nadeeshi@demo.payandsave.test', nic: '905550002V' },
+  { key: 'member2', fullName: 'Ruwan Fernando', phone: '0719900003', email: 'ruwan@demo.payandsave.test', nic: '905550003V' },
+  { key: 'member3', fullName: 'Tharshini Rajan', phone: '0719900004', email: 'tharshini@demo.payandsave.test', nic: '905550004V' },
+  { key: 'officer', fullName: 'Sunil Jayasinghe', phone: '0719900005', email: 'sunil@demo.payandsave.test', nic: '905550005V' },
 ];
 
 async function call(method, path, { token, body, ok = [200, 201, 204] } = {}) {
@@ -34,6 +34,28 @@ async function call(method, path, { token, body, ok = [200, 201, 204] } = {}) {
   return { status: res.status, data };
 }
 
+/** Today's age of whoever holds `nic` (the API rejects any other age). */
+function ageFromNic(nic) {
+  const old = /^\d{9}[VX]$/i.test(nic);
+  const year = old ? 1900 + Number(nic.slice(0, 2)) : Number(nic.slice(0, 4));
+  let day = Number(old ? nic.slice(2, 5) : nic.slice(4, 7));
+  if (day > 500) day -= 500;
+  const birth = new Date(Date.UTC(2000, 0, day));
+  const now = new Date();
+  const before =
+    now.getMonth() < birth.getUTCMonth() ||
+    (now.getMonth() === birth.getUTCMonth() && now.getDate() < birth.getUTCDate());
+  return now.getFullYear() - year - (before ? 1 : 0);
+}
+
+/** Everyone signs the circle agreement, as the app asks before a start. */
+async function signAll(circleId, users) {
+  for (const u of users) {
+    const { data } = await call('GET', `/circles/${circleId}`, { token: u.token });
+    await call('POST', `/circles/${circleId}/agreement`, { token: u.token, body: { termsHash: data.agreement.termsHash } });
+  }
+}
+
 async function signIn(a) {
   const otp = await call('POST', '/auth/otp/request', { body: { phone: a.phone }, ok: [200, 409] });
   if (otp.status === 409) {
@@ -45,7 +67,7 @@ async function signIn(a) {
   const { data } = await call('POST', '/auth/register', {
     body: {
       fullName: a.fullName,
-      age: a.age,
+      age: ageFromNic(a.nic),
       nic: a.nic,
       phone: a.phone,
       email: a.email,
@@ -96,6 +118,7 @@ if (mine.data.circles.some((c) => c.name === 'Friends Seettu')) {
     },
   });
   for (const m of members) await call('POST', '/circles/join', { token: m.token, body: { code: circle.joinCode } });
+  await signAll(circle.id, people);
   await call('POST', `/circles/${circle.id}/start`, { token: org.token, body: { order: people.map((p) => p.id) } });
   // one verified payment and one waiting, so every screen has something to show
   const record = (u) =>

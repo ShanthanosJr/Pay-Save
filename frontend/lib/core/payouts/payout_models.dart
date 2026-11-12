@@ -73,6 +73,7 @@ class PayoutMethod {
     required this.details,
     this.isDefault = false,
     this.preferred = false,
+    this.recentlyAdded = false,
   });
 
   final String id;
@@ -86,6 +87,9 @@ class PayoutMethod {
   /// For a method shared with a circle: the one payers should use first.
   final bool preferred;
 
+  /// Added to a running circle in the last 48 hours: confirm before paying.
+  final bool recentlyAdded;
+
   factory PayoutMethod.fromJson(Map<String, dynamic> j) => PayoutMethod(
     id: j['id'] as String,
     kind: PayoutKind.parse(j['kind']),
@@ -93,6 +97,7 @@ class PayoutMethod {
     details: PayoutDetails.fromJson(j['details'] as Map<String, dynamic>),
     isDefault: j['isDefault'] as bool? ?? false,
     preferred: j['preferred'] as bool? ?? false,
+    recentlyAdded: j['recentlyAdded'] as bool? ?? false,
   );
 }
 

@@ -16,7 +16,11 @@ import '../../core/widgets/ps_icon_badge.dart';
 import '../../core/widgets/ps_list_row.dart';
 import '../../core/widgets/ps_section.dart';
 import '../../core/widgets/ps_sheet.dart';
+import '../../core/trust/app_lock.dart';
+import '../../core/widgets/ps_verified_badge.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../trust/account_actions.dart';
+import '../trust/app_lock_ui.dart';
 
 /// Every preference in one place: how the app looks and reads, privacy,
 /// security, and a plain statement of what is stored (NFR-01).
@@ -31,6 +35,7 @@ class SettingsScreen extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     final textSize = ref.watch(textScaleProvider);
     final hidePreviews = ref.watch(hideChatPreviewsProvider);
+    final lock = ref.watch(appLockProvider);
 
     return Scaffold(
       body: PsForestPage(
@@ -109,6 +114,48 @@ class SettingsScreen extends ConsumerWidget {
           if (user != null) ...[
             PsSectionHeader(title: l10n.settingsSecurity),
             PsListRow(
+              icon: Icons.verified_user_rounded,
+              tone: user.isVerified ? PsBadgeTone.forest : PsBadgeTone.warning,
+              title: l10n.kycTitle,
+              subtitle: user.isVerified ? l10n.identityVerified : l10n.kycRowHint,
+              trailing: user.isVerified ? const PsVerifiedBadge(compact: true) : null,
+              showChevron: true,
+              onTap: () => context.push('/profile/verify'),
+            ),
+            PsCard(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+              child: Column(children: [
+                SwitchListTile(
+                  value: lock.enabled,
+                  onChanged: (on) async {
+                    if (on) {
+                      await showSetPinSheet(context, ref);
+                    } else if (await confirmSensitiveAction(context, ref)) {
+                      await ref.read(appLockProvider.notifier).disable();
+                    }
+                  },
+                  title: Text(l10n.appLockTitle, style: AppText.headline),
+                  subtitle: Text(l10n.appLockHint, style: AppText.footnote),
+                  contentPadding: EdgeInsets.zero,
+                  activeThumbColor: AppColors.forest700,
+                ),
+                if (lock.enabled)
+                  FutureBuilder<bool>(
+                    future: ref.read(biometricUnlockProvider).available(),
+                    builder: (context, snap) => snap.data != true
+                        ? const SizedBox.shrink()
+                        : SwitchListTile(
+                            value: lock.biometrics,
+                            onChanged: ref.read(appLockProvider.notifier).setBiometrics,
+                            title: Text(l10n.appLockBiometricsToggle, style: AppText.headline),
+                            contentPadding: EdgeInsets.zero,
+                            activeThumbColor: AppColors.forest700,
+                          ),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: AppSpace.m),
+            PsListRow(
               icon: Icons.lock_reset_rounded,
               tone: PsBadgeTone.mint,
               title: l10n.changePasswordTitle,
@@ -144,6 +191,21 @@ class SettingsScreen extends ConsumerWidget {
               title: l10n.settingsEditProfile,
               showChevron: true,
               onTap: () => context.push('/profile/edit'),
+            ),
+            PsListRow(
+              icon: Icons.download_rounded,
+              tone: PsBadgeTone.mint,
+              title: l10n.exportDataTitle,
+              subtitle: l10n.exportDataHint,
+              showChevron: true,
+              onTap: () => exportMyData(context, ref),
+            ),
+            PsListRow(
+              icon: Icons.delete_forever_rounded,
+              tone: PsBadgeTone.danger,
+              title: l10n.deleteAccountTitle,
+              titleColor: AppColors.danger,
+              onTap: () => showDeleteAccountSheet(context, ref),
             ),
             const SizedBox(height: AppSpace.l),
             PsButton(

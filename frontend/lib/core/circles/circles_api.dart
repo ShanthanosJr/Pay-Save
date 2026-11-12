@@ -63,6 +63,15 @@ class CirclesApi {
         return LedgerEntry.fromJson(r.data!['entry'] as Map<String, dynamic>);
       });
 
+  /// Sign the circle agreement whose terms produced [termsHash].
+  Future<CircleDetail> signAgreement(String id, String termsHash) => _call(
+        () => _detail(_dio.post('/circles/$id/agreement', data: {'termsHash': termsHash})),
+      );
+
+  /// The recipient of [cycleNumber] confirms the pot reached them.
+  Future<CircleDetail> confirmPayout(String id, int cycleNumber) =>
+      _call(() => _detail(_dio.post('/circles/$id/cycles/$cycleNumber/confirm-payout')));
+
   /// Which of my payment methods this circle may see.
   Future<CircleDetail> sharePayout(String id, List<String> methodIds, String preferredId) => _call(
         () => _detail(_dio.put('/circles/$id/payout-methods', data: {'methodIds': methodIds, 'preferredId': preferredId})),

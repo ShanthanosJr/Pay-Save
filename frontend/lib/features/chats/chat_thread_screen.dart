@@ -24,6 +24,8 @@ import '../../core/widgets/ps_button.dart';
 import '../../core/widgets/ps_user_avatar.dart';
 import '../../core/widgets/ps_skeleton.dart';
 import '../../l10n/gen/app_localizations.dart';
+import '../trust/report_sheet.dart';
+import '../trust/scam_warning.dart';
 
 enum _Delivery { sent, sending, failed }
 
@@ -631,6 +633,11 @@ class _ChatThreadScreenState extends ConsumerState<ChatThreadScreen> {
               onLongPress: () => _actions(item),
               onOpenVideo: item.msg?.mediaUrl == null ? null : () => _openVideo(item.msg!),
             ),
+            // "pay this new account" requests are how seettu scams start
+            if (item.senderId != me && !item.deleted && looksLikePaymentRequest(item.body))
+              ScamWarning(
+                onReport: () => showReportSheet(context, ref, userId: _thread!.peer.id, name: _thread!.peer.fullName),
+              ),
           ],
         );
       },

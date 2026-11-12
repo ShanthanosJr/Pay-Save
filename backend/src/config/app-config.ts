@@ -14,6 +14,18 @@ export interface AppConfig {
   devOtpEcho: boolean;
   corsOrigins: string[] | '*';
   rateLimitDisabled: boolean;
+  kyc: KycConfig;
+}
+
+/**
+ * fake: approves when the person matches their own record (dev and tests
+ * only). disabled: identity checks are switched off and tier-gated actions
+ * stay closed until a vendor is configured.
+ */
+export type KycProviderName = 'fake' | 'disabled';
+
+export interface KycConfig {
+  provider: KycProviderName;
 }
 
 export type SmsProvider = 'console' | 'notifylk' | 'textlk' | 'twilio';
@@ -141,6 +153,13 @@ export function loadConfig(env: Env): AppConfig {
     corsOrigins = isProd ? [] : '*';
   }
 
+  const kycProvider = (env.KYC_PROVIDER ||
+    (isProd ? 'disabled' : 'fake')) as KycProviderName;
+  if (kycProvider !== 'fake' && kycProvider !== 'disabled')
+    errors.push('KYC_PROVIDER must be fake or disabled');
+  if (isProd && kycProvider === 'fake')
+    errors.push('KYC_PROVIDER must not be fake when NODE_ENV=production');
+
   if (errors.length > 0)
     throw new Error(`Invalid configuration: ${errors.join('; ')}`);
 
@@ -176,5 +195,6 @@ export function loadConfig(env: Env): AppConfig {
     devOtpEcho,
     corsOrigins,
     rateLimitDisabled,
+    kyc: { provider: kycProvider },
   };
 }

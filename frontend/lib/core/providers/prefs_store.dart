@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../platform/crash_reporting.dart';
 
 /// Small on-device settings (language, text size, privacy switches), so the
 /// app opens the way the person left it.
@@ -17,7 +18,8 @@ class SecurePrefsStore implements PrefsStore {
   Future<String?> read(String key) async {
     try {
       return await _storage.read(key: 'ps_pref_$key');
-    } catch (_) {
+    } catch (e, st) {
+      Crash.nonFatal(e, st, reason: 'secure_storage_read');
       return null; // a setting that cannot be read falls back to its default
     }
   }
@@ -26,7 +28,8 @@ class SecurePrefsStore implements PrefsStore {
   Future<void> write(String key, String value) async {
     try {
       await _storage.write(key: 'ps_pref_$key', value: value);
-    } catch (_) {
+    } catch (e, st) {
+      Crash.nonFatal(e, st, reason: 'secure_storage_write');
       // the choice still applies for this session
     }
   }

@@ -8,6 +8,7 @@ import '../circles/circle_models.dart';
 import '../circles/circles_providers.dart';
 import 'outbox_open_stub.dart' if (dart.library.io) 'outbox_open_native.dart';
 import 'outbox_store.dart';
+import '../platform/crash_reporting.dart';
 
 export 'outbox_store.dart';
 
@@ -86,7 +87,9 @@ class OutboxController extends Notifier<List<PendingContribution>> {
             break;
           }
           // The server answered and will not take it; keep it visible so the
-          // member knows this payment is NOT on the record.
+          // member knows this payment is NOT on the record. A refusal (4xx)
+          // is expected; anything else is reported.
+          Crash.nonFatal(e, StackTrace.current, reason: 'outbox_sync_failed');
           final failed = p.failed(e.code);
           await _store.put(failed);
           state = [for (final x in state) x.clientEntryId == p.clientEntryId ? failed : x];

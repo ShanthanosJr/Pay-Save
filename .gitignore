@@ -47,6 +47,8 @@ docs/MASTER_PLAN.md
 docs/design-system.md
 docs/PRODUCTION_PLAN.md
 docs/COMMERCIAL_MASTER_PLAN.md
+docs/RELEASE_CHECKLIST.md
+docs/CRASH_REPORTING.md
 docs/adr/
 frontend/README.md
 backend/README.md

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/platform/analytics.dart';
 import 'circle_tools.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -208,7 +209,10 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
           icon: Icons.play_arrow_rounded,
           onPressed: () {
             Navigator.of(ctx).pop();
-            _run(() => ref.read(circlesApiProvider).start(s.id, order: lottery ? null : _order));
+            _run(() async {
+              await ref.read(circlesApiProvider).start(s.id, order: lottery ? null : _order);
+              ref.read(analyticsProvider).track('circle_started', {'rule': wireName(s.turnRule)});
+            });
           },
         ),
         const SizedBox(height: 12),
@@ -593,6 +597,7 @@ class _ConfirmPayoutButtonState extends ConsumerState<ConfirmPayoutButton> {
     setState(() => _busy = true);
     try {
       await ref.read(circlesApiProvider).confirmPayout(widget.circleId, widget.cycleNumber);
+      ref.read(analyticsProvider).track('payout_confirmed');
       refreshCircle(ref, widget.circleId);
       messenger.showSnackBar(SnackBar(content: Text(l10n.payoutConfirmedToast)));
     } catch (e) {

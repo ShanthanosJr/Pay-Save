@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/platform/analytics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,6 +43,7 @@ class _JoinCircleScreenState extends ConsumerState<JoinCircleScreen> {
     });
     try {
       final d = await ref.read(circlesApiProvider).join(normalizeJoinCode(_code.text));
+      ref.read(analyticsProvider).track('circle_joined', {'via': 'code'});
       ref.read(selectedCircleIdProvider.notifier).select(d.id);
       refreshCircle(ref, d.id);
       if (mounted) context.go('/home');

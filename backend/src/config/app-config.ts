@@ -15,6 +15,38 @@ export interface AppConfig {
   corsOrigins: string[] | '*';
   rateLimitDisabled: boolean;
   kyc: KycConfig;
+  push: PushConfig;
+  observability: ObservabilityConfig;
+  support: SupportConfig;
+  /** Text an unpaid member when they have no phone that can receive push. */
+  smsReminderFallback: boolean;
+}
+
+export type PushProvider = 'console' | 'fcm';
+
+export interface PushConfig {
+  provider: PushProvider;
+  /** From the Firebase service-account JSON. */
+  fcmProjectId: string;
+  fcmClientEmail: string;
+  fcmPrivateKey: string;
+}
+
+export interface ObservabilityConfig {
+  /** Empty = Sentry off. */
+  sentryDsn: string;
+  /** Deployment name shown in Sentry and logs, e.g. staging or production. */
+  environment: string;
+  /** Image tag / git sha. */
+  release: string;
+  /** json for CloudWatch, pretty for a terminal. */
+  logFormat: 'json' | 'pretty';
+}
+
+export interface SupportConfig {
+  email: string;
+  /** International format without "+", e.g. 94771234567; empty hides the button. */
+  whatsapp: string;
 }
 
 /**
@@ -160,6 +192,46 @@ export function loadConfig(env: Env): AppConfig {
   if (isProd && kycProvider === 'fake')
     errors.push('KYC_PROVIDER must not be fake when NODE_ENV=production');
 
+  // Push: FCM service account, given either as one base64 JSON or as fields.
+  const pushProvider = (env.PUSH_PROVIDER || 'console') as PushProvider;
+  if (pushProvider !== 'console' && pushProvider !== 'fcm')
+    errors.push('PUSH_PROVIDER must be console or fcm');
+  let fcm = {
+    project_id: env.FCM_PROJECT_ID ?? '',
+    client_email: env.FCM_CLIENT_EMAIL ?? '',
+    private_key: (env.FCM_PRIVATE_KEY ?? '').replace(/\\n/g, '\n'),
+  };
+  if (env.FCM_SERVICE_ACCOUNT_BASE64) {
+    try {
+      fcm = JSON.parse(
+        Buffer.from(env.FCM_SERVICE_ACCOUNT_BASE64, 'base64').toString('utf8'),
+      ) as typeof fcm;
+    } catch {
+      errors.push(
+        'FCM_SERVICE_ACCOUNT_BASE64 must be a base64 service-account JSON',
+      );
+    }
+  }
+  if (
+    pushProvider === 'fcm' &&
+    (!fcm.project_id || !fcm.client_email || !fcm.private_key)
+  )
+    errors.push(
+      'PUSH_PROVIDER=fcm needs FCM_SERVICE_ACCOUNT_BASE64 or FCM_PROJECT_ID, FCM_CLIENT_EMAIL and FCM_PRIVATE_KEY',
+    );
+  if (isProd && pushProvider === 'console')
+    errors.push('PUSH_PROVIDER must be fcm when NODE_ENV=production');
+
+  const logFormat = (env.LOG_FORMAT || (isProd ? 'json' : 'pretty')) as
+    'json' | 'pretty';
+  if (logFormat !== 'json' && logFormat !== 'pretty')
+    errors.push('LOG_FORMAT must be json or pretty');
+  const whatsapp = (env.SUPPORT_WHATSAPP ?? '').replace(/[^\d]/g, '');
+  const smsReminderFallback =
+    env.SMS_REMINDER_FALLBACK === undefined || env.SMS_REMINDER_FALLBACK === ''
+      ? true
+      : bool('SMS_REMINDER_FALLBACK');
+
   if (errors.length > 0)
     throw new Error(`Invalid configuration: ${errors.join('; ')}`);
 
@@ -196,5 +268,22 @@ export function loadConfig(env: Env): AppConfig {
     corsOrigins,
     rateLimitDisabled,
     kyc: { provider: kycProvider },
+    push: {
+      provider: pushProvider,
+      fcmProjectId: fcm.project_id,
+      fcmClientEmail: fcm.client_email,
+      fcmPrivateKey: fcm.private_key,
+    },
+    observability: {
+      sentryDsn: env.SENTRY_DSN ?? '',
+      environment: env.APP_ENV || nodeEnv,
+      release: env.APP_RELEASE ?? 'dev',
+      logFormat,
+    },
+    support: {
+      email: env.SUPPORT_EMAIL ?? '',
+      whatsapp,
+    },
+    smsReminderFallback,
   };
 }

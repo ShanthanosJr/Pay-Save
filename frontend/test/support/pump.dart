@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:pay_and_save/core/platform/platform_api.dart';
+import 'package:pay_and_save/core/platform/push.dart';
+import 'fake_platform.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_and_save/core/auth/auth_controller.dart';
@@ -35,6 +38,8 @@ Future<(WidgetTester, FakeAuthApi, MemoryTokenStore)> pumpApp(
   bool officer = false,
   OutboxStore? outbox,
   MemoryPrefsStore? prefs,
+  FakePlatformApi? platform,
+  PushClient? push,
 }) async {
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
@@ -53,6 +58,9 @@ Future<(WidgetTester, FakeAuthApi, MemoryTokenStore)> pumpApp(
       payoutsApiProvider.overrideWithValue(payouts ?? FakePayoutsApi()),
       imagePickerProvider.overrideWithValue(FakeImagePicker()),
       prefsStoreProvider.overrideWithValue(prefs ?? MemoryPrefsStore()),
+      platformApiProvider.overrideWithValue(platform ?? FakePlatformApi()),
+      appInfoProvider.overrideWith((ref) async => const AppInfo(platform: 'android', version: '1.0.0')),
+      pushClientProvider.overrideWithValue(push ?? const NoopPushClient()),
       outboxStoreProvider.overrideWithValue(outbox ?? MemoryOutboxStore()),
       notificationsApiProvider.overrideWithValue(notifications ?? FakeNotificationsApi()),
       remindersApiProvider.overrideWithValue(reminders ?? FakeRemindersApi()),

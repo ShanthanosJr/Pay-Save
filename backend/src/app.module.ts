@@ -25,6 +25,8 @@ import { MessagingModule } from './messaging/messaging.module';
 import { KycModule } from './kyc/kyc.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { PayoutsModule } from './payouts/payouts.module';
+import { PlatformModule } from './platform/platform.module';
+import { PushModule } from './push/push.module';
 import { SocialModule } from './social/social.module';
 import { UsersModule } from './users/users.module';
 
@@ -36,6 +38,7 @@ import { UsersModule } from './users/users.module';
     MessagingModule,
     ScheduleModule.forRoot(),
     NotificationsModule,
+    PushModule,
     ThrottlerModule.forRootAsync({
       inject: [APP_CONFIG],
       useFactory: (cfg: AppConfig) => ({
@@ -58,6 +61,7 @@ import { UsersModule } from './users/users.module';
     CommunityModule,
     ReportsModule,
     AccountModule,
+    PlatformModule,
   ],
   controllers: [AppController],
   providers: [

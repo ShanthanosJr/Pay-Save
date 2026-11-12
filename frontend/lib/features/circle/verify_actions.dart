@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/platform/analytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api/error_messages.dart';
@@ -111,6 +112,7 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
     });
     try {
       await ref.read(circlesApiProvider).verify(widget.circleId, widget.p.entryId);
+      ref.read(analyticsProvider).track('payment_verified');
       refreshCircle(ref, widget.circleId);
       nav.pop();
       messenger.showSnackBar(SnackBar(content: Text(l10n.verifiedToast(widget.p.reference))));
@@ -276,6 +278,7 @@ class _CloseBodyState extends ConsumerState<_CloseBody> {
       });
       try {
         await ref.read(circlesApiProvider).closeCycle(widget.detail.id, current.number, acknowledgeUnpaid: unpaid.length);
+        ref.read(analyticsProvider).track('cycle_closed', {'unpaid': unpaid.length});
         refreshCircle(ref, widget.detail.id);
         nav.pop();
       } catch (e) {

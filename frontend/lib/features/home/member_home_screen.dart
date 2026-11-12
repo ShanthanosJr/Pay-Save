@@ -26,6 +26,7 @@ import '../circle/record_payment_sheet.dart';
 import '../shell/async_states.dart';
 import '../circle/circle_setup.dart' show MyCirclePayoutCard;
 import '../circle/invitation_screen.dart' show InvitationsBanner;
+import '../platform/app_notices.dart';
 import '../shell/brand_header.dart';
 import '../shell/circle_switcher.dart';
 
@@ -46,6 +47,7 @@ class MemberHomeScreen extends ConsumerWidget {
       children: [
         Text(l10n.greeting(firstName), style: AppText.display),
         const SizedBox(height: AppSpace.xs),
+        const AppNotices(),
         const InvitationsBanner(),
         ...active.when(
           loading: () => const [SizedBox(height: AppSpace.m), PsSkeletonDashboard()],

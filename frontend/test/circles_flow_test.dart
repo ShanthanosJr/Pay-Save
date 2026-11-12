@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:pay_and_save/core/platform/platform_api.dart';
+import 'support/fake_platform.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_and_save/core/auth/auth_controller.dart';
@@ -26,6 +28,8 @@ Future<FakeCirclesApi> pumpSignedIn(WidgetTester tester, FakeSeed seed) async {
       socialApiProvider.overrideWithValue(FakeSocialApi()),
       payoutsApiProvider.overrideWithValue(FakePayoutsApi()),
       outboxStoreProvider.overrideWithValue(MemoryOutboxStore()),
+      platformApiProvider.overrideWithValue(FakePlatformApi()),
+      appInfoProvider.overrideWith((ref) async => const AppInfo(platform: 'android', version: '1.0.0')),
     ],
     child: const PayAndSaveApp(),
   ));

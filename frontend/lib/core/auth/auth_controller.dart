@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
+import '../platform/analytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_config.dart';
 import '../api/api_exception.dart';
 import 'auth_api.dart';
 import 'auth_models.dart';
+import '../platform/push.dart';
 import 'token_store.dart';
 
 sealed class AuthState {
@@ -72,11 +74,13 @@ class AuthController extends Notifier<AuthState> {
     final session = await _api.login(identifier, password);
     await _tokens.save(session.tokens);
     state = AuthLoggedIn(session.user);
+    ref.read(analyticsProvider).track('login');
   }
 
   Future<void> completeRegistration(AuthSession session) async {
     await _tokens.save(session.tokens);
     state = AuthLoggedIn(session.user);
+    ref.read(analyticsProvider).track('sign_up_completed');
   }
 
   Future<void> refreshProfile() async {
@@ -99,6 +103,8 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    // this phone stops getting the person's pushes before the session ends
+    await ref.read(pushRegistrationProvider).signOut();
     try {
       await _api.logout();
     } catch (e) {

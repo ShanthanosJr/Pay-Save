@@ -68,6 +68,25 @@ jobs:
           npm test --if-present
           npm run test:e2e --if-present
 
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: infra/package-lock.json }
+      - working-directory: infra
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npx jest
+          npm run synth
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t payandsave-api:ci backend
+
   insights:
     runs-on: ubuntu-latest
     steps:

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../core/platform/analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -62,6 +63,7 @@ class _VerifyIdentityScreenState extends ConsumerState<VerifyIdentityScreen> {
             selfie: _shots[_Shot.selfie]!,
           );
       _shots.clear();
+      ref.read(analyticsProvider).track('kyc_submitted', {'approved': result.verified});
       ref.invalidate(kycStateProvider);
       if (result.verified) {
         await ref.read(authControllerProvider.notifier).refreshProfile();

@@ -12,6 +12,13 @@ import {
   verifyPhone,
 } from './support/app';
 import { TestDatabase, createTestDatabase } from './support/test-db';
+import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
+import { LedgerExportService } from './../src/ledger-export/ledger-export.service';
+import type {
+  ExportObject,
+  LedgerExportStore,
+} from './../src/ledger-export/ledger-export.store';
 
 interface User {
   id: string;
@@ -641,6 +648,103 @@ describe('Trust foundation (e2e)', () => {
     });
   });
 
+  describe('cancel a draft circle', () => {
+    it('lets the organizer call off a draft, then delete their account', async () => {
+      const host = await register('Hasini Organiser');
+      const guest = await register('Gayan Member');
+      const invitee = await register('Iresha Invitee');
+      await makePals(host, guest);
+      await makePals(host, invitee);
+      const draft = await draftWith(host, [guest]);
+      await http()
+        .post(`/circles/${draft.id}/invitations`)
+        .set(host.auth)
+        .send({ userIds: [invitee.id] })
+        .expect((r) => expect([200, 201]).toContain(r.status));
+
+      // the organizer of a draft could not delete their account before
+      await http()
+        .post('/users/me/delete')
+        .set(host.auth)
+        .send({ password: PASSWORD })
+        .expect(409)
+        .expect((r) =>
+          expect(r.body).toMatchObject({ code: 'ACCOUNT_HAS_CIRCLES' }),
+        );
+      // members cannot cancel
+      await http()
+        .post(`/circles/${draft.id}/cancel`)
+        .set(guest.auth)
+        .expect(403);
+      await http()
+        .post(`/circles/${draft.id}/cancel`)
+        .set(host.auth)
+        .expect(204);
+
+      // gone for everyone, including from the lists and by join code
+      for (const u of [host, guest]) {
+        await http().get(`/circles/${draft.id}`).set(u.auth).expect(404);
+        const list = (await http().get('/circles').set(u.auth).expect(200))
+          .body as { circles: { id: string }[] };
+        expect(list.circles.map((c) => c.id)).not.toContain(draft.id);
+      }
+      const third = await register('Tharindu Late');
+      await makePals(host, third);
+      await http()
+        .post('/circles/join')
+        .set(third.auth)
+        .send({ code: draft.joinCode })
+        .expect(409);
+      const inv = await pool.query<{ status: string }>(
+        'SELECT status FROM circle_invitations WHERE circle_id = $1',
+        [draft.id],
+      );
+      expect(inv.rows.map((r) => r.status)).toEqual(['cancelled']);
+      const { rows } = await pool.query<{ status: string }>(
+        'SELECT status FROM circles WHERE id = $1',
+        [draft.id],
+      );
+      expect(rows[0].status).toBe('cancelled');
+      const entries = await pool.query<{ entry_type: string }>(
+        'SELECT entry_type FROM ledger_entries WHERE circle_id = $1 ORDER BY seq',
+        [draft.id],
+      );
+      expect(entries.rows.at(-1)?.entry_type).toBe('circle_cancelled');
+      const note = await pool.query<{ kind: string }>(
+        'SELECT kind FROM notifications WHERE user_id = $1 AND circle_id = $2',
+        [guest.id, draft.id],
+      );
+      expect(note.rows.map((r) => r.kind)).toContain('circle_cancelled');
+      const chain = await pool.query<{ seq: string | null }>(
+        'SELECT ledger_chain_break($1) AS seq',
+        [draft.id],
+      );
+      expect(chain.rows[0].seq).toBeNull();
+
+      await http()
+        .post('/users/me/delete')
+        .set(host.auth)
+        .send({ password: PASSWORD })
+        .expect(204);
+    });
+
+    it('refuses to cancel a circle that has started', async () => {
+      // started by the 'running circle' tests above
+      const { rows } = await pool.query<{ id: string }>(
+        `SELECT c.id FROM circles c JOIN circle_members m ON m.circle_id = c.id
+         WHERE c.status = 'active' AND m.user_id = $1 AND m.role = 'organizer' LIMIT 1`,
+        [org.id],
+      );
+      await http()
+        .post(`/circles/${rows[0].id}/cancel`)
+        .set(org.auth)
+        .expect(409)
+        .expect((r) =>
+          expect(r.body).toMatchObject({ code: 'CIRCLE_ALREADY_STARTED' }),
+        );
+    });
+  });
+
   describe('suspension', () => {
     it('a suspended person cannot sign in or register again with their NIC', async () => {
       await pool.query(
@@ -675,6 +779,158 @@ describe('Trust foundation (e2e)', () => {
         .expect((r) =>
           expect(r.body).toMatchObject({ code: 'ACCOUNT_SUSPENDED' }),
         );
+    });
+  });
+
+  describe('nightly ledger export', () => {
+    class MemoryStore implements LedgerExportStore {
+      readonly location = 'memory://test';
+      objects = new Map<string, ExportObject>();
+      put(o: ExportObject) {
+        this.objects.set(o.key, o);
+        return Promise.resolve();
+      }
+    }
+    // "now" is tomorrow, so today counts as the last finished day
+    const tomorrow = { now: () => new Date(Date.now() + 86_400_000) };
+
+    interface Line {
+      id: string;
+      circleId: string;
+      cycleId: string | null;
+      subjectUserId: string | null;
+      actorUserId: string;
+      type: string;
+      amountMinor: string | null;
+      method: string | null;
+      provider: string | null;
+      receiptReference: string | null;
+      reference: string;
+      targetEntryId: string | null;
+      payload: string;
+      createdAt: string;
+      prevHash: string;
+      hash: string;
+    }
+    // concat_ws('|', ...) skips nulls, exactly like the database trigger
+    const rehash = (l: Line) =>
+      createHash('sha256')
+        .update(
+          [
+            l.prevHash,
+            l.id,
+            l.circleId,
+            l.cycleId,
+            l.subjectUserId,
+            l.actorUserId,
+            l.type,
+            l.amountMinor,
+            l.method,
+            l.reference,
+            l.targetEntryId,
+            l.createdAt,
+            l.payload,
+            l.provider,
+            l.receiptReference,
+          ]
+            .filter((v) => v !== null)
+            .join('|'),
+        )
+        .digest('hex');
+
+    it('writes a self-verifiable day file and manifest, once per day', async () => {
+      const store = new MemoryStore();
+      const job = new LedgerExportService(pool, store, tomorrow);
+      const results = await job.runPending();
+      expect(results).toHaveLength(1);
+      const [r] = results;
+      const total = await pool.query<{ n: string }>(
+        'SELECT count(*) AS n FROM ledger_entries',
+      );
+      expect(r.entryCount).toBe(Number(total.rows[0].n));
+      expect(r.brokenCircles).toEqual([]);
+
+      const file = store.objects.get(r.entriesKey)!;
+      expect(createHash('sha256').update(file.body).digest('hex')).toBe(
+        file.sha256,
+      );
+      const lines = gunzipSync(file.body)
+        .toString('utf8')
+        .trim()
+        .split('\n')
+        .map((x) => JSON.parse(x) as Line);
+      expect(lines).toHaveLength(r.entryCount);
+      for (const l of lines) expect(rehash(l)).toBe(l.hash);
+      // people appear only as ids
+      expect(file.body.toString('latin1')).not.toContain('Kamala');
+      expect(gunzipSync(file.body).toString('utf8')).not.toContain('Kamala');
+
+      const manifest = JSON.parse(
+        store.objects.get(r.manifestKey)!.body.toString('utf8'),
+      ) as {
+        day: string;
+        entries: { count: number; sha256: string };
+        chainHeads: { circleId: string; hash: string }[];
+        integrity: { checkedCircles: number; broken: unknown[] };
+      };
+      expect(manifest.entries).toMatchObject({
+        count: r.entryCount,
+        sha256: file.sha256,
+      });
+      expect(manifest.chainHeads.length).toBe(
+        manifest.integrity.checkedCircles,
+      );
+
+      const row = await pool.query<{ state: string; location: string }>(
+        'SELECT state, location FROM ledger_exports WHERE day = $1',
+        [r.day],
+      );
+      expect(row.rows[0]).toEqual({ state: 'done', location: 'memory://test' });
+      // a second container, or a second run, finds nothing to do
+      expect(await job.runPending()).toEqual([]);
+    });
+
+    it('records a failed upload and retries it the next run', async () => {
+      const day = '2020-01-01';
+      const failing: LedgerExportStore = {
+        location: 'memory://down',
+        put: () => Promise.reject(new Error('bucket unreachable')),
+      };
+      expect(
+        await new LedgerExportService(pool, failing, tomorrow).exportDay(day),
+      ).toBeNull();
+      const failed = await pool.query<{ state: string; error: string }>(
+        'SELECT state, error FROM ledger_exports WHERE day = $1',
+        [day],
+      );
+      expect(failed.rows[0]).toEqual({
+        state: 'failed',
+        error: 'bucket unreachable',
+      });
+      const ok = await new LedgerExportService(
+        pool,
+        new MemoryStore(),
+        tomorrow,
+      ).exportDay(day);
+      expect(ok?.entryCount).toBe(0);
+    });
+
+    it('reports a circle whose chain was changed behind the triggers', async () => {
+      const victim = await draftWith(org, []);
+      // a direct edit only a database superuser could make
+      await pool.query('ALTER TABLE ledger_entries DISABLE TRIGGER USER');
+      await pool.query(
+        `UPDATE ledger_entries SET payload = '{"forged":true}'
+         WHERE id = (SELECT id FROM ledger_entries WHERE circle_id = $1 ORDER BY seq LIMIT 1)`,
+        [victim.id],
+      );
+      await pool.query('ALTER TABLE ledger_entries ENABLE TRIGGER USER');
+
+      const store = new MemoryStore();
+      const job = new LedgerExportService(pool, store, tomorrow);
+      await pool.query('DELETE FROM ledger_exports');
+      const [r] = await job.runPending();
+      expect(r.brokenCircles.map((b) => b.circleId)).toEqual([victim.id]);
     });
   });
 });

@@ -133,6 +133,22 @@ void main() {
   });
 
   group('inviting pals', () {
+    testWidgets('the organizer can cancel a draft after confirming', (tester) async {
+      final circles = FakeCirclesApi(seed: FakeSeed.draftFixedOrganizer);
+      await pumpApp(tester, signedIn: true, circles: circles);
+      await tapText(tester, 'Circles');
+      await tapText(tester, 'Cancel circle');
+      expect(find.textContaining('Nobody has paid yet'), findsOneWidget);
+      // the sheet's own "Cancel" just closes it
+      await tapButton(tester, 'Cancel');
+      expect(circles.calls.where((c) => c.startsWith('cancel:')), isEmpty);
+
+      await tapText(tester, 'Cancel circle');
+      await tapButton(tester, 'Cancel circle');
+      expect(circles.calls.last, startsWith('cancel:'));
+      expect(find.text('Circle cancelled'), findsOneWidget);
+    });
+
     testWidgets('only pals are listed, members and invited are marked, seats cap the selection', (tester) async {
       final circles = FakeCirclesApi(seed: FakeSeed.draftFixedOrganizer)
         ..seatsLeft = 1

@@ -1070,7 +1070,7 @@ describe('Circles & ledger (e2e)', () => {
       const list = (await as(org).get('/circles').expect(200)).body as {
         circles: CircleSummary[];
       };
-      const rank = { active: 0, draft: 1, completed: 2 };
+      const rank = { active: 0, draft: 1, completed: 2, cancelled: 3 };
       const ranks = list.circles.map((c) => rank[c.status]);
       expect(ranks).toEqual([...ranks].sort());
       expect(list.circles.map((c) => c.id)).toEqual(

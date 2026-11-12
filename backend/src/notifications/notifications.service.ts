@@ -24,7 +24,8 @@ export type NotificationKind =
   | 'evidence_viewed'
   | 'payout_details_changed'
   | 'payout_confirmed'
-  | 'agreement_ready';
+  | 'agreement_ready'
+  | 'circle_cancelled';
 
 export interface NewNotification {
   userId: string;

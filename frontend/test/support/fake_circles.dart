@@ -338,6 +338,12 @@ class FakeCirclesApi extends CirclesApi {
   }
 
   @override
+  Future<void> cancel(String id) async {
+    calls.add('cancel:$id');
+    _circles.remove(id);
+  }
+
+  @override
   Future<CircleDetail> removeMember(String id, String userId, {String? reason}) async {
     calls.add('remove:$userId:${reason ?? ''}');
     return _detailOf(id);

@@ -98,6 +98,15 @@ class CircleTools extends ConsumerWidget {
             titleColor: AppColors.danger,
             onTap: () => _confirmLeave(context, ref),
           ),
+        if (s.isOrganizer && s.status == CircleStatus.draft)
+          PsListRow(
+            icon: Icons.cancel_rounded,
+            tone: PsBadgeTone.danger,
+            title: l10n.cancelCircleAction,
+            subtitle: l10n.cancelCircleHint,
+            titleColor: AppColors.danger,
+            onTap: () => _confirmCancel(context, ref),
+          ),
       ],
     );
   }
@@ -122,6 +131,27 @@ class CircleTools extends ConsumerWidget {
       await ref.read(circlesApiProvider).setFirstDueDate(s.id, picked);
       refreshCircle(ref, s.id);
       messenger.showSnackBar(SnackBar(content: Text(l10n.firstDueChangedToast)));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(messageFor(l10n, e))));
+    }
+  }
+
+  Future<void> _confirmCancel(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    final ok = await _confirm(
+      context,
+      title: l10n.cancelCircleTitle(detail.summary.name),
+      body: l10n.cancelCircleBody,
+      action: l10n.cancelCircleAction,
+    );
+    if (ok != true) return;
+    try {
+      await ref.read(circlesApiProvider).cancel(detail.summary.id);
+      ref.invalidate(myCirclesProvider);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.cancelledCircleToast)));
+      router.go('/home');
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(messageFor(l10n, e))));
     }

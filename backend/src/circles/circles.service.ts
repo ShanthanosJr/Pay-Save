@@ -610,6 +610,47 @@ export class CirclesService {
   }
 
   /**
+   * Organizer calls off a circle that has not started. Nothing was paid, so
+   * nothing is owed; everyone is taken out, pending invitations are
+   * withdrawn and the circle disappears from every list. Its ledger stays,
+   * closed by a `circle_cancelled` entry.
+   */
+  cancel(m: Membership): Promise<void> {
+    return withTransaction(this.pool, async (tx) => {
+      const circle = await this.lock(tx, m.circleId);
+      if (m.role !== 'organizer') throw forbiddenRole();
+      if (circle.status !== 'draft')
+        throw conflict(
+          'CIRCLE_ALREADY_STARTED',
+          'Only a circle that has not started can be cancelled',
+        );
+      const now = this.clock.now();
+      const members = await this.repo.members(tx, circle.id);
+      await this.ledger.append(tx, {
+        circleId: circle.id,
+        type: 'circle_cancelled',
+        actorUserId: m.userId,
+        payload: { members: members.map((x) => x.userId) },
+      });
+      for (const x of members)
+        await this.repo.removeFromDraft(tx, circle.id, x.userId, now);
+      await this.invitations.cancelPending(tx, circle.id, now);
+      await this.repo.markCancelled(tx, circle.id);
+      await this.notifications.notify(
+        tx,
+        members
+          .filter((x) => x.userId !== m.userId)
+          .map((x) => ({
+            userId: x.userId,
+            kind: 'circle_cancelled' as const,
+            circleId: circle.id,
+            payload: {},
+          })),
+      );
+    });
+  }
+
+  /**
    * Organizer removes a member (FR-05). In a running circle this is only
    * possible before the member's own payout and while they have nothing
    * recorded for the open cycle; the change is recorded against that cycle

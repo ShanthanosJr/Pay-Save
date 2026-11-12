@@ -88,12 +88,25 @@ describe('production', () => {
   });
 
   it('pages someone for errors, latency, health, CPU, storage and connections', () => {
-    expect(Object.keys(t.findResources('AWS::CloudWatch::Alarm'))).toHaveLength(7);
+    expect(Object.keys(t.findResources('AWS::CloudWatch::Alarm'))).toHaveLength(10);
     t.hasResourceProperties('AWS::CloudWatch::Alarm', {
       MetricName: 'FreeStorageSpace',
       ComparisonOperator: 'LessThanThreshold',
     });
     t.hasResourceProperties('AWS::SNS::Subscription', { Protocol: 'email', Endpoint: 'ops@example.com' });
+  });
+
+  it('alarms when the nightly ledger export fails, stops, or finds a broken chain', () => {
+    t.hasResourceProperties('AWS::Logs::MetricFilter', {
+      FilterPattern: '"ledger_integrity_broken"',
+      MetricTransformations: [Match.objectLike({ MetricName: 'LedgerIntegrityBroken', MetricValue: '1' })],
+    });
+    t.hasResourceProperties('AWS::CloudWatch::Alarm', {
+      MetricName: 'LedgerExportDone',
+      ComparisonOperator: 'LessThanThreshold',
+      TreatMissingData: 'breaching',
+      Period: 86400,
+    });
   });
 });
 

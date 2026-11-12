@@ -158,6 +158,13 @@ export class CirclesController {
     await this.circles.leave(m);
   }
 
+  @Post(':id/cancel')
+  @HttpCode(204)
+  @CircleRole('organizer')
+  async cancel(@CurrentMembership() m: Membership): Promise<void> {
+    await this.circles.cancel(m);
+  }
+
   @Post(':id/members/:userId/remove')
   @HttpCode(200)
   @CircleRole('organizer')

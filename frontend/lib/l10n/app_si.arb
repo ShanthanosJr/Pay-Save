@@ -2346,7 +2346,7 @@
   "@errAlreadyReported": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   },
-  "errAccountHasCircles": "පළමුව ඔබගේ කව අවසන් කරන්න හෝ ඉවත් වන්න. ක්‍රියාත්මක කවයකට අවසාන වාරය දක්වා සෑම සාමාජිකයෙකුම අවශ්‍යයි.",
+  "errAccountHasCircles": "පළමුව ඔබගේ කව අවසන් කරන්න හෝ ඉවත් වන්න, ඔබ සංවිධානය කරන ආරම්භ නොවූ කව අවලංගු කරන්න. ක්‍රියාත්මක කවයකට අවසාන වාරය දක්වා සෑම සාමාජිකයෙකුම අවශ්‍යයි.",
   "@errAccountHasCircles": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   },
@@ -2884,6 +2884,30 @@
   },
   "diagnosticsSent": "පරීක්ෂණ වාර්තාව පෝලිමට එක් කළා. ඇප් එක නැවත ආරම්භ වූ පසු එය පෙනේ.",
   "@diagnosticsSent": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "cancelCircleAction": "සීට්ටුව අවලංගු කරන්න",
+  "@cancelCircleAction": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "cancelCircleHint": "ආරම්භ වීමට පෙර නවත්වන්න",
+  "@cancelCircleHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "cancelCircleTitle": "{name} අවලංගු කරන්නද?",
+  "@cancelCircleTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "cancelCircleBody": "තවම කිසිවෙක් ගෙවා නැති නිසා කිසිවක් ගෙවිය යුතු නැත. සියලු සාමාජිකයින්ට සහ ආරාධිත මිතුරන්ට දැනුම් දෙන අතර සීට්ටුව සැමට නොපෙනී යයි. මෙය ආපසු හැරවිය නොහැක.",
+  "@cancelCircleBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "cancelledCircleToast": "සීට්ටුව අවලංගු කළා",
+  "@cancelledCircleToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifCircleCancelled": "ආරම්භ වීමට පෙර සංවිධායක මෙම සීට්ටුව අවලංගු කළා. කිසිවක් ගෙවිය යුතු නැත.",
+  "@notifCircleCancelled": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

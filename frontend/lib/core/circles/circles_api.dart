@@ -118,6 +118,11 @@ class CirclesApi {
         await _dio.post<void>('/circles/$id/leave');
       });
 
+  /// Organizer: call off a circle that has not started.
+  Future<void> cancel(String id) => _call(() async {
+        await _dio.post<void>('/circles/$id/cancel');
+      });
+
   /// A [reason] is required once the circle is running.
   Future<CircleDetail> removeMember(String id, String userId, {String? reason}) =>
       _call(() => _detail(_dio.post('/circles/$id/members/$userId/remove', data: {'reason': ?reason})));

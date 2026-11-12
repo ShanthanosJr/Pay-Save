@@ -1831,7 +1831,7 @@
   "errAgreementNotSigned": "Every member must sign the agreement before the circle starts.",
   "errCycleNotClosed": "This cycle has not been paid out yet.",
   "errAlreadyReported": "You already reported this. Our team will look at it.",
-  "errAccountHasCircles": "Finish or leave your circles first. A running circle needs every member until the last turn.",
+  "errAccountHasCircles": "Finish or leave your circles first, and cancel any circle you organize that has not started. A running circle needs every member until the last turn.",
   "identityVerified": "Verified",
   "kycTitle": "Verify your identity",
   "kycRowHint": "NIC photos and a selfie · needed for large circles",
@@ -2007,5 +2007,18 @@
   "diagnosticsNonFatal": "Send a test error report",
   "diagnosticsDartCrash": "Test crash in the app code",
   "diagnosticsNativeCrash": "Test native crash (closes the app)",
-  "diagnosticsSent": "Test report queued. It appears after the app restarts."
+  "diagnosticsSent": "Test report queued. It appears after the app restarts.",
+  "cancelCircleAction": "Cancel circle",
+  "cancelCircleHint": "Call it off before it starts",
+  "cancelCircleTitle": "Cancel {name}?",
+  "@cancelCircleTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelCircleBody": "Nobody has paid yet, so nothing is owed. Every member and invited pal is told, and the circle disappears for everyone. This cannot be undone.",
+  "cancelledCircleToast": "Circle cancelled",
+  "notifCircleCancelled": "The organizer cancelled this circle before it started. Nothing is owed."
 }

@@ -73,6 +73,17 @@ class SettingsScreen extends ConsumerWidget {
           Text(l10n.settingsLanguageNote, style: AppText.footnote),
           const SizedBox(height: AppSpace.xxl),
 
+          PsSectionHeader(title: l10n.planTitle),
+          PsListRow(
+            icon: Icons.workspace_premium_rounded,
+            tone: PsBadgeTone.mint,
+            title: l10n.planTitle,
+            subtitle: l10n.planRowHint,
+            showChevron: true,
+            onTap: () => context.push('/plan'),
+          ),
+          const SizedBox(height: AppSpace.xxl),
+
           PsSectionHeader(title: l10n.supportTitle),
           PsListRow(
             icon: Icons.support_agent_rounded,

@@ -34,6 +34,7 @@ import '../../features/profile/change_phone_screen.dart';
 import '../../features/profile/edit_profile_screen.dart';
 import '../../features/profile/profile_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/plans/plan_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/support/support_screen.dart';
 import '../../features/trust/verify_identity_screen.dart';
@@ -57,7 +58,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authControllerProvider);
       final loc = state.matchedLocation;
       const signedInRoots = [
-        '/home', '/circle', '/circles', '/circle-invitations', '/history', '/chats', '/profile', '/people', '/pals', '/notifications', '/community', '/settings', '/support',
+        '/home', '/circle', '/circles', '/circle-invitations', '/history', '/chats', '/profile', '/people', '/pals', '/notifications', '/community', '/settings', '/plan', '/support',
       ];
       final signedInArea = signedInRoots.any((r) => loc == r || loc.startsWith('$r/'));
 
@@ -112,6 +113,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/profile/password', builder: (context, state) => const ChangePasswordScreen()),
       GoRoute(path: '/profile/verify', builder: (context, state) => const VerifyIdentityScreen()),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
+      GoRoute(path: '/plan', builder: (context, state) => const PlanScreen()),
       GoRoute(path: '/support', builder: (context, state) => const SupportScreen()),
       GoRoute(path: '/notifications', builder: (context, state) => const NotificationsScreen()),
       GoRoute(

@@ -18,6 +18,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { APP_CONFIG } from '../config/app-config';
 import type { AppConfig } from '../config/app-config';
 import { PushService } from '../push/push.service';
+import { PlansService } from '../plans/plans.service';
 import type { NotificationKind } from '../notifications/notifications.service';
 import type { Language } from '../users/users.repository';
 import { formatLkr, reminderText } from './reminder-templates';
@@ -39,6 +40,7 @@ const MARKER_OVERDUE = -1;
 const MARKER_NUDGE = -2;
 
 interface Target {
+  organizer_id: string | null;
   cycle_id: string;
   user_id: string;
   cycle_number: number;
@@ -57,7 +59,9 @@ interface Target {
 const TARGET_COLUMNS = `s.cycle_id, s.user_id, s.cycle_number, cy.due_date::text AS due_date,
   (cy.due_date - $1::date) AS days_left, c.id AS circle_id, c.name AS circle_name,
   c.contribution_minor, COALESCE(p.channels, '{}') AS channels, u.language, u.email,
-  u.email_verified_at, u.phone_encrypted`;
+  u.email_verified_at, u.phone_encrypted,
+  (SELECT om.user_id FROM circle_members om
+   WHERE om.circle_id = c.id AND om.role = 'organizer' LIMIT 1) AS organizer_id`;
 
 /** Unpaid members of each active circle's current cycle. */
 const TARGET_FROM = `FROM v_cycle_member_status s
@@ -82,6 +86,7 @@ export class RemindersService {
     private readonly notifications: NotificationsService,
     private readonly push: PushService,
     @Inject(APP_CONFIG) private readonly cfg: AppConfig,
+    private readonly plans: PlansService,
   ) {}
 
   async get(m: Membership): Promise<ReminderPreferences> {
@@ -244,7 +249,11 @@ export class RemindersService {
         this.cfg.smsReminderFallback &&
         !t.channels.includes('sms') &&
         !(await this.push.reachable(t.user_id));
-      if (t.channels.includes('sms') || smsFallback)
+      // texts come out of the organizer's monthly quota (§7.1)
+      if (
+        (t.channels.includes('sms') || smsFallback) &&
+        (!t.organizer_id || (await this.plans.claimSms(t.organizer_id)))
+      )
         await this.sms.send({
           to: this.crypto.decryptPii(t.phone_encrypted, 'phone'),
           text,

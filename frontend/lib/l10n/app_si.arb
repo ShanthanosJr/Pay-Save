@@ -2909,5 +2909,733 @@
   "notifCircleCancelled": "ආරම්භ වීමට පෙර සංවිධායක මෙම සීට්ටුව අවලංගු කළා. කිසිවක් ගෙවිය යුතු නැත.",
   "@notifCircleCancelled": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planTitle": "ඔබේ සැලැස්ම",
+  "@planTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planRowHint": "සංවිධායකයින් සඳහා සීමා, ප්‍රවර්ධන කේත",
+  "@planRowHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planFreeName": "නොමිලේ",
+  "@planFreeName": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planProName": "සංවිධායක Pro",
+  "@planProName": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planFreeForever": "නොමිලේ, අවසන් දිනයක් නැත",
+  "@planFreeForever": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planUntil": "{date} දක්වා",
+  "@planUntil": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planMembersAlwaysFree": "සීට්ටුවලට එක්වීම සහ ගෙවීම් සටහන් කිරීම සැමවිටම නොමිලේ. සැලසුම් වෙනස් කරන්නේ ඔබට සංවිධානය කළ හැකි සීට්ටු ගණන පමණි.",
+  "@planMembersAlwaysFree": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planUsageTitle": "මෙම මාසය",
+  "@planUsageTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planCirclesUsed": "ඔබ සංවිධානය කරන සීට්ටු",
+  "@planCirclesUsed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planMembersPerCircle": "සීට්ටුවකට සාමාජිකයින්",
+  "@planMembersPerCircle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planSmsThisMonth": "ඔබේ සාමාජිකයින්ට සිහිකැඳවීම් SMS",
+  "@planSmsThisMonth": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planCountOf": "{limit} න් {used}",
+  "@planCountOf": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planCountUnlimited": "{used} · සීමාවක් නැත",
+  "@planCountUnlimited": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planUnlimited": "සීමාවක් නැත",
+  "@planUnlimited": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planUpTo": "{limit} දක්වා",
+  "@planUpTo": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planSmsSkipped": "{limit} න් {used} · {skipped}ක් යැවුණේ නැත; එම සාමාජිකයින්ට දැනුම්දීමක් ලැබුණා",
+  "@planSmsSkipped": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planProTitle": "සංවිධායක Pro",
+  "@planProTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planProUnlimited": "ඕනෑම ප්‍රමාණයක සීට්ටු කැමති තරම් සංවිධානය කරන්න",
+  "@planProUnlimited": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planProSms": "මසකට සිහිකැඳවීම් SMS {count}ක්",
+  "@planProSms": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planProReports": "බාගත කර බෙදාගත හැකි සීට්ටු වාර්තා",
+  "@planProReports": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planProBadge": "සාමාජිකයින්ට පෙනෙන Pro සංවිධායක ලාංඡනය",
+  "@planProBadge": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planProPrice": "මසකට {month}, හෝ වසරකට {year}",
+  "@planProPrice": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planBuyingSoon": "යෙදුම තුළ ගෙවීම ඉක්මනින් පැමිණේ. ඒ දක්වා Pro ලැබෙන්නේ ප්‍රවර්ධන කේතයකින්.",
+  "@planBuyingSoon": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "promoTitle": "ප්‍රවර්ධන කේතය",
+  "@promoTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "promoLabel": "කේතය",
+  "@promoLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "promoHint": "උදා. PILOT2026",
+  "@promoHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "promoRedeem": "කේතය භාවිත කරන්න",
+  "@promoRedeem": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "promoRedeemedToast": "{plan} {date} දක්වා ක්‍රියාත්මකයි",
+  "@promoRedeemedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errPlanLimitCircles": "ඔබේ සැලැස්මට ඉඩ දෙන තරම් සීට්ටු ඔබ දැනටමත් සංවිධානය කරයි. එකක් අවසන් කරන්න හෝ අවලංගු කරන්න, නැතහොත් සැකසුම් → ඔබේ සැලැස්ම වෙත ගොස් සංවිධායක Pro වෙත මාරු වන්න.",
+  "@errPlanLimitCircles": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errPlanLimitMembers": "ඔබේ සැලැස්ම එක් සීට්ටුවක මෙතරම් සාමාජිකයින්ට ඉඩ නොදේ. සැකසුම් → ඔබේ සැලැස්ම බලන්න.",
+  "@errPlanLimitMembers": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errPromoInvalid": "මෙම කේතය වලංගු නැත. පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+  "@errPromoInvalid": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errPromoUsedUp": "මෙම කේතය සම්පූර්ණයෙන් භාවිත කර ඇත.",
+  "@errPromoUsedUp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errPromoAlreadyRedeemed": "ඔබ දැනටමත් මෙම කේතය භාවිත කර ඇත.",
+  "@errPromoAlreadyRedeemed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleBrand": "කොන්සෝලය",
+  "@consoleBrand": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSignInTitle": "කාර්ය මණ්ඩල පිවිසුම",
+  "@consoleSignInTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSignInBody": "Pay&Save කාර්ය මණ්ඩලයට පමණි. මෙහි ඔබ විවෘත කරන සියල්ල සටහන් වේ.",
+  "@consoleSignInBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSessionEnded": "ඔබේ සැසිය අවසන් විය. නැවත පිවිසෙන්න.",
+  "@consoleSessionEnded": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleEmail": "ඊමේල්",
+  "@consoleEmail": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleEmailRequired": "ඔබේ කාර්යාල ඊමේල් ඇතුළත් කරන්න",
+  "@consoleEmailRequired": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePassword": "මුරපදය",
+  "@consolePassword": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePasswordRequired": "ඔබේ මුරපදය ඇතුළත් කරන්න",
+  "@consolePasswordRequired": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleCode": "සත්‍යාපන යෙදුමේ කේතය",
+  "@consoleCode": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleCodeHint": "ඔබේ සත්‍යාපන යෙදුමේ ඉලක්කම් 6",
+  "@consoleCodeHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleCodeRequired": "ඉලක්කම් 6 කේතය ඇතුළත් කරන්න",
+  "@consoleCodeRequired": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSignIn": "පිවිසෙන්න",
+  "@consoleSignIn": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSignOut": "ඉවත් වන්න",
+  "@consoleSignOut": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRoleSupport": "සහාය",
+  "@consoleRoleSupport": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRoleReviewer": "සමාලෝචක",
+  "@consoleRoleReviewer": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRoleAdmin": "පරිපාලක",
+  "@consoleRoleAdmin": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePeople": "පුද්ගලයින්",
+  "@consolePeople": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePeopleHint": "දුරකථන අංකය, ජාහැ, ඊමේල් හෝ ගිණුම් හැඳුනුම්පතෙන් කෙනෙකු සොයන්න. ඔබ විවෘත කරන සෑම පුද්ගලයෙකුම සටහන් වේ.",
+  "@consolePeopleHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSearchLabel": "දුරකථන, ජාහැ, ඊමේල් හෝ හැඳුනුම්පත",
+  "@consoleSearchLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSearchHint": "උදා. 077 123 4567",
+  "@consoleSearchHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSearch": "සොයන්න",
+  "@consoleSearch": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleNoPeople": "කිසිවෙක් ගැළපෙන්නේ නැත. දුරකථන අංක සහ ජාහැ සම්පූර්ණ විය යුතුය.",
+  "@consoleNoPeople": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleJoined": "{date} එක් විය",
+  "@consoleJoined": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleTierPhone": "දුරකථනය තහවුරුයි",
+  "@consoleTierPhone": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleTierVerified": "අනන්‍යතාව තහවුරුයි",
+  "@consoleTierVerified": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleTierBank": "බැංකුව තහවුරුයි",
+  "@consoleTierBank": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleStatusActive": "සක්‍රීය",
+  "@consoleStatusActive": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleStatusSuspended": "අත්හිටුවා ඇත",
+  "@consoleStatusSuspended": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleStatusDeleted": "මකා ඇත",
+  "@consoleStatusDeleted": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePerson": "පුද්ගලයා",
+  "@consolePerson": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePersonLogged": "ඔබ මෙම පිටුව විවෘත කිරීම විගණන ලොගයේ ඇත.",
+  "@consolePersonLogged": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePhone": "දුරකථනය",
+  "@consolePhone": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleNic": "ජාහැ (සඟවා)",
+  "@consoleNic": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleIdentity": "අනන්‍යතාව",
+  "@consoleIdentity": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleJoinedLabel": "එක් වූ දිනය",
+  "@consoleJoinedLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportsLabel": "වාර්තා",
+  "@consoleReportsLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportsCounts": "ඔවුන් ගැන {against} · ඔවුන් කළ {made}",
+  "@consoleReportsCounts": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleUserId": "ගිණුම් හැඳුනුම්පත",
+  "@consoleUserId": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleBanReason": "ජාහැ තහනමට හේතුව",
+  "@consoleBanReason": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSuspend": "අත්හිටුවා ජාහැ තහනම් කරන්න",
+  "@consoleSuspend": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSuspendTitle": "{name} අත්හිටුවන්නද?",
+  "@consoleSuspendTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSuspendBody": "ඔවුන් සෑම තැනකින්ම ඉවත් වන අතර නව දුරකථන අංකයකින් වුවද මෙම ජාහැයෙන් නැවත ලියාපදිංචි විය නොහැක. ඔවුන්ගේ සීට්ටු වාර්තා රැඳේ.",
+  "@consoleSuspendBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSuspendedToast": "අත්හිටුවා ජාහැ තහනම් කළා",
+  "@consoleSuspendedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleUnsuspend": "අත්හිටුවීම ඉවත් කරන්න",
+  "@consoleUnsuspend": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleUnsuspendTitle": "{name} ගේ අත්හිටුවීම ඉවත් කරන්නද?",
+  "@consoleUnsuspendTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleUnsuspendedToast": "අත්හිටුවීම ඉවත් කළා",
+  "@consoleUnsuspendedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleGrantPro": "සංවිධායක Pro ලබා දෙන්න",
+  "@consoleGrantPro": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleGrantTitle": "{name} ට සංවිධායක Pro ලබා දෙන්න",
+  "@consoleGrantTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleGrantDays": "දින",
+  "@consoleGrantDays": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleDaysRange": "දින 1 ත් 730 ත් අතර",
+  "@consoleDaysRange": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleGrant": "Pro ලබා දෙන්න",
+  "@consoleGrant": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleGrantedToast": "සංවිධායක Pro ලබා දුන්නා",
+  "@consoleGrantedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleEndGrant": "දැන් අවසන් කරන්න",
+  "@consoleEndGrant": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleEndGrantTitle": "මෙම සැලසුම් කාලය අවසන් කරන්නද?",
+  "@consoleEndGrantTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleEndGrantBody": "ආපසු ගෙවීමකට හෝ වැරැද්දකට මෙය භාවිත කරන්න. කාලය දැන් නවතින අතර වාර්තාවේ රැඳේ.",
+  "@consoleEndGrantBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleEndedGrantToast": "සැලසුම් කාලය අවසන් කළා",
+  "@consoleEndedGrantToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePlanSection": "සැලැස්ම",
+  "@consolePlanSection": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSourcePromo": "ප්‍රවර්ධන කේතය",
+  "@consoleSourcePromo": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSourceStaff": "කාර්ය මණ්ඩලය ලබා දුන්",
+  "@consoleSourceStaff": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleSourcePayment": "ගෙවා ඇත",
+  "@consoleSourcePayment": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleCirclesSection": "සීට්ටු",
+  "@consoleCirclesSection": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleNoCircles": "කිසිදු සීට්ටුවක නැත",
+  "@consoleNoCircles": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleCircleLine": "{role} · සාමාජිකයින් {members} · {status}",
+  "@consoleCircleLine": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleOrganizer": "සංවිධායක",
+  "@consoleOrganizer": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleMember": "සාමාජික",
+  "@consoleMember": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleCircleDraft": "ආරම්භ නොවූ",
+  "@consoleCircleDraft": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleCircleActive": "ක්‍රියාත්මක",
+  "@consoleCircleActive": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleCircleCompleted": "අවසන්",
+  "@consoleCircleCompleted": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleCircleCancelled": "අවලංගු",
+  "@consoleCircleCancelled": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleAuditSection": "විගණන මාර්ගය",
+  "@consoleAuditSection": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleShowAudit": "පෙන්වන්න",
+  "@consoleShowAudit": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReasonLabel": "හේතුව",
+  "@consoleReasonLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReasonHint": "සිදු වූයේ කුමක්ද, ඔබ පරීක්ෂා කළේ කුමක්ද",
+  "@consoleReasonHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReasonRequired": "හේතුවක් දෙන්න (අවම අකුරු 3)",
+  "@consoleReasonRequired": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRefresh": "නැවුම් කරන්න",
+  "@consoleRefresh": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleOpenPerson": "පුද්ගලයා විවෘත කරන්න",
+  "@consoleOpenPerson": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycQueue": "අනන්‍යතා පරීක්ෂා",
+  "@consoleKycQueue": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycQueueHint": "ස්වයංක්‍රීය තීරණයට විසඳිය නොහැකි වූ පරීක්ෂා, පැරණිම ඒවා පළමුව.",
+  "@consoleKycQueueHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycEmpty": "සමාලෝචනයට කිසිවක් නැත",
+  "@consoleKycEmpty": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycNoReason": "හේතුවක් සටහන් කර නැත",
+  "@consoleKycNoReason": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycNicMismatch": "කාඩ්පතේ ජාහැ ගිණුමට වෙනස්",
+  "@consoleKycNicMismatch": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycNameMismatch": "නම ගිණුමට වෙනස්",
+  "@consoleKycNameMismatch": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycLivenessFailed": "සජීවී බව පරීක්ෂාව අසාර්ථකයි",
+  "@consoleKycLivenessFailed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycFaceMismatch": "මුහුණ ජාහැ ඡායාරූපයට නොගැළපේ",
+  "@consoleKycFaceMismatch": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycFaceLow": "මුහුණ ගැළපීම සීමාවේ",
+  "@consoleKycFaceLow": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycNicUnreadable": "ජාහැ ඡායාරූපය කියවිය නොහැකි විය",
+  "@consoleKycNicUnreadable": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycNic": "ජාහැ",
+  "@consoleKycNic": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycName": "නම",
+  "@consoleKycName": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycLiveness": "සජීවී බව",
+  "@consoleKycLiveness": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycFace": "මුහුණ ගැළපීම {percent}%",
+  "@consoleKycFace": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycProvider": "{provider} මගින් පරීක්ෂා කළා",
+  "@consoleKycProvider": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleYes": "ඔව්",
+  "@consoleYes": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleNo": "නැත",
+  "@consoleNo": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleUnknown": "පරීක්ෂා කර නැත",
+  "@consoleUnknown": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleApprove": "අනුමත කරන්න",
+  "@consoleApprove": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReject": "ප්‍රතික්ෂේප කරන්න",
+  "@consoleReject": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycApproveTitle": "{name} අනුමත කරන්නද?",
+  "@consoleKycApproveTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycRejectTitle": "{name} ප්‍රතික්ෂේප කරන්නද?",
+  "@consoleKycRejectTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycApproveBody": "ඔවුන් තහවුරු වූ අය වන අතර විශාල සීට්ටු සංවිධානය කිරීමට සහ මුල් වාර ගැනීමට හැකි වේ.",
+  "@consoleKycApproveBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycRejectBody": "ඔවුන් තහවුරු නොවූ අය ලෙස සිටින අතර නව ඡායාරූප සමඟ නැවත උත්සාහ කළ හැක.",
+  "@consoleKycRejectBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycApprovedToast": "අනන්‍යතාව අනුමත කළා",
+  "@consoleKycApprovedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleKycRejectedToast": "අනන්‍යතා පරීක්ෂාව ප්‍රතික්ෂේප කළා",
+  "@consoleKycRejectedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReports": "වාර්තා",
+  "@consoleReports": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportsHint": "සාමාජිකයින් වාර්තා කළ දේ. වැඩිපුරම වාර්තා වූ පුද්ගලයින් සහ සීට්ටු පළමුව.",
+  "@consoleReportsHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportOpen": "විවෘත",
+  "@consoleReportOpen": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportActioned": "ක්‍රියා කළ",
+  "@consoleReportActioned": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportDismissed": "ඉවත දැමූ",
+  "@consoleReportDismissed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportsEmpty": "මෙහි වාර්තා නැත",
+  "@consoleReportsEmpty": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportsOnTarget": "සියල්ල වාර්තා {count}",
+  "@consoleReportsOnTarget": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportAboutPerson": "{person}, {reporter} වාර්තා කළා",
+  "@consoleReportAboutPerson": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportAboutCircle": "සීට්ටුව {circle}, {reporter} වාර්තා කළා",
+  "@consoleReportAboutCircle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleResolution": "විසඳුම: {text}",
+  "@consoleResolution": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportAction": "ක්‍රියා කළ ලෙස සලකුණු කරන්න",
+  "@consoleReportAction": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportDismiss": "ඉවත දමන්න",
+  "@consoleReportDismiss": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportActionTitle": "මෙම වාර්තාව ක්‍රියා කළ ලෙස සලකුණු කරන්නද?",
+  "@consoleReportActionTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportActionBody": "ඔබ කළ දේ කියන්න, උදාහරණයක් ලෙස පුද්ගලයා අත්හිටුවීම. අත්හිටුවීම ඔවුන්ගේ පුද්ගල පිටුවෙන් කෙරේ.",
+  "@consoleReportActionBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportDismissTitle": "මෙම වාර්තාව ඉවත දමන්නද?",
+  "@consoleReportDismissTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReportHandledToast": "වාර්තාව හසුරුවා ඇත",
+  "@consoleReportHandledToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReasonScam": "වංචාව",
+  "@consoleReasonScam": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReasonPayOutside": "යෙදුමෙන් පිටත ගෙවීමට ඉල්ලුවා",
+  "@consoleReasonPayOutside": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReasonImpersonation": "වෙනත් අයෙකු ලෙස පෙනී සිටීම",
+  "@consoleReasonImpersonation": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReasonPyramid": "පිරමිඩ හෝ \"ආයෝජන\" සීට්ටුව",
+  "@consoleReasonPyramid": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReasonHarassment": "හිරිහැර",
+  "@consoleReasonHarassment": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleReasonOther": "වෙනත්",
+  "@consoleReasonOther": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromos": "ප්‍රවර්ධන කේත",
+  "@consolePromos": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromosHint": "දින ගණනකට සංවිධායක Pro ලබා දෙන කේත. එක් අයෙකුට කේතයක් එක් වරක් භාවිත කළ හැක.",
+  "@consolePromosHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoNew": "නව කේතය",
+  "@consolePromoNew": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoCodeRule": "අකුරු හෝ ඉලක්කම් 4 සිට 20 දක්වා",
+  "@consolePromoCodeRule": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoMax": "උපරිම භාවිත",
+  "@consolePromoMax": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoMaxHint": "හිස් = සීමාවක් නැත",
+  "@consolePromoMaxHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoNote": "සටහන (කා සඳහාද)",
+  "@consolePromoNote": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoCreate": "කේතය සාදන්න",
+  "@consolePromoCreate": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoCreatedToast": "කේතය සෑදුවා",
+  "@consolePromoCreatedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoList": "සියලු කේත",
+  "@consolePromoList": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromosEmpty": "තවම කේත නැත",
+  "@consolePromosEmpty": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoLine": "දින {days}ක් Pro",
+  "@consolePromoLine": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoUsed": "{max} න් {used} භාවිත කළා",
+  "@consolePromoUsed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoUsedNoCap": "{used} භාවිත කළා",
+  "@consolePromoUsedNoCap": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoLive": "ක්‍රියාත්මක",
+  "@consolePromoLive": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoExpired": "කල් ඉකුත්",
+  "@consolePromoExpired": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoUsedUp": "සම්පූර්ණයෙන් භාවිත කළා",
+  "@consolePromoUsedUp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoDisabled": "අක්‍රිය කළා",
+  "@consolePromoDisabled": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consolePromoAudit": "කේතයක් සෑදීම ඔබේ සටහන සමඟ විගණන ලොගයේ සටහන් වේ.",
+  "@consolePromoAudit": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errStaffLoginFailed": "ඊමේල්, මුරපදය හෝ කේතය වැරදියි.",
+  "@errStaffLoginFailed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errStaffLocked": "උත්සාහයන් වැඩියි. මිනිත්තු 15කින් නැවත උත්සාහ කරන්න.",
+  "@errStaffLocked": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errKycNotPending": "මෙම පරීක්ෂාව ගැන කවුරුන් හෝ දැනටමත් තීරණය කළා.",
+  "@errKycNotPending": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errReportNotOpen": "මෙම වාර්තාව දැනටමත් හසුරුවා ඇත.",
+  "@errReportNotOpen": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errPromoExists": "එම කේතය දැනටමත් ඇත. වෙනත් එකක් තෝරන්න.",
+  "@errPromoExists": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errGrantNotRunning": "මෙම සැලසුම් කාලය දැනටමත් අවසන්.",
+  "@errGrantNotRunning": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

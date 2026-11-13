@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pay_and_save/core/auth/auth_controller.dart';
 import 'package:pay_and_save/core/circles/circles_providers.dart';
 import 'package:pay_and_save/core/payouts/payouts_api.dart';
+import 'package:pay_and_save/core/plans/plans_api.dart';
 import 'package:pay_and_save/core/providers/prefs_store.dart';
 import 'package:pay_and_save/core/social/social_providers.dart';
 import 'package:pay_and_save/features/profile/profile_photo.dart';
@@ -20,6 +21,7 @@ import 'package:pay_and_save/core/statements/file_sharer.dart';
 import 'package:pay_and_save/core/statements/statements.dart';
 
 import 'fake_circles.dart';
+import 'fake_plans.dart';
 import 'fake_extras.dart';
 import 'fakes.dart';
 
@@ -40,6 +42,7 @@ Future<(WidgetTester, FakeAuthApi, MemoryTokenStore)> pumpApp(
   MemoryPrefsStore? prefs,
   FakePlatformApi? platform,
   PushClient? push,
+  FakePlansApi? plans,
 }) async {
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
@@ -66,6 +69,7 @@ Future<(WidgetTester, FakeAuthApi, MemoryTokenStore)> pumpApp(
       remindersApiProvider.overrideWithValue(reminders ?? FakeRemindersApi()),
       statementsApiProvider.overrideWithValue(statements ?? FakeStatementsApi()),
       communityApiProvider.overrideWithValue(community ?? FakeCommunityApi()),
+      plansApiProvider.overrideWithValue(plans ?? FakePlansApi()),
       fileSharerProvider.overrideWithValue((bytes, {required name, required mimeType}) async => sharedFiles?.add(name)),
     ],
     child: const PayAndSaveApp(),

@@ -2,6 +2,7 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AccountModule } from './account/account.module';
+import { AdminModule } from './admin/admin.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -27,6 +28,7 @@ import { LedgerModule } from './ledger/ledger.module';
 import { LedgerExportModule } from './ledger-export/ledger-export.module';
 import { PayoutsModule } from './payouts/payouts.module';
 import { PlatformModule } from './platform/platform.module';
+import { PlansModule } from './plans/plans.module';
 import { PushModule } from './push/push.module';
 import { SocialModule } from './social/social.module';
 import { UsersModule } from './users/users.module';
@@ -40,6 +42,8 @@ import { UsersModule } from './users/users.module';
     ScheduleModule.forRoot(),
     NotificationsModule,
     PushModule,
+    PlansModule,
+    AdminModule,
     ThrottlerModule.forRootAsync({
       inject: [APP_CONFIG],
       useFactory: (cfg: AppConfig) => ({

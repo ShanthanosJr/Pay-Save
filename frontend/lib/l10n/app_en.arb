@@ -2020,5 +2020,395 @@
   },
   "cancelCircleBody": "Nobody has paid yet, so nothing is owed. Every member and invited pal is told, and the circle disappears for everyone. This cannot be undone.",
   "cancelledCircleToast": "Circle cancelled",
-  "notifCircleCancelled": "The organizer cancelled this circle before it started. Nothing is owed."
+  "notifCircleCancelled": "The organizer cancelled this circle before it started. Nothing is owed.",
+  "planTitle": "Your plan",
+  "planRowHint": "Limits for organizers, promo codes",
+  "planFreeName": "Free",
+  "planProName": "Organizer Pro",
+  "planFreeForever": "Free, with no end date",
+  "planUntil": "Until {date}",
+  "@planUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "planMembersAlwaysFree": "Joining circles and recording payments are always free. Plans only change how many circles you can organize.",
+  "planUsageTitle": "This month",
+  "planCirclesUsed": "Circles you organize",
+  "planMembersPerCircle": "Members per circle",
+  "planSmsThisMonth": "Reminder texts to your members",
+  "planCountOf": "{used} of {limit}",
+  "@planCountOf": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "planCountUnlimited": "{used} · no limit",
+  "@planCountUnlimited": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "planUnlimited": "No limit",
+  "planUpTo": "Up to {limit}",
+  "@planUpTo": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "planSmsSkipped": "{used} of {limit} · {skipped} not sent; those members still got a notification",
+  "@planSmsSkipped": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "planProTitle": "Organizer Pro",
+  "planProUnlimited": "Organize as many circles as you like, of any size",
+  "planProSms": "{count} reminder texts a month",
+  "@planProSms": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planProReports": "Circle reports to download and share",
+  "planProBadge": "A Pro organizer badge members can see",
+  "planProPrice": "{month} a month, or {year} a year",
+  "@planProPrice": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuyingSoon": "Paying in the app is coming soon. Until then, Pro comes with a promo code.",
+  "promoTitle": "Promo code",
+  "promoLabel": "Code",
+  "promoHint": "e.g. PILOT2026",
+  "promoRedeem": "Use code",
+  "promoRedeemedToast": "{plan} is on until {date}",
+  "@promoRedeemedToast": {
+    "placeholders": {
+      "plan": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "errPlanLimitCircles": "You are organizing as many circles as your plan allows. Finish or cancel one, or move to Organizer Pro in Settings → Your plan.",
+  "errPlanLimitMembers": "Your plan does not allow this many members in one circle. See Settings → Your plan.",
+  "errPromoInvalid": "This code is not valid. Check it and try again.",
+  "errPromoUsedUp": "This code has been used up.",
+  "errPromoAlreadyRedeemed": "You have already used this code.",
+  "consoleBrand": "Console",
+  "consoleSignInTitle": "Staff sign-in",
+  "consoleSignInBody": "For Pay&Save staff only. Everything you open here is recorded.",
+  "consoleSessionEnded": "Your session ended. Sign in again.",
+  "consoleEmail": "Email",
+  "consoleEmailRequired": "Enter your work email",
+  "consolePassword": "Password",
+  "consolePasswordRequired": "Enter your password",
+  "consoleCode": "Authenticator code",
+  "consoleCodeHint": "6 digits from your authenticator app",
+  "consoleCodeRequired": "Enter the 6-digit code",
+  "consoleSignIn": "Sign in",
+  "consoleSignOut": "Sign out",
+  "consoleRoleSupport": "Support",
+  "consoleRoleReviewer": "Reviewer",
+  "consoleRoleAdmin": "Admin",
+  "consolePeople": "People",
+  "consolePeopleHint": "Find someone by phone number, NIC, email or account id. Each person you open is recorded.",
+  "consoleSearchLabel": "Phone, NIC, email or id",
+  "consoleSearchHint": "e.g. 077 123 4567",
+  "consoleSearch": "Search",
+  "consoleNoPeople": "Nobody matches. Phone numbers and NICs must be complete.",
+  "consoleJoined": "Joined {date}",
+  "@consoleJoined": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleTierPhone": "Phone verified",
+  "consoleTierVerified": "Identity verified",
+  "consoleTierBank": "Bank verified",
+  "consoleStatusActive": "Active",
+  "consoleStatusSuspended": "Suspended",
+  "consoleStatusDeleted": "Deleted",
+  "consolePerson": "Person",
+  "consolePersonLogged": "You opening this page is in the audit log.",
+  "consolePhone": "Phone",
+  "consoleNic": "NIC (masked)",
+  "consoleIdentity": "Identity",
+  "consoleJoinedLabel": "Joined",
+  "consoleReportsLabel": "Reports",
+  "consoleReportsCounts": "{against} about them · {made} made by them",
+  "@consoleReportsCounts": {
+    "placeholders": {
+      "against": {
+        "type": "int"
+      },
+      "made": {
+        "type": "int"
+      }
+    }
+  },
+  "consoleUserId": "Account id",
+  "consoleBanReason": "NIC ban reason",
+  "consoleSuspend": "Suspend and ban NIC",
+  "consoleSuspendTitle": "Suspend {name}?",
+  "@consoleSuspendTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleSuspendBody": "They are signed out everywhere and cannot sign up again with this NIC, even with a new phone number. Their circles keep their records.",
+  "consoleSuspendedToast": "Suspended and NIC banned",
+  "consoleUnsuspend": "Lift suspension",
+  "consoleUnsuspendTitle": "Lift the suspension of {name}?",
+  "@consoleUnsuspendTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleUnsuspendedToast": "Suspension lifted",
+  "consoleGrantPro": "Give Organizer Pro",
+  "consoleGrantTitle": "Give Organizer Pro to {name}",
+  "@consoleGrantTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleGrantDays": "Days",
+  "consoleDaysRange": "Between 1 and 730 days",
+  "consoleGrant": "Give Pro",
+  "consoleGrantedToast": "Organizer Pro given",
+  "consoleEndGrant": "End now",
+  "consoleEndGrantTitle": "End this plan period?",
+  "consoleEndGrantBody": "Use this for a refund or a mistake. The period stops now and stays on record.",
+  "consoleEndedGrantToast": "Plan period ended",
+  "consolePlanSection": "Plan",
+  "consoleSourcePromo": "promo code",
+  "consoleSourceStaff": "given by staff",
+  "consoleSourcePayment": "paid",
+  "consoleCirclesSection": "Circles",
+  "consoleNoCircles": "Not in any circle",
+  "consoleCircleLine": "{role} · {members} members · {status}",
+  "@consoleCircleLine": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "members": {
+        "type": "int"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleOrganizer": "Organizer",
+  "consoleMember": "Member",
+  "consoleCircleDraft": "not started",
+  "consoleCircleActive": "running",
+  "consoleCircleCompleted": "finished",
+  "consoleCircleCancelled": "cancelled",
+  "consoleAuditSection": "Audit trail",
+  "consoleShowAudit": "Show",
+  "consoleReasonLabel": "Reason",
+  "consoleReasonHint": "What happened, and what you checked",
+  "consoleReasonRequired": "Give a reason (at least 3 characters)",
+  "consoleRefresh": "Refresh",
+  "consoleOpenPerson": "Open person",
+  "consoleKycQueue": "Identity checks",
+  "consoleKycQueueHint": "Checks the automatic decision could not settle, oldest first.",
+  "consoleKycEmpty": "Nothing waiting for review",
+  "consoleKycNoReason": "No reason recorded",
+  "consoleKycNicMismatch": "NIC on the card differs from the account",
+  "consoleKycNameMismatch": "Name differs from the account",
+  "consoleKycLivenessFailed": "Liveness check failed",
+  "consoleKycFaceMismatch": "Face does not match the NIC photo",
+  "consoleKycFaceLow": "Face match is borderline",
+  "consoleKycNicUnreadable": "NIC photo could not be read",
+  "consoleKycNic": "NIC",
+  "consoleKycName": "Name",
+  "consoleKycLiveness": "Liveness",
+  "consoleKycFace": "Face match {percent}%",
+  "@consoleKycFace": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleKycProvider": "Checked by {provider}",
+  "@consoleKycProvider": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleYes": "yes",
+  "consoleNo": "no",
+  "consoleUnknown": "not checked",
+  "consoleApprove": "Approve",
+  "consoleReject": "Reject",
+  "consoleKycApproveTitle": "Approve {name}?",
+  "@consoleKycApproveTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleKycRejectTitle": "Reject {name}?",
+  "@consoleKycRejectTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleKycApproveBody": "They become Verified and can organize large circles and take early turns.",
+  "consoleKycRejectBody": "They stay unverified and can try again with new photos.",
+  "consoleKycApprovedToast": "Identity approved",
+  "consoleKycRejectedToast": "Identity check rejected",
+  "consoleReports": "Reports",
+  "consoleReportsHint": "What members reported. The most-reported people and circles come first.",
+  "consoleReportOpen": "Open",
+  "consoleReportActioned": "Actioned",
+  "consoleReportDismissed": "Dismissed",
+  "consoleReportsEmpty": "No reports here",
+  "consoleReportsOnTarget": "{count} reports in all",
+  "@consoleReportsOnTarget": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consoleReportAboutPerson": "{person}, reported by {reporter}",
+  "@consoleReportAboutPerson": {
+    "placeholders": {
+      "person": {
+        "type": "String"
+      },
+      "reporter": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleReportAboutCircle": "Circle {circle}, reported by {reporter}",
+  "@consoleReportAboutCircle": {
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      },
+      "reporter": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleResolution": "Resolution: {text}",
+  "@consoleResolution": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleReportAction": "Mark actioned",
+  "consoleReportDismiss": "Dismiss",
+  "consoleReportActionTitle": "Mark this report actioned?",
+  "consoleReportActionBody": "Say what you did, for example suspended the person. Suspending is done on their person page.",
+  "consoleReportDismissTitle": "Dismiss this report?",
+  "consoleReportHandledToast": "Report handled",
+  "consoleReasonScam": "Scam",
+  "consoleReasonPayOutside": "Asked to pay outside the app",
+  "consoleReasonImpersonation": "Impersonation",
+  "consoleReasonPyramid": "Pyramid or \"investment\" circle",
+  "consoleReasonHarassment": "Harassment",
+  "consoleReasonOther": "Other",
+  "consolePromos": "Promo codes",
+  "consolePromosHint": "Codes that give Organizer Pro for a number of days. Each person can use a code once.",
+  "consolePromoNew": "New code",
+  "consolePromoCodeRule": "4 to 20 letters or digits",
+  "consolePromoMax": "Most uses",
+  "consolePromoMaxHint": "Empty = no cap",
+  "consolePromoNote": "Note (who it is for)",
+  "consolePromoCreate": "Create code",
+  "consolePromoCreatedToast": "Code created",
+  "consolePromoList": "All codes",
+  "consolePromosEmpty": "No codes yet",
+  "consolePromoLine": "Pro for {days} days",
+  "@consolePromoLine": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "consolePromoUsed": "{used} of {max} used",
+  "@consolePromoUsed": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "consolePromoUsedNoCap": "{used} used",
+  "@consolePromoUsedNoCap": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "consolePromoLive": "Live",
+  "consolePromoExpired": "Expired",
+  "consolePromoUsedUp": "Used up",
+  "consolePromoDisabled": "Switched off",
+  "consolePromoAudit": "Creating a code is recorded in the audit log with your note.",
+  "errStaffLoginFailed": "Email, password or code is wrong.",
+  "errStaffLocked": "Too many attempts. Try again in 15 minutes.",
+  "errKycNotPending": "Someone already decided this check.",
+  "errReportNotOpen": "This report is already handled.",
+  "errPromoExists": "That code already exists. Pick another.",
+  "errGrantNotRunning": "This plan period has already ended."
 }

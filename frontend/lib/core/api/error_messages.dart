@@ -130,6 +130,28 @@ String messageFor(AppLocalizations l10n, Object error) {
       return l10n.errAlreadyReported;
     case 'ACCOUNT_HAS_CIRCLES':
       return l10n.errAccountHasCircles;
+    case 'PLAN_LIMIT_CIRCLES':
+      return l10n.errPlanLimitCircles;
+    case 'PLAN_LIMIT_MEMBERS':
+      return l10n.errPlanLimitMembers;
+    case 'PROMO_INVALID':
+      return l10n.errPromoInvalid;
+    case 'PROMO_USED_UP':
+      return l10n.errPromoUsedUp;
+    case 'PROMO_ALREADY_REDEEMED':
+      return l10n.errPromoAlreadyRedeemed;
+    case 'STAFF_LOGIN_FAILED':
+      return l10n.errStaffLoginFailed;
+    case 'STAFF_LOCKED':
+      return l10n.errStaffLocked;
+    case 'KYC_NOT_PENDING':
+      return l10n.errKycNotPending;
+    case 'REPORT_NOT_OPEN':
+      return l10n.errReportNotOpen;
+    case 'PROMO_EXISTS':
+      return l10n.errPromoExists;
+    case 'GRANT_NOT_RUNNING':
+      return l10n.errGrantNotRunning;
   }
   return switch (e.statusCode) {
     401 => l10n.errInvalidCredentials,

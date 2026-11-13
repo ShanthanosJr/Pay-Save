@@ -240,6 +240,8 @@ describe('Production platform (e2e)', () => {
         statement_v2: true,
         receipt_ocr: false,
         off_flag: false,
+        // shipped off by migration 0014 (C3)
+        plan_limits: false,
       });
     });
   });

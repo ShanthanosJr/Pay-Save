@@ -7,6 +7,7 @@ import { PG_POOL } from '../database/database.module';
 import { Db, withTransaction } from '../database/transaction';
 import { LedgerService } from '../ledger/ledger.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PlansService } from '../plans/plans.service';
 import {
   PAYOUT_CHANGE_COOLING_HOURS,
   PayoutsService,
@@ -74,6 +75,7 @@ export class CirclesService {
     private readonly payouts: PayoutsService,
     private readonly invitations: CircleInvitationsRepository,
     private readonly notifications: NotificationsService,
+    private readonly plans: PlansService,
   ) {}
 
   async create(userId: string, dto: CreateCircleDto): Promise<CircleDetail> {
@@ -96,6 +98,7 @@ export class CirclesService {
         'A seettu pot is only what members pay in. Remove words that promise profit or returns',
       );
     return withTransaction(this.pool, async (tx) => {
+      await this.plans.assertCanOrganize(tx, userId, dto.plannedCycles);
       if (
         isLargeCircle(dto.contributionMinor, dto.plannedCycles) &&
         (await this.repo.kycTier(tx, userId)) < VERIFIED_TIER

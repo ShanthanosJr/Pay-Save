@@ -43,6 +43,7 @@ Future<(WidgetTester, FakeAuthApi, MemoryTokenStore)> pumpApp(
   FakePlatformApi? platform,
   PushClient? push,
   FakePlansApi? plans,
+  List<Uri>? openedLinks,
 }) async {
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
@@ -70,6 +71,7 @@ Future<(WidgetTester, FakeAuthApi, MemoryTokenStore)> pumpApp(
       statementsApiProvider.overrideWithValue(statements ?? FakeStatementsApi()),
       communityApiProvider.overrideWithValue(community ?? FakeCommunityApi()),
       plansApiProvider.overrideWithValue(plans ?? FakePlansApi()),
+      externalLinkOpenerProvider.overrideWithValue((uri) async => openedLinks?.add(uri)),
       fileSharerProvider.overrideWithValue((bytes, {required name, required mimeType}) async => sharedFiles?.add(name)),
     ],
     child: const PayAndSaveApp(),

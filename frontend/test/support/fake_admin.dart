@@ -37,6 +37,38 @@ class FakeAdminApi extends AdminApi {
     ),
   ];
   final promoList = <Promo>[];
+  int newSignalsOnScan = 0;
+  final signalList = <RiskSignal>[
+    RiskSignal(
+      id: 's1',
+      rule: 'new_organizer_big_pot',
+      severity: SignalSeverity.high,
+      subjectType: 'circle',
+      subjectId: 'c1',
+      subjectName: 'Big seettu',
+      details: const {
+        'organizerId': 'u1',
+        'organizerKycTier': 0,
+        'accountAgeDays': 4,
+        'potPerTurn': {'count': 3, 'unitMinor': 5000000, 'totalMinor': 15000000},
+      },
+      status: ReportStatus.open,
+      evidenceAt: DateTime(2026, 11, 13, 9),
+      createdAt: DateTime(2026, 11, 13, 9, 15),
+    ),
+    RiskSignal(
+      id: 's2',
+      rule: 'reused_receipt_reference',
+      severity: SignalSeverity.medium,
+      subjectType: 'user',
+      subjectId: 'u2',
+      subjectName: 'Bimal',
+      details: const {'otherPeople': true},
+      status: ReportStatus.open,
+      evidenceAt: DateTime(2026, 11, 13, 10),
+      createdAt: DateTime(2026, 11, 13, 10, 15),
+    ),
+  ];
 
   @override
   Future<({String token, Staff staff})> login(String email, String password, String code) async {
@@ -102,6 +134,31 @@ class FakeAdminApi extends AdminApi {
   Future<void> resolveReport(String id, {required bool actioned, required String resolution}) async {
     calls.add('report:$id:${actioned ? 'actioned' : 'dismissed'}:$resolution');
     reportList.removeWhere((r) => r.id == id);
+  }
+
+  @override
+  Future<RiskQueue> riskSignals(ReportStatus status) async {
+    calls.add('queue:risk:${status.name}');
+    final open = signalList.where((s) => s.status == ReportStatus.open);
+    int n(SignalSeverity v) => open.where((s) => s.severity == v).length;
+    return RiskQueue(
+      openHigh: n(SignalSeverity.high),
+      openMedium: n(SignalSeverity.medium),
+      openLow: n(SignalSeverity.low),
+      signals: signalList.where((s) => s.status == status).toList(),
+    );
+  }
+
+  @override
+  Future<void> resolveRisk(String id, {required bool actioned, required String resolution}) async {
+    calls.add('risk:$id:${actioned ? 'actioned' : 'dismissed'}:$resolution');
+    signalList.removeWhere((s) => s.id == id);
+  }
+
+  @override
+  Future<int> scanRisk() async {
+    calls.add('risk:scan');
+    return newSignalsOnScan;
   }
 
   @override

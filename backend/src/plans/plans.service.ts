@@ -260,7 +260,9 @@ export class PlansService {
     g: {
       userId: string;
       planCode: string;
-      days: number;
+      /** Length in days, or in calendar months (paid periods). */
+      days?: number;
+      months?: number;
       source: 'promo' | 'staff' | 'payment';
       sourceRef: string | null;
     },
@@ -269,9 +271,18 @@ export class PlansService {
     const start = await this.paidUntil(db, g.userId, g.planCode);
     const { rows } = await db.query<{ id: string }>(
       `INSERT INTO plan_grants (user_id, plan_code, source, source_ref, starts_at, ends_at)
-       VALUES ($1, $2, $3, $4, $5::timestamptz, $5::timestamptz + make_interval(days => $6::int))
+       VALUES ($1, $2, $3, $4, $5::timestamptz,
+               $5::timestamptz + make_interval(months => $7::int, days => $6::int))
        RETURNING id`,
-      [g.userId, g.planCode, g.source, g.sourceRef, start, g.days],
+      [
+        g.userId,
+        g.planCode,
+        g.source,
+        g.sourceRef,
+        start,
+        g.days ?? 0,
+        g.months ?? 0,
+      ],
     );
     return rows[0].id;
   }

@@ -264,6 +264,81 @@ class Report {
   }
 }
 
+enum SignalSeverity { high, medium, low }
+
+/// One finding of the fraud rules. [details] holds numbers and ids only.
+class RiskSignal {
+  const RiskSignal({
+    required this.id,
+    required this.rule,
+    required this.severity,
+    required this.subjectType,
+    required this.subjectId,
+    this.subjectName,
+    required this.details,
+    required this.status,
+    this.resolution,
+    required this.evidenceAt,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String rule;
+  final SignalSeverity severity;
+  final String subjectType;
+  final String subjectId;
+  final String? subjectName;
+  final Map<String, dynamic> details;
+  final ReportStatus status;
+  final String? resolution;
+  final DateTime evidenceAt;
+  final DateTime createdAt;
+
+  bool get aboutPerson => subjectType == 'user';
+
+  int detailInt(String key) => (details[key] as num?)?.toInt() ?? 0;
+
+  /// The person to look at: the subject, or a circle's organizer.
+  String? get personId => aboutPerson ? subjectId : details['organizerId'] as String?;
+
+  factory RiskSignal.fromJson(Map<String, dynamic> j) {
+    final subject = j['subject'] as Map<String, dynamic>;
+    return RiskSignal(
+      id: j['id'] as String,
+      rule: j['rule'] as String,
+      severity: SignalSeverity.values.byName(j['severity'] as String),
+      subjectType: subject['type'] as String,
+      subjectId: subject['id'] as String,
+      subjectName: subject['name'] as String?,
+      details: (j['details'] as Map<String, dynamic>?) ?? const {},
+      status: ReportStatus.values.byName(j['status'] as String),
+      resolution: j['resolution'] as String?,
+      evidenceAt: _date(j['evidenceAt'])!,
+      createdAt: _date(j['createdAt'])!,
+    );
+  }
+}
+
+class RiskQueue {
+  const RiskQueue({required this.openHigh, required this.openMedium, required this.openLow, required this.signals});
+
+  final int openHigh;
+  final int openMedium;
+  final int openLow;
+  final List<RiskSignal> signals;
+
+  factory RiskQueue.fromJson(Map<String, dynamic> j) {
+    final open = j['open'] as Map<String, dynamic>;
+    int n(String k) => (open[k] as num?)?.toInt() ?? 0;
+    return RiskQueue(
+      openHigh: n('high'),
+      openMedium: n('medium'),
+      openLow: n('low'),
+      signals: [for (final s in j['signals'] as List) RiskSignal.fromJson(s as Map<String, dynamic>)],
+    );
+  }
+}
+
 class Promo {
   const Promo({
     required this.id,
@@ -385,6 +460,23 @@ class AdminApi {
     () =>
         _post('/admin/reports/$id/resolve', {'status': actioned ? 'actioned' : 'dismissed', 'resolution': resolution}),
   );
+
+  Future<RiskQueue> riskSignals(ReportStatus status) =>
+      _call(() async => RiskQueue.fromJson(await _get('/admin/risk-signals', {'status': status.name})));
+
+  Future<void> resolveRisk(String id, {required bool actioned, required String resolution}) => _call(
+    () => _post('/admin/risk-signals/$id/resolve', {
+      'status': actioned ? 'actioned' : 'dismissed',
+      'resolution': resolution,
+    }),
+  );
+
+  /// New signals raised, summed over every rule.
+  Future<int> scanRisk() => _call(() async {
+    final d = await _post('/admin/risk-signals/scan', const {});
+    final raised = (d?['raised'] as Map<String, dynamic>?) ?? const {};
+    return raised.values.fold<int>(0, (sum, v) => sum + (v as num).toInt());
+  });
 
   Future<List<Promo>> promos() => _call(() async {
     final d = await _get('/admin/promo-codes');

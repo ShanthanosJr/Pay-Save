@@ -1,10 +1,21 @@
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
-import { PayAndSaveRegistryStack, PayAndSaveStack, Stage } from '../lib/payandsave-stack';
+import {
+  ConsoleSettings,
+  PayAndSaveRegistryStack,
+  PayAndSaveStack,
+  Stage,
+  withCorsOrigin,
+} from '../lib/payandsave-stack';
 
 const env = { account: '111111111111', region: 'ap-south-1' };
 
-function synth(stage: Stage): Template {
+const consoleSettings: ConsoleSettings = {
+  domainName: 'console.example.com',
+  certificateArn: 'arn:aws:acm:us-east-1:111111111111:certificate/cdn',
+};
+
+function synth(stage: Stage, console?: ConsoleSettings): Template {
   const app = new App();
   const registry = new PayAndSaveRegistryStack(app, 'Registry', { env });
   const stack = new PayAndSaveStack(app, `Stack-${stage}`, {
@@ -18,6 +29,7 @@ function synth(stage: Stage): Template {
       imageTag: 'abc123',
       backupRegion: 'ap-southeast-1',
       appEnvironment: { EMAIL_FROM: 'x <x@example.com>', CORS_ORIGINS: 'https://app.example.com', PUSH_PROVIDER: 'fcm' },
+      console,
     },
   });
   return Template.fromStack(stack);
@@ -62,7 +74,7 @@ describe('production', () => {
     const container = Object.values(defs)[0].Properties.ContainerDefinitions[0];
     const plain = (container.Environment as { Name: string }[]).map((e) => e.Name);
     const secret = (container.Secrets as { Name: string }[]).map((e) => e.Name);
-    for (const k of ['JWT_ACCESS_SECRET', 'PII_ENCRYPTION_KEY', 'DB_PASSWORD', 'FCM_SERVICE_ACCOUNT_BASE64']) {
+    for (const k of ['JWT_ACCESS_SECRET', 'PII_ENCRYPTION_KEY', 'DB_PASSWORD', 'FCM_SERVICE_ACCOUNT_BASE64', 'PAYHERE_MERCHANT_SECRET']) {
       expect(secret).toContain(k);
       expect(plain).not.toContain(k);
     }
@@ -140,5 +152,75 @@ describe('staging', () => {
           },
         }),
     ).toThrow(/EMAIL_FROM/);
+  });
+});
+
+describe('staff console', () => {
+  const t = synth('production', consoleSettings);
+  const env = (tpl: Template) => {
+    const defs = tpl.findResources('AWS::ECS::TaskDefinition');
+    const container = Object.values(defs)[0].Properties.ContainerDefinitions[0];
+    return Object.fromEntries(
+      (container.Environment as { Name: string; Value: string }[]).map((e) => [e.Name, e.Value]),
+    );
+  };
+
+  it('is absent unless a console domain is given', () => {
+    const plain = synth('production');
+    expect(Object.keys(plain.findResources('AWS::CloudFront::Distribution'))).toHaveLength(0);
+    expect(env(plain).CORS_ORIGINS).toBe('https://app.example.com');
+  });
+
+  it('serves a private bucket through CloudFront over modern TLS only', () => {
+    t.hasResourceProperties('AWS::S3::Bucket', {
+      PublicAccessBlockConfiguration: {
+        BlockPublicAcls: true,
+        BlockPublicPolicy: true,
+        IgnorePublicAcls: true,
+        RestrictPublicBuckets: true,
+      },
+    });
+    t.resourceCountIs('AWS::CloudFront::OriginAccessControl', 1);
+    t.hasResourceProperties('AWS::CloudFront::Distribution', {
+      DistributionConfig: Match.objectLike({
+        Aliases: ['console.example.com'],
+        DefaultRootObject: 'index.html',
+        ViewerCertificate: Match.objectLike({
+          AcmCertificateArn: consoleSettings.certificateArn,
+          MinimumProtocolVersion: 'TLSv1.2_2021',
+        }),
+        DefaultCacheBehavior: Match.objectLike({ ViewerProtocolPolicy: 'redirect-to-https' }),
+      }),
+    });
+  });
+
+  it('sends strict security headers and keeps the console out of search engines', () => {
+    t.hasResourceProperties('AWS::CloudFront::ResponseHeadersPolicy', {
+      ResponseHeadersPolicyConfig: Match.objectLike({
+        SecurityHeadersConfig: Match.objectLike({
+          ContentSecurityPolicy: Match.objectLike({
+            ContentSecurityPolicy: Match.stringLikeRegexp("connect-src 'self' https://api\\.example\\.com;"),
+          }),
+          FrameOptions: Match.objectLike({ FrameOption: 'DENY' }),
+          StrictTransportSecurity: Match.objectLike({ AccessControlMaxAgeSec: 31536000 }),
+        }),
+        CustomHeadersConfig: {
+          Items: Match.arrayWith([Match.objectLike({ Header: 'X-Robots-Tag', Value: 'noindex, nofollow' })]),
+        },
+      }),
+    });
+    const csp = JSON.stringify(t.findResources('AWS::CloudFront::ResponseHeadersPolicy'));
+    expect(csp).not.toMatch(/ 'unsafe-eval'|gstatic|\*/);
+  });
+
+  it('lets the console call the API from its own origin', () => {
+    expect(env(t).CORS_ORIGINS).toBe('https://app.example.com,https://console.example.com');
+    expect(withCorsOrigin('https://a.com, https://b.com', 'https://b.com')).toBe('https://a.com,https://b.com');
+  });
+
+  it('refuses a certificate CloudFront cannot use', () => {
+    expect(() =>
+      synth('staging', { ...consoleSettings, certificateArn: 'arn:aws:acm:ap-south-1:111111111111:certificate/x' }),
+    ).toThrow(/us-east-1/);
   });
 });

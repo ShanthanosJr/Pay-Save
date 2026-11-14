@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:pay_and_save/core/platform/platform_api.dart';
+
 import 'support/fake_plans.dart';
+import 'support/fake_platform.dart';
 import 'support/pump.dart';
 
 Future<void> tapText(WidgetTester tester, String text) async {
@@ -40,5 +43,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 · no limit'), findsOneWidget);
     expect(find.text('LKR 490 a month, or LKR 4,900 a year'), findsNothing);
+  });
+
+  testWidgets('Buying Pro: PayHere opens outside the app; the paid plan and its receipt show on return', (tester) async {
+    final plans = FakePlansApi();
+    final links = <Uri>[];
+    final shared = <String>[];
+    await pumpApp(
+      tester,
+      signedIn: true,
+      plans: plans,
+      openedLinks: links,
+      sharedFiles: shared,
+      platform: FakePlatformApi(remote: const RemoteConfig(flags: {'billing_in_app': true})),
+    );
+    await tapText(tester, 'Profile');
+    await tapText(tester, 'All settings');
+    await tapText(tester, 'Limits for organizers, promo codes');
+
+    expect(find.text('Get Organizer Pro'), findsOneWidget);
+    expect(find.textContaining('Paying in the app is coming soon'), findsNothing);
+    expect(find.textContaining('nothing renews by itself'), findsOneWidget);
+
+    await tapText(tester, 'Pay LKR 490 for 1 month');
+    expect(plans.calls, contains('checkout:pro:month'));
+    expect(links.single.path, '/billing/pay/o1');
+    expect(find.textContaining('Finish paying in your browser'), findsOneWidget);
+
+    // PayHere confirms while the person is in the browser; they come back
+    plans.pay();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Organizer Pro'), findsWidgets);
+    expect(find.text('Add more Pro time'), findsOneWidget);
+    expect(find.text('Payments and receipts'), findsOneWidget);
+    expect(find.text('Organizer Pro · 1 month'), findsOneWidget);
+    expect(find.text('Paid'), findsOneWidget);
+    expect(find.text('Receipt PS-2026-000001'), findsOneWidget);
+
+    await tapText(tester, 'Get receipt');
+    expect(plans.calls, contains('receipt:o1'));
+    expect(shared, ['pay-and-save-PS-2026-000001.pdf']);
+  });
+
+  testWidgets('Without the billing flag there is nothing to buy', (tester) async {
+    await pumpApp(tester, signedIn: true, plans: FakePlansApi());
+    await tapText(tester, 'Profile');
+    await tapText(tester, 'All settings');
+    await tapText(tester, 'Limits for organizers, promo codes');
+    expect(find.textContaining('Pay LKR'), findsNothing);
+    expect(find.textContaining('Paying in the app is coming soon'), findsOneWidget);
   });
 }

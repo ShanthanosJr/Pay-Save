@@ -6,6 +6,8 @@ import {
   StackProps,
   aws_backup as backup,
   aws_certificatemanager as acm,
+  aws_cloudfront as cloudfront,
+  aws_cloudfront_origins as origins,
   aws_cloudwatch as cw,
   aws_cloudwatch_actions as cwActions,
   aws_ec2 as ec2,
@@ -38,6 +40,42 @@ export interface StageSettings {
   backupRegion: string;
   /** Plain settings handed to the API (non-secret); must include EMAIL_FROM and CORS_ORIGINS. */
   appEnvironment: Record<string, string>;
+  /** Staff console (Flutter web). Left out, the stage has no console. */
+  console?: ConsoleSettings;
+}
+
+export interface ConsoleSettings {
+  /** e.g. console.payandsave.lk */
+  domainName: string;
+  /** CloudFront only takes certificates from us-east-1. */
+  certificateArn: string;
+}
+
+/**
+ * Content-Security-Policy for the Flutter web console: everything from its
+ * own origin (CanvasKit is bundled with --no-web-resources-cdn), WebAssembly
+ * allowed, and network calls only to the API.
+ */
+export function consoleCsp(apiOrigin: string): string {
+  return [
+    "default-src 'none'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "style-src 'self' 'unsafe-inline'", // Flutter sets inline styles on its host elements
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src 'self' ${apiOrigin}`,
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "base-uri 'self'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
+
+/** Adds `origin` to a comma-separated CORS_ORIGINS list unless it is there. */
+export function withCorsOrigin(list: string, origin: string): string {
+  const items = list.split(',').map((o) => o.trim()).filter(Boolean);
+  return items.includes(origin) ? items.join(',') : [...items, origin].join(',');
 }
 
 const PROD = (s: StageSettings) => s.stage === 'production';
@@ -86,6 +124,13 @@ export class PayAndSaveStack extends Stack {
     const prod = PROD(s);
     for (const k of ['EMAIL_FROM', 'CORS_ORIGINS'])
       if (!s.appEnvironment[k]) throw new Error(`${s.stage}: set ${k} in the "${s.stage}Env" context`);
+    if (s.console && !s.console.certificateArn.startsWith('arn:aws:acm:us-east-1:'))
+      throw new Error(`${s.stage}: the console certificate must be in us-east-1 (CloudFront)`);
+    const consoleOrigin = s.console ? `https://${s.console.domainName}` : null;
+    // the console calls the API from its own origin
+    const appEnvironment = consoleOrigin
+      ? { ...s.appEnvironment, CORS_ORIGINS: withCorsOrigin(s.appEnvironment.CORS_ORIGINS, consoleOrigin) }
+      : s.appEnvironment;
 
     // ---------- network ----------
     const vpc = new ec2.Vpc(this, 'Vpc', {
@@ -182,7 +227,7 @@ export class PayAndSaveStack extends Stack {
           LOG_FORMAT: 'json',
           PUBLIC_BASE_URL: `https://${s.domainName}`,
           LEDGER_EXPORT_BUCKET: exports.bucketName,
-          ...s.appEnvironment,
+          ...appEnvironment,
         },
         secrets: {
           DB_HOST: fromDb('host'),
@@ -200,6 +245,8 @@ export class PayAndSaveStack extends Stack {
           SMTP_PASS: fromApp('SMTP_PASS'),
           FCM_SERVICE_ACCOUNT_BASE64: fromApp('FCM_SERVICE_ACCOUNT_BASE64'),
           SENTRY_DSN: fromApp('SENTRY_DSN'),
+          // ADR-0005; may be empty while BILLING_PROVIDER=disabled
+          PAYHERE_MERCHANT_SECRET: fromApp('PAYHERE_MERCHANT_SECRET'),
         },
       },
     });
@@ -305,6 +352,73 @@ export class PayAndSaveStack extends Stack {
       alarmDescription: 'No ledger export finished in the last 24 hours',
       treatMissingData: cw.TreatMissingData.BREACHING,
     }).addAlarmAction(new cwActions.SnsAction(topic));
+
+    // ---------- staff console (CF-OP-01) ----------
+    // A private bucket that only this distribution can read. The console is
+    // reachable from the internet but useless without a staff password and
+    // authenticator code; every read it makes is audited by the API.
+    if (s.console) {
+      const site = new s3.Bucket(this, 'ConsoleSite', {
+        encryption: s3.BucketEncryption.S3_MANAGED,
+        blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+        enforceSSL: true,
+        removalPolicy: prod ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY,
+      });
+      const headers = new cloudfront.ResponseHeadersPolicy(this, 'ConsoleHeaders', {
+        comment: `Pay&Save ${s.stage} console security headers`,
+        securityHeadersBehavior: {
+          contentSecurityPolicy: { contentSecurityPolicy: consoleCsp(`https://${s.domainName}`), override: true },
+          strictTransportSecurity: {
+            accessControlMaxAge: Duration.days(365),
+            includeSubdomains: true,
+            override: true,
+          },
+          contentTypeOptions: { override: true },
+          frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+          referrerPolicy: { referrerPolicy: cloudfront.HeadersReferrerPolicy.NO_REFERRER, override: true },
+        },
+        customHeadersBehavior: {
+          customHeaders: [
+            { header: 'X-Robots-Tag', value: 'noindex, nofollow', override: true },
+            {
+              header: 'Permissions-Policy',
+              value: 'camera=(), microphone=(), geolocation=(), payment=()',
+              override: true,
+            },
+          ],
+        },
+      });
+      const cdn = new cloudfront.Distribution(this, 'Console', {
+        comment: `Pay&Save ${s.stage} staff console`,
+        domainNames: [s.console.domainName],
+        certificate: acm.Certificate.fromCertificateArn(this, 'ConsoleCert', s.console.certificateArn),
+        minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021,
+        priceClass: cloudfront.PriceClass.PRICE_CLASS_200, // includes India / Sri Lanka edges
+        defaultRootObject: 'index.html',
+        defaultBehavior: {
+          origin: origins.S3BucketOrigin.withOriginAccessControl(site),
+          viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
+          cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+          responseHeadersPolicy: headers,
+          compress: true,
+        },
+        // one page app: unknown paths load the console
+        errorResponses: [403, 404].map((httpStatus) => ({
+          httpStatus,
+          responseHttpStatus: 200,
+          responsePagePath: '/index.html',
+          ttl: Duration.seconds(0),
+        })),
+      });
+      new CfnOutput(this, 'ConsoleUrl', { value: consoleOrigin! });
+      new CfnOutput(this, 'ConsoleBucket', { value: site.bucketName });
+      new CfnOutput(this, 'ConsoleDistributionId', { value: cdn.distributionId });
+      new CfnOutput(this, 'ConsoleDistributionDns', {
+        value: cdn.distributionDomainName,
+        description: 'Point the console domain (CNAME/alias) here',
+      });
+    }
 
     new CfnOutput(this, 'ApiUrl', { value: `https://${s.domainName}` });
     new CfnOutput(this, 'LoadBalancerDns', { value: api.loadBalancer.loadBalancerDnsName, description: 'Point the domain (CNAME/alias) here' });

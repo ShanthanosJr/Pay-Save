@@ -1,11 +1,11 @@
-name: Deploy API
+name: Deploy API and console
 
 # main → staging automatically; production only by hand, behind the
 # "production" environment's required reviewers.
 on:
   push:
     branches: [main]
-    paths: [backend/**, infra/**, .github/workflows/deploy.yml]
+    paths: [backend/**, infra/**, frontend/**, .github/workflows/deploy.yml]
   workflow_dispatch:
     inputs:
       stage:
@@ -59,7 +59,9 @@ jobs:
             -c certificateArn="${{ vars.CERTIFICATE_ARN }}" \
             -c alarmEmail="${{ vars.ALARM_EMAIL }}" \
             -c ${STAGE}Domain="${{ vars.API_DOMAIN }}" \
-            -c ${STAGE}Env='${{ vars.APP_ENV_JSON }}'
+            -c ${STAGE}Env='${{ vars.APP_ENV_JSON }}' \
+            -c ${STAGE}ConsoleDomain="${{ vars.CONSOLE_DOMAIN }}" \
+            -c consoleCertificateArn="${{ vars.CONSOLE_CERTIFICATE_ARN }}"
 
       - name: Smoke test
         run: |
@@ -68,3 +70,29 @@ jobs:
             sleep 15
           done
           echo "API did not become ready" && exit 1
+
+      # ---------- staff console (only where CONSOLE_DOMAIN is set) ----------
+      - uses: subosito/flutter-action@v2
+        if: vars.CONSOLE_DOMAIN != ''
+        with: { channel: stable, cache: true }
+
+      - name: Build the staff console
+        if: vars.CONSOLE_DOMAIN != ''
+        working-directory: frontend
+        # CanvasKit is bundled (no Google CDN) so the strict CSP holds
+        run: |
+          flutter pub get
+          flutter build web -t lib/main_admin.dart --release --no-web-resources-cdn \
+            --dart-define=API_BASE_URL="https://${{ vars.API_DOMAIN }}" -o build/console
+
+      - name: Publish the staff console
+        if: vars.CONSOLE_DOMAIN != ''
+        run: |
+          out() { aws cloudformation describe-stacks --stack-name "PayAndSave-$STAGE" \
+            --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          BUCKET=$(out ConsoleBucket)
+          DIST=$(out ConsoleDistributionId)
+          # every file revalidates (ETag), so a release is live as soon as it is uploaded
+          aws s3 sync frontend/build/console "s3://$BUCKET" --delete --cache-control "no-cache"
+          aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" > /dev/null
+          curl -fsS "https://${{ vars.CONSOLE_DOMAIN }}/" | grep -q flutter_bootstrap.js

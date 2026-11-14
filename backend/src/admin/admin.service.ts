@@ -12,7 +12,16 @@ import { PlansService } from '../plans/plans.service';
 import type { StaffContext } from './staff-auth';
 
 export type AuditTarget =
-  'user' | 'circle' | 'kyc_check' | 'report' | 'promo' | 'grant' | 'staff';
+  | 'user'
+  | 'circle'
+  | 'kyc_check'
+  | 'report'
+  | 'promo'
+  | 'grant'
+  | 'staff'
+  | 'risk_signal';
+
+export type SignalStatus = 'open' | 'actioned' | 'dismissed';
 
 const notFound = (what: string) =>
   new AppException(404, 'NOT_FOUND', `${what} not found`);
@@ -436,6 +445,114 @@ export class AdminService {
         resolution,
       );
     });
+  }
+
+  // ---------- risk signals (fraud rules v1) ----------
+
+  /** Highest severity first, then oldest. Counts cover every open signal. */
+  riskQueue(ctx: StaffContext, status: SignalStatus) {
+    return withTransaction(this.pool, async (tx) => {
+      const { rows } = await tx.query<{
+        id: string;
+        rule: string;
+        severity: string;
+        subject_type: 'user' | 'circle';
+        subject_id: string;
+        subject_name: string | null;
+        details: Record<string, unknown>;
+        status: string;
+        resolution: string | null;
+        evidence_at: Date;
+        created_at: Date;
+      }>(
+        `SELECT s.id, s.rule, s.severity, s.subject_type, s.subject_id, s.details, s.status,
+                s.resolution, s.evidence_at, s.created_at,
+                CASE s.subject_type WHEN 'user' THEN u.display_name ELSE c.name END AS subject_name
+         FROM risk_signals s
+         LEFT JOIN users u ON s.subject_type = 'user' AND u.id = s.subject_id
+         LEFT JOIN circles c ON s.subject_type = 'circle' AND c.id = s.subject_id
+         WHERE s.status = $1
+         ORDER BY CASE s.severity WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END,
+                  s.created_at
+         LIMIT 100`,
+        [status],
+      );
+      const counts = await tx.query<{ severity: string; n: number }>(
+        `SELECT severity, count(*)::int AS n FROM risk_signals
+         WHERE status = 'open' GROUP BY severity`,
+      );
+      await this.log(
+        tx,
+        ctx,
+        'risk.queue',
+        'risk_signal',
+        rows.map((r) => r.id),
+      );
+      const open = { high: 0, medium: 0, low: 0 };
+      for (const c of counts.rows) open[c.severity as keyof typeof open] = c.n;
+      return {
+        open,
+        signals: rows.map((r) => ({
+          id: r.id,
+          rule: r.rule,
+          severity: r.severity,
+          subject: {
+            type: r.subject_type,
+            id: r.subject_id,
+            name: r.subject_name,
+          },
+          details: r.details,
+          status: r.status,
+          resolution: r.resolution,
+          evidenceAt: r.evidence_at.toISOString(),
+          createdAt: r.created_at.toISOString(),
+        })),
+      };
+    });
+  }
+
+  resolveRisk(
+    ctx: StaffContext,
+    signalId: string,
+    status: 'actioned' | 'dismissed',
+    resolution: string,
+  ): Promise<void> {
+    return withTransaction(this.pool, async (tx) => {
+      const { rowCount } = await tx.query(
+        `UPDATE risk_signals
+         SET status = $2, resolution = $3, handled_by_staff = $4, handled_at = $5
+         WHERE id = $1 AND status = 'open'`,
+        [signalId, status, resolution, ctx.staff.id, this.clock.now()],
+      );
+      if (!rowCount)
+        throw new AppException(
+          409,
+          'SIGNAL_NOT_OPEN',
+          'This signal is already handled',
+        );
+      await this.log(
+        tx,
+        ctx,
+        `risk.${status === 'actioned' ? 'action' : 'dismiss'}`,
+        'risk_signal',
+        [signalId],
+        resolution,
+      );
+    });
+  }
+
+  /** Records that a staff member ran the rules by hand. */
+  logRiskScan(ctx: StaffContext, raised: Record<string, number>) {
+    return this.log(
+      this.pool,
+      ctx,
+      'risk.scan',
+      null,
+      [],
+      Object.entries(raised)
+        .map(([k, v]) => `${k}=${v}`)
+        .join(' '),
+    );
   }
 
   // ---------- plans ----------

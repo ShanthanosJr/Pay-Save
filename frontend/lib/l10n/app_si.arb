@@ -3637,5 +3637,221 @@
   "errGrantNotRunning": "මෙම සැලසුම් කාලය දැනටමත් අවසන්.",
   "@errGrantNotRunning": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRisk": "අවදානම් සංඥා",
+  "@consoleRisk": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskHint": "වංචා නීති සොයාගත් රටා. සංඥාවක් පුද්ගලයාට කිසිවක් වෙනස් නොකරයි: හොඳින් බලා, ඔවුන්ගේ පුද්ගල පිටුවෙන් ක්‍රියා කරන්න.",
+  "@consoleRiskHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskEmpty": "මෙහි සංඥා නැත",
+  "@consoleRiskEmpty": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskHigh": "ඉහළ",
+  "@consoleRiskHigh": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskMedium": "මධ්‍යම",
+  "@consoleRiskMedium": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskLow": "අඩු",
+  "@consoleRiskLow": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskOpenCount": "විවෘත: ඉහළ {high} · මධ්‍යම {medium} · අඩු {low}",
+  "@consoleRiskOpenCount": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskRuleBigPot": "නව සංවිධායක, විශාල මුදල",
+  "@consoleRiskRuleBigPot": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskRulePayoutChange": "සීට්ටුව අතරතුර ගෙවීම් විස්තර වෙනස් කළා",
+  "@consoleRiskRulePayoutChange": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskRuleManyReports": "කිහිප දෙනෙකු වාර්තා කළා",
+  "@consoleRiskRuleManyReports": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskRuleVelocity": "එකවර සීට්ටු බොහොමයක්",
+  "@consoleRiskRuleVelocity": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskRuleReusedRef": "එකම බැංකු යොමුව දෙවරක්",
+  "@consoleRiskRuleReusedRef": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskRuleOther": "වෙනත් රටාවක්",
+  "@consoleRiskRuleOther": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskAboutPerson": "පුද්ගලයා: {name}",
+  "@consoleRiskAboutPerson": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskAboutCircle": "සීට්ටුව: {name}",
+  "@consoleRiskAboutCircle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskBigPotDetail": "මෙම සීට්ටුව සාදන විට ගිණුමට දින {days}ක් විය. අනන්‍යතා මට්ටම {tier}.",
+  "@consoleRiskBigPotDetail": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskPotArithmetic": "වාර {count} × {unit} = වාරයකට {total}",
+  "@consoleRiskPotArithmetic": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskPayoutChangeDetail": "පසුගිය දින 7 තුළ ක්‍රියාත්මක සීට්ටුවක ගෙවීම් ලබන ආකාරය {count} වරක් වෙනස් කළා.",
+  "@consoleRiskPayoutChangeDetail": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskReceivesOpenCycle": "විවෘත වාරයේ මුදල ලබන්නේ ඔවුන්ය.",
+  "@consoleRiskReceivesOpenCycle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskReportsDetail": "පසුගිය දින 30 තුළ වෙනස් පුද්ගලයින් {count} දෙනෙකු මෙය වාර්තා කළා.",
+  "@consoleRiskReportsDetail": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskVelocityDetail": "දින {days}ක් තුළ සීට්ටු {count}ක් සෑදුවා.",
+  "@consoleRiskVelocityDetail": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskReusedDetail": "ඔවුන් දුන් බැංකු යොමුවක් දැනටමත් වෙනත් ගෙවීමක භාවිත කර තිබුණා.",
+  "@consoleRiskReusedDetail": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskReusedOtherPerson": "පෙර ගෙවීම වෙනත් අයෙකුගේ විය.",
+  "@consoleRiskReusedOtherPerson": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskEvidence": "නවතම සාක්ෂිය {date}",
+  "@consoleRiskEvidence": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskActionTitle": "මෙම සංඥාව ක්‍රියාත්මක කළ ලෙස සලකුණු කරන්නද?",
+  "@consoleRiskActionTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskActionBody": "ඔබ කළ දේ කියන්න, උදා. පුද්ගලයා අත්හිටුවීම. අත්හිටුවීම ඔවුන්ගේ පුද්ගල පිටුවේ කෙරේ.",
+  "@consoleRiskActionBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskDismissTitle": "මෙම සංඥාව ඉවත් කරන්නද?",
+  "@consoleRiskDismissTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskDismissBody": "නව දෙයක් සිදු වුවහොත් පමණක් එය නැවත පැමිණේ.",
+  "@consoleRiskDismissBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskHandledToast": "සංඥාව හසුරුවා ඇත",
+  "@consoleRiskHandledToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskScan": "දැන් නීති ධාවනය කරන්න",
+  "@consoleRiskScan": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleRiskScanToast": "නව සංඥා {count}",
+  "@consoleRiskScanToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "consoleOpenOrganizer": "සංවිධායක විවෘත කරන්න",
+  "@consoleOpenOrganizer": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errSignalNotOpen": "මෙම සංඥාව දැනටමත් හසුරුවා ඇත.",
+  "@errSignalNotOpen": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planBuyTitleFree": "Organizer Pro ලබා ගන්න",
+  "@planBuyTitleFree": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planBuyTitlePro": "තවත් Pro කාලයක් එක් කරන්න",
+  "@planBuyTitlePro": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planBuyMonth": "මාස 1කට {price} ගෙවන්න",
+  "@planBuyMonth": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planBuyYear": "වසර 1කට {price} ගෙවන්න",
+  "@planBuyYear": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planBuyNote": "ඔබ PayHere හි ආරක්ෂිත පිටුවේ ගෙවයි; Pay&Save කිසිවිටෙක ඔබේ කාඩ්පත නොදකී. සෑම ගෙවීමක්ම එක් වරකි: කිසිවක් ස්වයංක්‍රීයව අලුත් නොවේ.",
+  "@planBuyNote": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planBuyOpened": "ඔබේ බ්‍රවුසරයේ ගෙවීම අවසන් කරන්න. ගෙවා මිනිත්තුවක් ඇතුළත Pro මෙහි සක්‍රිය වේ.",
+  "@planBuyOpened": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planPaymentsTitle": "ගෙවීම් සහ රිසිට්පත්",
+  "@planPaymentsTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planPaymentItem": "Organizer Pro · {period}",
+  "@planPaymentItem": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planPeriodMonth": "මාස 1",
+  "@planPeriodMonth": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planPeriodYear": "වසර 1",
+  "@planPeriodYear": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planPaymentDetail": "{amount} · {date}",
+  "@planPaymentDetail": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planPaymentReceiptNo": "රිසිට්පත {number}",
+  "@planPaymentReceiptNo": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "planReceiptShare": "රිසිට්පත ලබා ගන්න",
+  "@planReceiptShare": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payStatusPaid": "ගෙවා ඇත",
+  "@payStatusPaid": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payStatusPending": "PayHere සඳහා රැඳී සිටී",
+  "@payStatusPending": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payStatusFailed": "අසාර්ථකයි",
+  "@payStatusFailed": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payStatusCancelled": "අවලංගුයි",
+  "@payStatusCancelled": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "payStatusChargedback": "ආපසු අය කළා",
+  "@payStatusChargedback": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errBillingUnavailable": "යෙදුමේ මිලදී ගැනීම දැනට නොමැත. පසුව නැවත උත්සාහ කරන්න.",
+  "@errBillingUnavailable": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errEmailRequired": "ගෙවීමට පෙර ඔබේ ගිණුමට ඊමේල් ලිපිනයක් එක් කරන්න. PayHere ඔබේ රිසිට්පත එයට එවයි.",
+  "@errEmailRequired": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errPlanNotForSale": "මෙම සැලැස්ම මිලදී ගත නොහැක.",
+  "@errPlanNotForSale": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

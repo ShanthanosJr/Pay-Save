@@ -136,6 +136,12 @@ String messageFor(AppLocalizations l10n, Object error) {
       return l10n.errPlanLimitMembers;
     case 'PROMO_INVALID':
       return l10n.errPromoInvalid;
+    case 'BILLING_UNAVAILABLE':
+      return l10n.errBillingUnavailable;
+    case 'EMAIL_REQUIRED':
+      return l10n.errEmailRequired;
+    case 'PLAN_NOT_FOR_SALE':
+      return l10n.errPlanNotForSale;
     case 'PROMO_USED_UP':
       return l10n.errPromoUsedUp;
     case 'PROMO_ALREADY_REDEEMED':
@@ -148,6 +154,8 @@ String messageFor(AppLocalizations l10n, Object error) {
       return l10n.errKycNotPending;
     case 'REPORT_NOT_OPEN':
       return l10n.errReportNotOpen;
+    case 'SIGNAL_NOT_OPEN':
+      return l10n.errSignalNotOpen;
     case 'PROMO_EXISTS':
       return l10n.errPromoExists;
     case 'GRANT_NOT_RUNNING':

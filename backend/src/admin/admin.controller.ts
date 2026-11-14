@@ -17,10 +17,13 @@ import {
   ReasonDto,
   ReportsQueryDto,
   ResolveReportDto,
+  ResolveRiskDto,
+  RiskQueryDto,
   SearchUsersDto,
   StaffLoginDto,
 } from './admin.dto';
 import { AdminService } from './admin.service';
+import { RiskService } from './risk.service';
 import { CurrentStaff, StaffAuthService, StaffRole } from './staff-auth';
 import type { StaffContext } from './staff-auth';
 
@@ -33,6 +36,7 @@ export class AdminController {
   constructor(
     private readonly auth: StaffAuthService,
     private readonly admin: AdminService,
+    private readonly risk: RiskService,
   ) {}
 
   @Post('auth/login')
@@ -144,6 +148,36 @@ export class AdminController {
     @Body() dto: ResolveReportDto,
   ): Promise<void> {
     await this.admin.resolveReport(ctx, id, dto.status, dto.resolution);
+  }
+
+  // ---------- risk signals ----------
+
+  @Get('risk-signals')
+  @StaffRole('reviewer')
+  riskQueue(@CurrentStaff() ctx: StaffContext, @Query() q: RiskQueryDto) {
+    return this.admin.riskQueue(ctx, q.status ?? 'open');
+  }
+
+  @Post('risk-signals/:id/resolve')
+  @HttpCode(204)
+  @StaffRole('reviewer')
+  async resolveRisk(
+    @CurrentStaff() ctx: StaffContext,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ResolveRiskDto,
+  ): Promise<void> {
+    await this.admin.resolveRisk(ctx, id, dto.status, dto.resolution);
+  }
+
+  /** Runs every rule now instead of waiting for the 15-minute scan. */
+  @Post('risk-signals/scan')
+  @HttpCode(200)
+  @StaffRole('admin')
+  @Throttle({ default: { limit: 6, ttl: 60_000 } })
+  async scanRisk(@CurrentStaff() ctx: StaffContext) {
+    const raised = await this.risk.scan();
+    await this.admin.logRiskScan(ctx, raised);
+    return { raised };
   }
 
   // ---------- promo codes ----------

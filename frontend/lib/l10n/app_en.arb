@@ -2410,5 +2410,185 @@
   "errKycNotPending": "Someone already decided this check.",
   "errReportNotOpen": "This report is already handled.",
   "errPromoExists": "That code already exists. Pick another.",
-  "errGrantNotRunning": "This plan period has already ended."
+  "errGrantNotRunning": "This plan period has already ended.",
+  "consoleRisk": "Risk signals",
+  "consoleRiskHint": "Patterns the fraud rules found. A signal changes nothing for the person: look closer, then act from their person page.",
+  "consoleRiskEmpty": "No signals here",
+  "consoleRiskHigh": "High",
+  "consoleRiskMedium": "Medium",
+  "consoleRiskLow": "Low",
+  "consoleRiskOpenCount": "Open: {high} high · {medium} medium · {low} low",
+  "@consoleRiskOpenCount": {
+    "placeholders": {
+      "high": {
+        "type": "int"
+      },
+      "medium": {
+        "type": "int"
+      },
+      "low": {
+        "type": "int"
+      }
+    }
+  },
+  "consoleRiskRuleBigPot": "New organizer, large pot",
+  "consoleRiskRulePayoutChange": "Payment details changed mid-circle",
+  "consoleRiskRuleManyReports": "Reported by several people",
+  "consoleRiskRuleVelocity": "Many circles at once",
+  "consoleRiskRuleReusedRef": "Same bank reference twice",
+  "consoleRiskRuleOther": "Other pattern",
+  "consoleRiskAboutPerson": "Person: {name}",
+  "@consoleRiskAboutPerson": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleRiskAboutCircle": "Circle: {name}",
+  "@consoleRiskAboutCircle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleRiskBigPotDetail": "The account was {days} days old when it created this circle. Identity tier {tier}.",
+  "@consoleRiskBigPotDetail": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "tier": {
+        "type": "int"
+      }
+    }
+  },
+  "consoleRiskPotArithmetic": "{count} turns × {unit} = {total} per turn",
+  "@consoleRiskPotArithmetic": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleRiskPayoutChangeDetail": "Changed how they are paid {count} times in a running circle in the last 7 days.",
+  "@consoleRiskPayoutChangeDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consoleRiskReceivesOpenCycle": "They receive the pot of the open cycle.",
+  "consoleRiskReportsDetail": "{count} different people reported this in the last 30 days.",
+  "@consoleRiskReportsDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consoleRiskVelocityDetail": "Created {count} circles in {days} days.",
+  "@consoleRiskVelocityDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "consoleRiskReusedDetail": "A bank reference they gave was already used on another payment.",
+  "consoleRiskReusedOtherPerson": "The earlier payment was someone else's.",
+  "consoleRiskEvidence": "Newest evidence {date}",
+  "@consoleRiskEvidence": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "consoleRiskActionTitle": "Mark this signal actioned?",
+  "consoleRiskActionBody": "Say what you did, for example suspended the person. Suspending is done on their person page.",
+  "consoleRiskDismissTitle": "Dismiss this signal?",
+  "consoleRiskDismissBody": "It comes back only if something new happens.",
+  "consoleRiskHandledToast": "Signal handled",
+  "consoleRiskScan": "Run rules now",
+  "consoleRiskScanToast": "{count} new signals",
+  "@consoleRiskScanToast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "consoleOpenOrganizer": "Open organizer",
+  "errSignalNotOpen": "This signal is already handled.",
+  "planBuyTitleFree": "Get Organizer Pro",
+  "planBuyTitlePro": "Add more Pro time",
+  "planBuyMonth": "Pay {price} for 1 month",
+  "@planBuyMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuyYear": "Pay {price} for 1 year",
+  "@planBuyYear": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planBuyNote": "You pay on PayHere's secure page; Pay&Save never sees your card. Each payment is one-off: nothing renews by itself.",
+  "planBuyOpened": "Finish paying in your browser. Pro switches on here within a minute of paying.",
+  "planPaymentsTitle": "Payments and receipts",
+  "planPaymentItem": "Organizer Pro · {period}",
+  "@planPaymentItem": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "planPeriodMonth": "1 month",
+  "planPeriodYear": "1 year",
+  "planPaymentDetail": "{amount} · {date}",
+  "@planPaymentDetail": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "planPaymentReceiptNo": "Receipt {number}",
+  "@planPaymentReceiptNo": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "planReceiptShare": "Get receipt",
+  "payStatusPaid": "Paid",
+  "payStatusPending": "Waiting for PayHere",
+  "payStatusFailed": "Failed",
+  "payStatusCancelled": "Cancelled",
+  "payStatusChargedback": "Charged back",
+  "errBillingUnavailable": "Buying in the app is not available right now. Try again later.",
+  "errEmailRequired": "Add an email address to your account before paying. PayHere sends your receipt there.",
+  "errPlanNotForSale": "This plan cannot be bought."
 }

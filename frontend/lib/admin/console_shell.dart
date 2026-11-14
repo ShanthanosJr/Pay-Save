@@ -10,6 +10,7 @@ import 'admin_api.dart';
 import 'people_pages.dart';
 import 'promos_page.dart';
 import 'review_pages.dart';
+import 'risk_page.dart';
 
 class _Section {
   const _Section(this.icon, this.label, this.needs, this.page);
@@ -53,6 +54,7 @@ class _ConsoleShellState extends ConsumerState<ConsoleShell> {
       _Section(Icons.people_alt_rounded, l10n.consolePeople, StaffRole.support, const PeoplePage()),
       _Section(Icons.badge_rounded, l10n.consoleKycQueue, StaffRole.reviewer, const KycQueuePage()),
       _Section(Icons.flag_rounded, l10n.consoleReports, StaffRole.reviewer, const ReportsPage()),
+      _Section(Icons.shield_rounded, l10n.consoleRisk, StaffRole.reviewer, const RiskPage()),
       _Section(Icons.redeem_rounded, l10n.consolePromos, StaffRole.admin, const PromosPage()),
     ].where((s) => staff.can(s.needs)).toList();
     final index = _index.clamp(0, sections.length - 1);

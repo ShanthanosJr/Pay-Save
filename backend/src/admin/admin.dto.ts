@@ -74,6 +74,14 @@ export class ResolveReportDto {
   resolution!: string;
 }
 
+export class RiskQueryDto {
+  @IsOptional()
+  @IsIn(['open', 'actioned', 'dismissed'])
+  status?: 'open' | 'actioned' | 'dismissed';
+}
+
+export class ResolveRiskDto extends ResolveReportDto {}
+
 export class GrantPlanDto extends ReasonDto {
   @Matches(/^[a-z][a-z0-9_]{1,29}$/)
   planCode!: string;
@@ -116,9 +124,25 @@ export class CreatePromoDto {
 }
 
 export class AuditQueryDto {
-  @IsIn(['user', 'circle', 'kyc_check', 'report', 'promo', 'grant', 'staff'])
+  @IsIn([
+    'user',
+    'circle',
+    'kyc_check',
+    'report',
+    'promo',
+    'grant',
+    'staff',
+    'risk_signal',
+  ])
   targetType!:
-    'user' | 'circle' | 'kyc_check' | 'report' | 'promo' | 'grant' | 'staff';
+    | 'user'
+    | 'circle'
+    | 'kyc_check'
+    | 'report'
+    | 'promo'
+    | 'grant'
+    | 'staff'
+    | 'risk_signal';
 
   @IsString()
   @MaxLength(64)

@@ -242,6 +242,8 @@ describe('Production platform (e2e)', () => {
         off_flag: false,
         // shipped off by migration 0014 (C3)
         plan_limits: false,
+        // shipped off by migration 0016 (C3 billing)
+        billing_in_app: false,
       });
     });
   });

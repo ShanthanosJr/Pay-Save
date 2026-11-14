@@ -21,6 +21,17 @@ export interface AppConfig {
   /** Text an unpaid member when they have no phone that can receive push. */
   smsReminderFallback: boolean;
   ledgerExport: LedgerExportConfig;
+  billing: BillingConfig;
+}
+
+export type BillingProvider = 'disabled' | 'payhere';
+
+/** Pay&Save's own fees only (ADR-0005). */
+export interface BillingConfig {
+  provider: BillingProvider;
+  payhereMode: 'sandbox' | 'live';
+  payhereMerchantId: string;
+  payhereMerchantSecret: string;
 }
 
 export interface LedgerExportConfig {
@@ -245,6 +256,25 @@ export function loadConfig(env: Env): AppConfig {
   if (isProd && !ledgerExportBucket)
     errors.push('LEDGER_EXPORT_BUCKET is required when NODE_ENV=production');
 
+  const billingProvider = (env.BILLING_PROVIDER ||
+    'disabled') as BillingProvider;
+  if (billingProvider !== 'disabled' && billingProvider !== 'payhere')
+    errors.push('BILLING_PROVIDER must be disabled or payhere');
+  const payhereMode = (env.PAYHERE_MODE || 'sandbox') as 'sandbox' | 'live';
+  if (payhereMode !== 'sandbox' && payhereMode !== 'live')
+    errors.push('PAYHERE_MODE must be sandbox or live');
+  const payhereMerchantId = (env.PAYHERE_MERCHANT_ID ?? '').trim();
+  const payhereMerchantSecret = (env.PAYHERE_MERCHANT_SECRET ?? '').trim();
+  if (
+    billingProvider === 'payhere' &&
+    (!payhereMerchantId || !payhereMerchantSecret)
+  )
+    errors.push(
+      'BILLING_PROVIDER=payhere needs PAYHERE_MERCHANT_ID and PAYHERE_MERCHANT_SECRET',
+    );
+  if (payhereMode === 'live' && !isProd)
+    errors.push('PAYHERE_MODE=live only when NODE_ENV=production');
+
   if (errors.length > 0)
     throw new Error(`Invalid configuration: ${errors.join('; ')}`);
 
@@ -298,6 +328,12 @@ export function loadConfig(env: Env): AppConfig {
       whatsapp,
     },
     smsReminderFallback,
+    billing: {
+      provider: billingProvider,
+      payhereMode,
+      payhereMerchantId,
+      payhereMerchantSecret,
+    },
     ledgerExport: {
       bucket: ledgerExportBucket,
       region: env.LEDGER_EXPORT_REGION ?? '',

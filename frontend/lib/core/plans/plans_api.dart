@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_exception.dart';
 import '../auth/auth_controller.dart';
@@ -85,6 +88,49 @@ class Entitlements {
 }
 
 /// Plans, the person's entitlements and promo codes (C3).
+enum PurchasePeriod { month, year }
+
+/// One purchase of a plan through PayHere (ADR-0005). Amounts are minor units.
+class BillingOrder {
+  const BillingOrder({
+    required this.id,
+    required this.planCode,
+    required this.period,
+    required this.amountMinor,
+    required this.status,
+    this.receiptNo,
+    this.paymentMethod,
+    required this.createdAt,
+    this.paidAt,
+  });
+
+  final String id;
+  final String planCode;
+  final PurchasePeriod period;
+  final int amountMinor;
+
+  /// pending, paid, failed, cancelled or chargedback.
+  final String status;
+  final String? receiptNo;
+  final String? paymentMethod;
+  final DateTime createdAt;
+  final DateTime? paidAt;
+
+  bool get hasReceipt => receiptNo != null;
+
+  factory BillingOrder.fromJson(Map<String, dynamic> j) => BillingOrder(
+        id: j['id'] as String,
+        planCode: j['planCode'] as String,
+        period: PurchasePeriod.values.byName(j['period'] as String),
+        amountMinor: (j['amountMinor'] as num).toInt(),
+        status: j['status'] as String,
+        receiptNo: j['receiptNo'] as String?,
+        paymentMethod: j['paymentMethod'] as String?,
+        createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
+        paidAt: j['paidAt'] == null ? null : DateTime.parse(j['paidAt'] as String).toLocal(),
+      );
+}
+
 class PlansApi {
   PlansApi(this._dio);
 
@@ -112,7 +158,41 @@ class PlansApi {
         final r = await _dio.post<Map<String, dynamic>>('/users/me/plan/promo', data: {'code': code});
         return Entitlements.fromJson(r.data!);
       });
+
+  /// Starts a purchase; the returned link opens PayHere's hosted checkout.
+  Future<Uri> checkout(String planCode, PurchasePeriod period) => _call(() async {
+        final r = await _dio.post<Map<String, dynamic>>(
+          '/billing/checkout',
+          data: {'planCode': planCode, 'period': period.name},
+        );
+        return Uri.parse(r.data!['checkoutUrl'] as String);
+      });
+
+  Future<List<BillingOrder>> orders() => _call(() async {
+        final r = await _dio.get<Map<String, dynamic>>('/billing/orders');
+        return [for (final o in r.data!['orders'] as List) BillingOrder.fromJson(o as Map<String, dynamic>)];
+      });
+
+  Future<Uint8List> receipt(String orderId) => _call(() async {
+        final r = await _dio.get<List<int>>(
+          '/billing/orders/$orderId/receipt',
+          options: Options(responseType: ResponseType.bytes),
+        );
+        return Uint8List.fromList(r.data!);
+      });
 }
+
+/// Opens a link outside the app (the browser for PayHere's checkout).
+typedef ExternalLinkOpener = Future<void> Function(Uri uri);
+
+final externalLinkOpenerProvider = Provider<ExternalLinkOpener>(
+  (ref) => (uri) async {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  },
+);
+
+final billingOrdersProvider =
+    FutureProvider.autoDispose<List<BillingOrder>>((ref) => ref.watch(plansApiProvider).orders());
 
 final plansApiProvider = Provider<PlansApi>((ref) => PlansApi(ref.watch(apiClientProvider)));
 

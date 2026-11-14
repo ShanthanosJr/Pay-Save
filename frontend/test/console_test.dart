@@ -123,6 +123,44 @@ void main() {
     expect(find.text('No reports here'), findsOneWidget);
   });
 
+  testWidgets('a reviewer reads risk signals with their arithmetic and dismisses one', (tester) async {
+    final api = FakeAdminApi(role: StaffRole.reviewer);
+    await pumpConsole(tester, api);
+    await signIn(tester);
+    expect(api.calls.where((c) => c.startsWith('queue:risk')), isEmpty);
+
+    await tap(tester, find.text('Risk signals'));
+    expect(api.calls, contains('queue:risk:open'));
+    expect(find.text('Open: 1 high · 1 medium · 0 low'), findsOneWidget);
+    // severity is a word and an icon, not colour alone
+    expect(find.text('High'), findsOneWidget);
+    expect(find.text('New organizer, large pot'), findsOneWidget);
+    expect(find.text('Circle: Big seettu'), findsOneWidget);
+    expect(find.text('3 turns × LKR 50,000 = LKR 150,000 per turn'), findsOneWidget);
+    expect(find.text('Open organizer'), findsOneWidget);
+    expect(find.text('Person: Bimal'), findsOneWidget);
+    expect(find.text("The earlier payment was someone else's."), findsOneWidget);
+    // only admins run the rules by hand
+    expect(find.text('Run rules now'), findsNothing);
+
+    await tap(tester, find.text('Dismiss').first);
+    expect(find.text('It comes back only if something new happens.'), findsOneWidget);
+    await giveReason(tester, 'Known cooperative organizer', 'Dismiss');
+    expect(api.calls, contains('risk:s1:dismissed:Known cooperative organizer'));
+    expect(find.text('Circle: Big seettu'), findsNothing);
+    expect(find.text('Open: 0 high · 1 medium · 0 low'), findsOneWidget);
+  });
+
+  testWidgets('an admin runs the fraud rules by hand', (tester) async {
+    final api = FakeAdminApi()..newSignalsOnScan = 2;
+    await pumpConsole(tester, api);
+    await signIn(tester);
+    await tap(tester, find.text('Risk signals'));
+    await tap(tester, find.text('Run rules now'));
+    expect(api.calls, contains('risk:scan'));
+    expect(find.text('2 new signals'), findsOneWidget);
+  });
+
   testWidgets('an admin creates a promo code; an expired session returns to sign-in', (tester) async {
     final api = FakeAdminApi();
     final container = await pumpConsole(tester, api, wide: false);
@@ -147,7 +185,7 @@ void main() {
       final api = FakeAdminApi();
       await pumpConsole(tester, api, size: size);
       await signIn(tester);
-      for (final section in ['Identity checks', 'Reports', 'Promo codes', 'People']) {
+      for (final section in ['Identity checks', 'Reports', 'Risk signals', 'Promo codes', 'People']) {
         await tap(tester, find.text(section));
       }
       await tester.enterText(find.byType(TextFormField).first, '0771100002');

@@ -15,6 +15,8 @@ import {
  * Context (cdk.json or -c): region, backupRegion, certificateArn,
  * alarmEmail, imageTag, stagingDomain, productionDomain, and per-stage
  * non-secret settings under "<stage>Env" (see infra/README).
+ * Optional staff console: <stage>ConsoleDomain plus consoleCertificateArn
+ * (or <stage>ConsoleCertificateArn), a us-east-1 certificate.
  */
 const app = new App();
 const ctx = (k: string, fallback?: string): string => {
@@ -45,9 +47,18 @@ const defaults = (): Record<string, string> => ({
   PUSH_PROVIDER: 'fcm',
   // identity checks stay off until a KYC vendor is signed (plan decision #3)
   KYC_PROVIDER: 'disabled',
+  // Pay&Save's own fees (ADR-0005): set BILLING_PROVIDER=payhere, PAYHERE_MODE
+  // and PAYHERE_MERCHANT_ID in "<stage>Env" once the merchant is approved
+  BILLING_PROVIDER: 'disabled',
 });
 
+const optional = (k: string): string | undefined => {
+  const v = app.node.tryGetContext(k) as string | undefined;
+  return v === undefined || v === '' ? undefined : v;
+};
+
 for (const stage of ['staging', 'production'] as const) {
+  const consoleDomain = optional(`${stage}ConsoleDomain`);
   // from cdk.json it is an object; from `-c stagingEnv='{"…":"…"}'` it is a JSON string
   const raw = app.node.tryGetContext(`${stage}Env`) as Record<string, string> | string | undefined;
   const overrides: Record<string, string> = typeof raw === 'string' ? JSON.parse(raw) : (raw ?? {});
@@ -63,6 +74,12 @@ for (const stage of ['staging', 'production'] as const) {
       backupRegion,
       // EMAIL_FROM and CORS_ORIGINS have no safe default: give them per stage
       appEnvironment: { ...defaults(), ...overrides },
+      console: consoleDomain
+        ? {
+            domainName: consoleDomain,
+            certificateArn: optional(`${stage}ConsoleCertificateArn`) ?? ctx('consoleCertificateArn'),
+          }
+        : undefined,
     },
   });
 }

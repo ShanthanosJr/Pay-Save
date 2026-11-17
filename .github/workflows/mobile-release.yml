@@ -88,7 +88,7 @@ jobs:
             --app="${{ vars.FIREBASE_ANDROID_APP_ID }}" build/symbols \
             build/app/intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pay-and-save-${{ github.event.inputs.stage }}-${{ github.run_number }}
           path: |

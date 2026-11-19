@@ -21,6 +21,24 @@ describe('due dates', () => {
     expect(dueDateFor('2026-10-30', 'fortnightly', 3)).toBe('2026-11-27');
   });
 
+  it('daily adds one day per turn, across month and year ends', () => {
+    expect(dueDateFor('2026-12-30', 'daily', 1)).toBe('2026-12-30');
+    expect(dueDateFor('2026-12-30', 'daily', 3)).toBe('2027-01-01');
+    expect(dueDateFor('2028-02-28', 'daily', 2)).toBe('2028-02-29');
+    // a 30-day market seettu ends 29 days after the first due date
+    expect(dueDateFor('2026-11-01', 'daily', 30)).toBe('2026-11-30');
+  });
+
+  it('custom adds N days per turn and needs a valid N', () => {
+    expect(dueDateFor('2026-11-01', 'custom', 1, 10)).toBe('2026-11-01');
+    expect(dueDateFor('2026-11-01', 'custom', 4, 10)).toBe('2026-12-01');
+    expect(dueDateFor('2026-12-25', 'custom', 2, 60)).toBe('2027-02-23');
+    expect(() => dueDateFor('2026-11-01', 'custom', 2)).toThrow();
+    expect(() => dueDateFor('2026-11-01', 'custom', 2, 1)).toThrow();
+    expect(() => dueDateFor('2026-11-01', 'custom', 2, 61)).toThrow();
+    expect(() => dueDateFor('2026-11-01', 'custom', 2, 2.5)).toThrow();
+  });
+
   it('monthly keeps the day of month, clamped to month end', () => {
     expect(dueDateFor('2026-10-15', 'monthly', 4)).toBe('2027-01-15');
     expect(dueDateFor('2027-01-31', 'monthly', 2)).toBe('2027-02-28');
@@ -126,6 +144,16 @@ describe('circle agreement', () => {
     expect(
       agreementHash(agreementTerms({ ...circle, contributionMinor: 500_100 })),
     ).not.toBe(h);
+    // circles without a custom interval keep the hash they were signed with
+    expect(
+      agreementHash(agreementTerms({ ...circle, intervalDays: null })),
+    ).toBe(h);
+    const custom = { ...circle, interval: 'custom' as const, intervalDays: 10 };
+    const hc = agreementHash(agreementTerms(custom));
+    expect(hc).not.toBe(h);
+    expect(
+      agreementHash(agreementTerms({ ...custom, intervalDays: 12 })),
+    ).not.toBe(hc);
     // seats shrink to the members who joined when the circle starts
     expect(agreementHash(agreementTerms({ ...circle, plannedCycles: 4 }))).toBe(
       h,

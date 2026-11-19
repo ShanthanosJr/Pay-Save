@@ -153,6 +153,7 @@ export class CircleInvitationsService {
           name: c.name,
           contributionMinor: c.contributionMinor,
           interval: c.interval,
+          intervalDays: c.intervalDays,
           turnRule: c.turnRule,
           plannedCycles: c.plannedCycles,
           collectionMode: c.collectionMode,

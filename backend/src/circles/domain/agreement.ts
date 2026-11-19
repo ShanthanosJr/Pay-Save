@@ -20,6 +20,8 @@ export interface AgreementTerms {
   name: string;
   contributionMinor: number;
   interval: string;
+  /** Only present for a 'custom' interval, so older circles keep their hash. */
+  intervalDays?: number;
   turnRule: string;
   collectionMode: string;
   firstDueDate: string | null;
@@ -32,6 +34,7 @@ export function agreementTerms(c: CircleRecord): AgreementTerms {
     name: c.name,
     contributionMinor: c.contributionMinor,
     interval: c.interval,
+    ...(c.intervalDays != null ? { intervalDays: c.intervalDays } : {}),
     turnRule: c.turnRule,
     collectionMode: c.collectionMode,
     firstDueDate: c.firstDueDate,

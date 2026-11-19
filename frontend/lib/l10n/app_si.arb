@@ -3853,5 +3853,33 @@
   "errPlanNotForSale": "මෙම සැලැස්ම මිලදී ගත නොහැක.",
   "@errPlanNotForSale": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "intervalDaily": "දිනපතා",
+  "@intervalDaily": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "intervalCustom": "දින කිහිපයකට වරක්",
+  "@intervalCustom": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "intervalEveryNDays": "දින {days}කට වරක්",
+  "@intervalEveryNDays": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "intervalPickerTitle": "සාමාජිකයන් කොපමණ කාලයකට වරක් ගෙවන්නේද?",
+  "@intervalPickerTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "intervalDaysLabel": "ගෙවීම් අතර දින ගණන",
+  "@intervalDaysLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "intervalDaysPickerTitle": "දින කීයකට වරක් ගෙවන්නේද?",
+  "@intervalDaysPickerTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errIntervalDays": "ගෙවීම් අතර දින ගණන තෝරන්න (2 සිට 60 දක්වා).",
+  "@errIntervalDays": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

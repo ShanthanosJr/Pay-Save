@@ -281,10 +281,11 @@ class FakeCirclesApi extends CirclesApi {
     required TurnRule turnRule,
     required int plannedCycles,
     required DateTime firstDueDate,
+    int? intervalDays,
     CollectionMode collectionMode = CollectionMode.directToRecipient,
   }) async {
-    calls.add('create:$name:$contributionMinor:${wireName(interval)}:${wireName(turnRule)}:$plannedCycles:'
-        '${DateFormat('yyyy-MM-dd').format(firstDueDate)}');
+    calls.add('create:$name:$contributionMinor:${wireName(interval)}${intervalDays == null ? '' : '/$intervalDays'}:'
+        '${wireName(turnRule)}:$plannedCycles:${DateFormat('yyyy-MM-dd').format(firstDueDate)}');
     final c = _C(
       id: 'c9',
       name: name,

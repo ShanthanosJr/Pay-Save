@@ -239,7 +239,7 @@ class _Terms extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final facts = [
       (Icons.payments_outlined, l10n.contributionLabel, formatLkr(inv.contributionMinor)),
-      (Icons.event_repeat_rounded, l10n.intervalLabel, intervalLabel(l10n, inv.interval)),
+      (Icons.event_repeat_rounded, l10n.intervalLabel, intervalLabel(l10n, inv.interval, inv.intervalDays)),
       (Icons.repeat_rounded, l10n.cyclesCountLabel, '${inv.plannedCycles}'),
       (Icons.swap_vert_rounded, l10n.turnRuleLabel, turnRuleLabel(l10n, inv.turnRule)),
       if (inv.firstDueDate != null)
@@ -330,7 +330,7 @@ class InvitationsBanner extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${formatLkr(inv.contributionMinor)} · ${intervalLabel(l10n, inv.interval)}',
+                              '${formatLkr(inv.contributionMinor)} · ${intervalLabel(l10n, inv.interval, inv.intervalDays)}',
                               style: AppText.footnote.copyWith(color: AppColors.onForestMuted),
                             ),
                           ],

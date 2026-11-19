@@ -460,7 +460,7 @@ class _AgreementCardState extends ConsumerState<AgreementCard> {
     final a = d.agreement;
     final changed = !a.signedByMe && a.mySignedAt != null;
     final terms = [
-      l10n.agreementTermPay(formatLkr(s.contributionMinor), intervalLabel(l10n, s.interval)),
+      l10n.agreementTermPay(formatLkr(s.contributionMinor), intervalLabel(l10n, s.interval, s.intervalDays)),
       l10n.agreementTermUntilEnd,
       l10n.agreementTermOrder(turnRuleLabel(l10n, s.turnRule)),
       a.collectionMode == CollectionMode.viaOrganizer

@@ -37,6 +37,8 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
   final _name = TextEditingController();
   final _amount = TextEditingController();
   final _members = TextEditingController(text: '6');
+  final _intervalText = TextEditingController();
+  final _intervalDays = TextEditingController(text: '10');
   int _step = 1;
   CircleInterval _interval = CircleInterval.monthly;
   TurnRule _rule = TurnRule.fixed;
@@ -50,11 +52,21 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
     _name.dispose();
     _amount.dispose();
     _members.dispose();
+    _intervalText.dispose();
+    _intervalDays.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // the picker shows the stored text, so keep it in the current language
+    _intervalText.text = intervalLabel(AppLocalizations.of(context), _interval);
   }
 
   int get _amountMinor => RupeeInputFormatter.parse(_amount.text) * 100;
   int get _memberCount => int.tryParse(_members.text.trim()) ?? 0;
+  int? get _days => _interval == CircleInterval.custom ? int.tryParse(_intervalDays.text.trim()) : null;
 
   void _next() {
     final form = _step == 1 ? _form1 : _form2;
@@ -84,6 +96,7 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
             name: _name.text.trim(),
             contributionMinor: _amountMinor,
             interval: _interval,
+            intervalDays: _days,
             turnRule: _rule,
             collectionMode: _mode,
             plannedCycles: _memberCount,
@@ -156,14 +169,30 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
   Widget _stepTwo(AppLocalizations l10n) => Form(
         key: _form2,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PsGroupLabel(l10n.intervalLabel),
-          PsSegmented<CircleInterval>(
-            segments: [
-              for (final i in CircleInterval.values) (i, intervalLabel(l10n, i)),
-            ],
-            selected: _interval,
-            onChanged: (i) => setState(() => _interval = i),
+          PsPickerField<CircleInterval>(
+            label: l10n.intervalLabel,
+            sheetTitle: l10n.intervalPickerTitle,
+            controller: _intervalText,
+            options: CircleInterval.values,
+            optionLabel: (i) => intervalLabel(l10n, i),
+            valueText: (i) => intervalLabel(l10n, i),
+            onPicked: (i) => setState(() => _interval = i),
           ),
+          if (_interval == CircleInterval.custom) ...[
+            const SizedBox(height: 16),
+            PsPickerField<int>(
+              label: l10n.intervalDaysLabel,
+              sheetTitle: l10n.intervalDaysPickerTitle,
+              controller: _intervalDays,
+              options: [for (var n = 2; n <= 60; n++) n],
+              optionLabel: (n) => l10n.intervalEveryNDays(n),
+              onPicked: (_) => setState(() {}),
+              validator: (v) {
+                final n = int.tryParse((v ?? '').trim()) ?? 0;
+                return n < 2 || n > 60 ? l10n.errIntervalDays : null;
+              },
+            ),
+          ],
           const SizedBox(height: 20),
           PsPickerField<int>(
             label: l10n.membersCountLabel,

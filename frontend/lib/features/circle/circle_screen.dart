@@ -110,7 +110,7 @@ class _CircleBody extends StatelessWidget {
           child: Row(children: [
             _Fact(label: l10n.contributionLabel, value: formatLkr(s.contributionMinor)),
             const VerticalDivider(color: AppColors.stroke, width: 1),
-            _Fact(label: l10n.intervalLabel, value: intervalLabel(l10n, s.interval)),
+            _Fact(label: l10n.intervalLabel, value: intervalLabel(l10n, s.interval, s.intervalDays)),
             const VerticalDivider(color: AppColors.stroke, width: 1),
             _Fact(label: l10n.turnRuleLabel, value: turnRuleLabel(l10n, s.turnRule)),
           ]),

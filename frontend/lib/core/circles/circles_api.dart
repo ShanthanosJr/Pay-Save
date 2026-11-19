@@ -34,6 +34,7 @@ class CirclesApi {
     required TurnRule turnRule,
     required int plannedCycles,
     required DateTime firstDueDate,
+    int? intervalDays,
     CollectionMode collectionMode = CollectionMode.directToRecipient,
   }) =>
       _call(() => _detail(_dio.post('/circles', data: {
@@ -41,6 +42,7 @@ class CirclesApi {
             'name': name,
             'contributionMinor': contributionMinor,
             'interval': wireName(interval),
+            if (interval == CircleInterval.custom) 'intervalDays': intervalDays,
             'turnRule': wireName(turnRule),
             'plannedCycles': plannedCycles,
             'firstDueDate': DateFormat('yyyy-MM-dd').format(firstDueDate),

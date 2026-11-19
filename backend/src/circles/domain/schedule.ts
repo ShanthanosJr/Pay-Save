@@ -1,5 +1,15 @@
-export const INTERVALS = ['weekly', 'fortnightly', 'monthly'] as const;
+export const INTERVALS = [
+  'daily',
+  'weekly',
+  'fortnightly',
+  'monthly',
+  'custom',
+] as const;
 export type CircleInterval = (typeof INTERVALS)[number];
+
+/** Bounds for a 'custom' interval: every N days. */
+export const MIN_INTERVAL_DAYS = 2;
+export const MAX_INTERVAL_DAYS = 60;
 
 export const CIRCLE_TIME_ZONE = 'Asia/Colombo';
 
@@ -45,9 +55,21 @@ export function dueDateFor(
   firstDueDate: string,
   interval: CircleInterval,
   cycleNumber: number,
+  intervalDays: number | null = null,
 ): string {
   const k = cycleNumber - 1;
   switch (interval) {
+    case 'daily':
+      return addDays(firstDueDate, k);
+    case 'custom':
+      if (
+        intervalDays === null ||
+        !Number.isInteger(intervalDays) ||
+        intervalDays < MIN_INTERVAL_DAYS ||
+        intervalDays > MAX_INTERVAL_DAYS
+      )
+        throw new Error(`invalid custom interval ${intervalDays}`);
+      return addDays(firstDueDate, intervalDays * k);
     case 'weekly':
       return addDays(firstDueDate, 7 * k);
     case 'fortnightly':

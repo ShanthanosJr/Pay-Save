@@ -12,6 +12,7 @@ import '../../core/circles/circles_providers.dart';
 import '../../core/format/money.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/widgets/ps_arithmetic_row.dart';
 import '../../core/widgets/ps_button.dart';
 import '../../core/widgets/ps_icon_badge.dart';
 import '../../core/widgets/ps_list_row.dart';
@@ -31,6 +32,7 @@ Future<void> showRecordPaymentSheet(
   required CircleSummary circle,
   required int cycleNumber,
   CircleMember? subject,
+  int? amountMinor,
 }) {
   final l10n = AppLocalizations.of(context);
   return showPsSheet<void>(
@@ -39,16 +41,28 @@ Future<void> showRecordPaymentSheet(
     // For a member's own payment the Pay-to card names the payee; it follows
     // the circle's collection mode, so no second (possibly wrong) name here.
     subtitle: subject != null ? l10n.recordForMemberSubtitle(subject.displayName, cycleNumber) : null,
-    builder: (_) => _RecordPaymentBody(circle: circle, cycleNumber: cycleNumber, subject: subject),
+    builder: (_) => _RecordPaymentBody(
+      circle: circle,
+      cycleNumber: cycleNumber,
+      subject: subject,
+      // what the server will record: unit × the member's slots
+      amountMinor: amountMinor ?? (subject == null ? circle.myDueMinor : circle.contributionMinor * subject.slots),
+    ),
   );
 }
 
 class _RecordPaymentBody extends ConsumerStatefulWidget {
-  const _RecordPaymentBody({required this.circle, required this.cycleNumber, this.subject});
+  const _RecordPaymentBody({
+    required this.circle,
+    required this.cycleNumber,
+    required this.amountMinor,
+    this.subject,
+  });
 
   final CircleSummary circle;
   final int cycleNumber;
   final CircleMember? subject;
+  final int amountMinor;
 
   @override
   ConsumerState<_RecordPaymentBody> createState() => _RecordPaymentBodyState();
@@ -142,7 +156,17 @@ class _RecordPaymentBodyState extends ConsumerState<_RecordPaymentBody> {
         ),
         const SizedBox(height: AppSpace.xl),
       ],
-      PsInfoRow(label: l10n.amountLabel, value: formatLkr(widget.circle.contributionMinor)),
+      PsInfoRow(label: l10n.amountLabel, value: formatLkr(widget.amountMinor)),
+      if (widget.amountMinor > widget.circle.contributionMinor) ...[
+        const SizedBox(height: AppSpace.s),
+        PsArithmeticRow(
+          summary: l10n.slotsArithmetic(
+            widget.amountMinor ~/ widget.circle.contributionMinor,
+            formatLkr(widget.circle.contributionMinor),
+            formatLkr(widget.amountMinor),
+          ),
+        ),
+      ],
       const SizedBox(height: AppSpace.s),
       PsGroupLabel(l10n.methodLabel),
       for (final m in PaymentMethod.values)

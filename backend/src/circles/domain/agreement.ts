@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { CircleRecord } from '../circles.repository';
+import { extraSlots, type Holding } from './slots';
 
 /**
  * The circle agreement every member signs before the circle starts
@@ -22,12 +23,22 @@ export interface AgreementTerms {
   interval: string;
   /** Only present for a 'custom' interval, so older circles keep their hash. */
   intervalDays?: number;
+  /**
+   * Members holding more than one slot (userId → slots). Absent when everyone
+   * holds one, so older circles keep their hash. Changing anyone's slots
+   * changes the pot, so everyone signs again.
+   */
+  slots?: Record<string, number>;
   turnRule: string;
   collectionMode: string;
   firstDueDate: string | null;
 }
 
-export function agreementTerms(c: CircleRecord): AgreementTerms {
+export function agreementTerms(
+  c: CircleRecord,
+  holdings: Holding[] = [],
+): AgreementTerms {
+  const slots = extraSlots(holdings);
   return {
     version: AGREEMENT_VERSION,
     circleId: c.id,
@@ -38,6 +49,7 @@ export function agreementTerms(c: CircleRecord): AgreementTerms {
     turnRule: c.turnRule,
     collectionMode: c.collectionMode,
     firstDueDate: c.firstDueDate,
+    ...(slots ? { slots } : {}),
   };
 }
 

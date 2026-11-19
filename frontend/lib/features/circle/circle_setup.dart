@@ -32,7 +32,8 @@ class SetupChecklist extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final s = detail.setup;
     final missing = s.membersMissingPayout.length;
-    final enoughMembers = s.seatsTaken >= 2;
+    // two people at least; one person holding two slots is not a circle
+    final enoughMembers = detail.members.length >= 2;
     final progress = s.seatsTotal == 0 ? 0.0 : s.seatsTaken / s.seatsTotal;
 
     return PsCard(
@@ -459,8 +460,11 @@ class _AgreementCardState extends ConsumerState<AgreementCard> {
     final s = d.summary;
     final a = d.agreement;
     final changed = !a.signedByMe && a.mySignedAt != null;
+    final mySlots = d.members.where((m) => m.isYou).firstOrNull?.slots ?? 1;
     final terms = [
       l10n.agreementTermPay(formatLkr(s.contributionMinor), intervalLabel(l10n, s.interval, s.intervalDays)),
+      if (mySlots > 1)
+        l10n.agreementTermSlots(mySlots, formatLkr(s.contributionMinor), formatLkr(s.contributionMinor * mySlots)),
       l10n.agreementTermUntilEnd,
       l10n.agreementTermOrder(turnRuleLabel(l10n, s.turnRule)),
       a.collectionMode == CollectionMode.viaOrganizer

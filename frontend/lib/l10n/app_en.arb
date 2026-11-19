@@ -2604,5 +2604,77 @@
   "intervalPickerTitle": "How often do members pay?",
   "intervalDaysLabel": "Days between payments",
   "intervalDaysPickerTitle": "Pay every how many days?",
-  "errIntervalDays": "Choose how many days between payments (2 to 60)."
+  "errIntervalDays": "Choose how many days between payments (2 to 60).",
+  "slotsCount": "{count, plural, =1{1 slot} other{{count} slots}}",
+  "@slotsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "slotsPickerTitle": "Slots for {name}",
+  "@slotsPickerTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "slotsHelp": "Each slot is one turn. A member with 2 slots pays twice every cycle and receives the pot twice. In a cycle they receive, they pay nothing.",
+  "slotOfSlots": "Slot {slot} of {slots}",
+  "@slotOfSlots": {
+    "placeholders": {
+      "slot": {
+        "type": "int"
+      },
+      "slots": {
+        "type": "int"
+      }
+    }
+  },
+  "turnsList": "Turns {numbers}",
+  "@turnsList": {
+    "placeholders": {
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "slotsArithmetic": "{count} slots × {unit} = {total}",
+  "@slotsArithmetic": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "agreementTermSlots": "I hold {count} slots: each cycle I pay {total} ({count} × {unit}) and I receive the pot {count} times. In a cycle I receive, I pay nothing.",
+  "@agreementTermSlots": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "changeSlots": "Change slots for {name}",
+  "@changeSlots": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

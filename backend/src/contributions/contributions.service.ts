@@ -95,6 +95,8 @@ export class ContributionsService {
           'ALREADY_RECORDED',
           'A payment is already recorded for this cycle',
         );
+      // one payment covers every slot the member holds: unit × slots
+      const amountMinor = status.dueMinor;
 
       const id = await this.ledger.append(tx, {
         circleId: circle.id,
@@ -102,7 +104,7 @@ export class ContributionsService {
         type: 'contribution_recorded',
         subjectUserId,
         actorUserId: m.userId,
-        amountMinor: circle.contributionMinor,
+        amountMinor,
         method: dto.method,
         provider: dto.provider || null,
         receiptReference: dto.receiptReference || null,
@@ -114,7 +116,7 @@ export class ContributionsService {
         entryId: id,
         reference: entry.reference,
         cycleNumber: cycle.number,
-        amountMinor: circle.contributionMinor,
+        amountMinor,
         subjectUserId,
       };
       await this.notifications.notify(

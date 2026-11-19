@@ -45,11 +45,17 @@ export interface CircleSummary {
   plannedCycles: number;
   memberCount: number;
   firstDueDate: string | null;
+  /** My first turn once started. */
   myTurn: number | null;
+  /** Every turn I hold, one per slot (CF-CE-03). */
+  myTurns: number[];
+  mySlots: number;
   currentCycle: null | {
     number: number;
     dueDate: string;
     myStatus: MemberCycleStatus | null;
+    /** What I owe this cycle: unit × my slots, 0 while I receive. */
+    myDueMinor: number;
     myContribution: MyContribution | null;
     recipient: { userId: string; displayName: string; isYou: boolean } | null;
   };
@@ -62,6 +68,10 @@ export interface CircleDetail extends CircleSummary {
     avatarUrl: string | null;
     role: MemberRole;
     payoutPosition: number | null;
+    /** Slots held: pays unit × slots, receives once per slot. */
+    slots: number;
+    /** Cycle numbers this member receives, once started. */
+    turns: number[];
     isYou: boolean;
     joinedCycle: number;
     /** Identity tier: 0 phone, 1 NIC + selfie (shown as "Verified"), 2 bank. */
@@ -125,12 +135,15 @@ export interface CircleDetail extends CircleSummary {
       method: PaymentMethod | null;
       recordedAt: string | null;
       verifiedAt: string | null;
+      dueMinor: number;
     }[];
     totals: {
       verified: Total;
       awaiting: Total;
       unpaid: { count: number; userIds: string[] };
       membersDue: number;
+      /** Slots paying this cycle; sharesDue × unit = expectedMinor. */
+      sharesDue: number;
       expectedMinor: number;
     };
   };

@@ -157,16 +157,67 @@ class _DraftSetup extends ConsumerStatefulWidget {
 }
 
 class _DraftSetupState extends ConsumerState<_DraftSetup> {
-  late List<String> _order = widget.detail.members.map((m) => m.userId).toList();
+  /// One entry per turn: a member holding several slots appears once per slot.
+  late List<String> _order = _reconcile(const []);
   bool _busy = false;
   String? _error;
 
   @override
   void didUpdateWidget(_DraftSetup old) {
     super.didUpdateWidget(old);
-    final ids = widget.detail.members.map((m) => m.userId).toSet();
-    // Keep the organizer's arrangement; append newcomers, drop leavers.
-    _order = [..._order.where(ids.contains), ...ids.where((id) => !_order.contains(id))];
+    _order = _reconcile(_order);
+  }
+
+  /// Keeps the organizer's arrangement; drops leavers and removed slots,
+  /// appends newcomers and added slots.
+  List<String> _reconcile(List<String> previous) {
+    final left = {for (final m in widget.detail.members) m.userId: m.slots};
+    final kept = <String>[];
+    for (final id in previous) {
+      final n = left[id] ?? 0;
+      if (n > 0) {
+        kept.add(id);
+        left[id] = n - 1;
+      }
+    }
+    for (final m in widget.detail.members) {
+      kept.addAll(List.filled(left[m.userId]!, m.userId));
+    }
+    return kept;
+  }
+
+  /// Organizer, draft only: 1 to 5 slots for a member.
+  Future<void> _pickSlots(CircleMember member) async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await showPsSheet<int>(
+      context: context,
+      title: l10n.slotsPickerTitle(member.displayName),
+      subtitle: l10n.slotsHelp,
+      builder: (ctx) => Material(
+        type: MaterialType.transparency,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (var n = 1; n <= 5; n++)
+            ListTile(
+              minTileHeight: 56,
+              selected: n == member.slots,
+              selectedTileColor: AppColors.mintSoft,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.small)),
+              title: Text(l10n.slotsCount(n), style: AppText.bodyStrong.copyWith(color: AppColors.ink)),
+              trailing: n == member.slots ? const Icon(Icons.check_rounded, color: AppColors.forest700) : null,
+              onTap: () => Navigator.of(ctx).pop(n),
+            ),
+        ]),
+      ),
+    );
+    if (picked == null || picked == member.slots) return;
+    await _run(() => ref.read(circlesApiProvider).setSlots(widget.detail.id, member.userId, picked));
+  }
+
+  /// "Slot 2 of 3" for the [i]th turn in [_order] of a member with several slots.
+  String? _slotLabel(AppLocalizations l10n, CircleMember m, int i) {
+    if (m.slots < 2) return null;
+    final k = _order.take(i + 1).where((id) => id == m.userId).length;
+    return l10n.slotOfSlots(k, m.slots);
   }
 
   void _move(int i, int delta) {
@@ -228,7 +279,8 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
     final s = d.summary;
     final lottery = s.turnRule == TurnRule.lottery;
     final organizer = s.isOrganizer;
-    final ordered = organizer && !lottery ? _order.map(d.memberById).whereType<CircleMember>().toList() : d.members;
+    final arranging = organizer && !lottery;
+    final ordered = arranging ? _order.map(d.memberById).whereType<CircleMember>().toList() : d.members;
 
     final setup = d.setup;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -246,7 +298,9 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
       const SizedBox(height: AppSpace.xxl),
       PsSectionHeader(title: organizer && !lottery ? l10n.turnOrderSetupTitle : l10n.circleMembers),
       Text(
-        organizer ? l10n.draftBodyOrganizer(d.members.length, s.plannedCycles) : l10n.draftBodyMember(d.members.length, s.plannedCycles),
+        organizer
+            ? l10n.draftBodyOrganizer(setup.seatsTaken, s.plannedCycles)
+            : l10n.draftBodyMember(setup.seatsTaken, s.plannedCycles),
         style: AppText.footnote,
       ),
       const SizedBox(height: AppSpace.m),
@@ -256,11 +310,16 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
           title: ordered[i].isYou ? '${ordered[i].displayName} (${l10n.youLabel})' : ordered[i].displayName,
           subtitle: [
             if (ordered[i].role == CircleRole.organizer) l10n.organizerLabel,
+            if (arranging)
+              ?_slotLabel(l10n, ordered[i], i)
+            else if (ordered[i].slots > 1)
+              l10n.slotsCount(ordered[i].slots),
             ordered[i].payoutReady ? l10n.payoutReadyWord : l10n.payoutMissingWord,
             d.agreement.signedUserIds.contains(ordered[i].userId) ? l10n.signedWord : l10n.notSignedWord,
             if (ordered[i].isVerified) l10n.identityVerified,
           ].join(' · '),
-          trailing: organizer && !lottery
+          onTap: organizer && !_busy ? () => _pickSlots(ordered[i]) : null,
+          trailing: arranging
               ? Row(mainAxisSize: MainAxisSize.min, children: [
                   IconButton(
                     tooltip: l10n.moveUp(ordered[i].displayName),
@@ -437,7 +496,7 @@ class _LiveCircle extends StatelessWidget {
             Expanded(
               child: Text(
                 '${l10n.cycleOf(current.number, s.plannedCycles)} · '
-                '${l10n.membersVerifiedSummary(current.totals.verified.count, current.totals.membersDue)}',
+                '${l10n.membersVerifiedSummary(current.totals.verified.count, current.totals.sharesDue)}',
                 style: AppText.footnote.copyWith(color: AppColors.forest800),
               ),
             ),
@@ -524,7 +583,7 @@ class _MemberRow extends StatelessWidget {
                 entryId: status!.contributionEntryId!,
                 reference: status!.reference ?? '',
                 subjectName: member.displayName,
-                amountMinor: s.contributionMinor,
+                amountMinor: status!.dueMinor ?? s.contributionMinor * member.slots,
                 cycleNumber: current.number,
                 method: status!.method,
                 recordedAt: status!.recordedAt,
@@ -538,12 +597,21 @@ class _MemberRow extends StatelessWidget {
               reference: status!.reference ?? '',
             );
       } else if (st == ContributionStatus.due || st == ContributionStatus.overdue) {
-        onTap = () => showRecordPaymentSheet(context, circle: s, cycleNumber: current.number, subject: member);
+        onTap = () => showRecordPaymentSheet(
+              context,
+              circle: s,
+              cycleNumber: current.number,
+              subject: member,
+              amountMinor: status!.dueMinor,
+            );
       }
     }
 
     final subtitle = [
-      if (member.payoutPosition != null) l10n.turnNumber(member.payoutPosition!),
+      if (member.turns.length > 1)
+        l10n.turnsList(member.turns.join(', '))
+      else if (member.payoutPosition != null)
+        l10n.turnNumber(member.payoutPosition!),
       if (member.role == CircleRole.organizer) l10n.organizerLabel,
       if (member.isVerified) l10n.identityVerified,
       if (status?.reference != null) status!.reference!,

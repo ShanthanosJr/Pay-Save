@@ -19,6 +19,7 @@ import {
   MAX_INTERVAL_DAYS,
   MIN_INTERVAL_DAYS,
 } from '../domain/schedule';
+import { MAX_SLOTS_PER_MEMBER } from '../domain/slots';
 import type { CircleInterval } from '../domain/schedule';
 
 export const TURN_RULES = ['fixed', 'lottery', 'need_based'] as const;
@@ -143,6 +144,13 @@ export class RemoveMemberDto {
   @IsString()
   @Length(3, 200)
   reason?: string;
+}
+
+export class SetSlotsDto {
+  @IsInt()
+  @Min(1)
+  @Max(MAX_SLOTS_PER_MEMBER)
+  slots!: number;
 }
 
 export class SignAgreementDto {

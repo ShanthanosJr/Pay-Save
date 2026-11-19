@@ -241,6 +241,10 @@ class _ActiveHome extends ConsumerWidget {
     final unpaid = cycle.myStatus == ContributionStatus.due || cycle.myStatus == ContributionStatus.overdue;
     final status = pending != null && unpaid ? ContributionStatus.pendingSync : cycle.myStatus;
     final unit = s.contributionMinor;
+    final due = s.myDueMinor;
+    final dueText2 = due > unit
+        ? l10n.slotsArithmetic(due ~/ unit, formatLkr(unit), formatLkr(due))
+        : formatLkr(due);
     final days = daysUntil(cycle.dueDate);
     final dueText = l10n.dueInDays(shortDate(l10n, cycle.dueDate), days < 0 ? 0 : days);
     final recipient = cycle.recipient;
@@ -260,7 +264,7 @@ class _ActiveHome extends ConsumerWidget {
         : switch (status) {
       ContributionStatus.due || ContributionStatus.overdue => (
           l10n.contributionDueTitle,
-          '${l10n.cycleOf(cycle.number, s.plannedCycles)} · ${formatLkr(unit)}',
+          '${l10n.cycleOf(cycle.number, s.plannedCycles)} · $dueText2',
           PsButton(
             label: l10n.payNow,
             icon: Icons.arrow_outward_rounded,
@@ -411,16 +415,19 @@ class _ActiveHome extends ConsumerWidget {
           ),
         ]),
       ),
-      for (final m in (detail.members.where((m) => (m.payoutPosition ?? 0) >= cycle.number).toList()
-            ..sort((a, b) => a.payoutPosition!.compareTo(b.payoutPosition!)))
+      // the next turns, one per cycle (a member with several slots can appear twice)
+      for (final (c, m) in detail.cycles
+          .where((c) => c.number >= cycle.number && c.recipientUserId != null)
+          .map((c) => (c, detail.memberById(c.recipientUserId!)))
+          .where((x) => x.$2 != null)
           .take(3))
         PsListRow(
-          leading: PsAvatar(name: m.displayName, size: 42),
+          leading: PsAvatar(name: m!.displayName, size: 42),
           title: m.isYou ? l10n.youLabel : m.displayName,
-          subtitle: l10n.receivesInCycle(m.payoutPosition!),
-          trailing: m.payoutPosition == cycle.number
+          subtitle: l10n.receivesInCycle(c.number),
+          trailing: c.number == cycle.number
               ? PsStatusPill(label: l10n.turnCurrent, tone: PsPillTone.success, icon: Icons.south_west_rounded)
-              : m.payoutPosition == cycle.number + 1
+              : c.number == cycle.number + 1
                   ? PsStatusPill(label: l10n.turnNext, tone: PsPillTone.info, filled: false)
                   : null,
         ),
@@ -456,11 +463,12 @@ class _CollectionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final due = totals.membersDue == 0 ? 1 : totals.membersDue;
+    // all in slots, so a member paying for two slots fills two parts
+    final due = totals.sharesDue == 0 ? 1 : totals.sharesDue;
     final parts = [
       (totals.verified.count, AppColors.forest600, l10n.statusVerified),
       (totals.awaiting.count, AppColors.info, l10n.statusAwaiting),
-      (totals.unpaidCount, AppColors.mint, l10n.legendUnpaid),
+      (totals.unpaidShares, AppColors.mint, l10n.legendUnpaid),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       ClipRRect(

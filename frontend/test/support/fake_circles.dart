@@ -177,12 +177,15 @@ class FakeCirclesApi extends CirclesApi {
       'memberCount': c.members.length,
       'firstDueDate': '2026-10-30',
       'myTurn': c.positions[me],
+      'mySlots': c.slotsOf(me),
+      'myTurns': [for (final x in c.cycles) if (x['recipientUserId'] == me) x['number']],
       'currentCycle': cur == null
           ? null
           : {
               'number': n,
               'dueDate': cur['dueDate'],
               'myStatus': statusFor(me),
+              'myDueMinor': cur['recipientUserId'] == me ? 0 : 500000 * c.slotsOf(me),
               'myContribution': myC == null
                   ? null
                   : {
@@ -205,6 +208,8 @@ class FakeCirclesApi extends CirclesApi {
             'displayName': c.names[u],
             'role': u == c.organizer ? 'organizer' : 'member',
             'payoutPosition': c.positions[u],
+            'slots': c.slotsOf(u),
+            'turns': [for (final x in c.cycles) if (x['recipientUserId'] == u) x['number']],
             'isYou': u == me,
             'joinedCycle': 1,
             'payout': {'ready': true, 'kinds': ['cash']},
@@ -215,7 +220,7 @@ class FakeCirclesApi extends CirclesApi {
       ],
       'setup': {
         'seatsTotal': c.planned ?? c.members.length,
-        'seatsTaken': c.members.length,
+        'seatsTaken': c.seatsTaken,
         'pendingInvitations': 0,
         'membersMissingPayout': <String>[],
         'membersMissingAgreement': [for (final u in c.members) if (!c.signed.contains(u)) u],
@@ -374,6 +379,22 @@ class FakeCirclesApi extends CirclesApi {
     return _detailOf(id);
   }
 
+  /// Test setup: a member holds [n] slots.
+  void giveSlots(String circleId, String userId, int n) => _circles[circleId]!.slots[userId] = n;
+
+  @override
+  Future<CircleDetail> setSlots(String id, String userId, int slots) async {
+    calls.add('slots:$id:$userId:$slots');
+    final c = _get(id);
+    if (c.seatsTaken - c.slotsOf(userId) + slots > (c.planned ?? c.members.length)) {
+      throw ApiException(code: 'NOT_ENOUGH_SEATS', statusCode: 409);
+    }
+    c.slots[userId] = slots;
+    // The server also asks everyone to sign again (covered by the backend
+    // e2e tests); kept signed here so flow tests can go on to start.
+    return _detailOf(id);
+  }
+
   @override
   Future<CircleDetail> start(String id, {List<String>? order}) async {
     calls.add('start:$id:${order?.join(',') ?? 'lottery'}');
@@ -382,7 +403,7 @@ class FakeCirclesApi extends CirclesApi {
     c.status = 'active';
     c.seed = c.commitment == null ? null : 'beef' * 16;
     for (var i = 0; i < o.length; i++) {
-      c.positions[o[i]] = i + 1;
+      c.positions.putIfAbsent(o[i], () => i + 1);
       c.cycles.add({'number': i + 1, 'dueDate': '2026-1${i % 3}-30', 'status': 'open', 'recipientUserId': o[i]});
     }
     return _detailOf(id);
@@ -563,6 +584,11 @@ class _C {
   final Map<String, String> names;
   final Map<String, int> positions;
   final int? planned;
+
+  /// Slots per member; 1 unless a test or setSlots changes it.
+  final slots = <String, int>{};
+  int slotsOf(String u) => slots[u] ?? 1;
+  int get seatsTaken => members.fold(0, (sum, u) => sum + slotsOf(u));
   final cycles = <Map<String, dynamic>>[];
   final ledger = <Map<String, dynamic>>[];
   String? commitment;

@@ -29,6 +29,7 @@ import {
   JoinCircleDto,
   LedgerQueryDto,
   RemoveMemberDto,
+  SetSlotsDto,
   SignAgreementDto,
   StartCircleDto,
 } from './dto/circles.dto';
@@ -174,6 +175,17 @@ export class CirclesController {
     @Body() dto: RemoveMemberDto,
   ) {
     return this.circles.removeMember(m, userId, dto.reason);
+  }
+
+  /** How many slots (turns) a member holds; draft circles only. */
+  @Put(':id/members/:userId/slots')
+  @CircleRole('organizer')
+  setSlots(
+    @CurrentMembership() m: Membership,
+    @Param('userId', new ParseUUIDPipe()) userId: string,
+    @Body() dto: SetSlotsDto,
+  ) {
+    return this.circles.setSlots(m, userId, dto.slots);
   }
 
   @Get(':id/ledger')

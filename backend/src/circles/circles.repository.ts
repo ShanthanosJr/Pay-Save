@@ -38,7 +38,10 @@ export interface MemberRecord {
   displayName: string;
   avatarUpdatedAt: Date | null;
   role: MemberRole;
+  /** First turn once started; see cycles for every turn. */
   payoutPosition: number | null;
+  /** Turns held (CF-CE-03): pays unit × slots, receives once per slot. */
+  slots: number;
   joinedCycle: number;
   kycTier: number;
 }
@@ -61,11 +64,20 @@ export interface MemberStatusRecord {
   method: PaymentMethod | null;
   recordedAt: Date | null;
   verifiedAt: Date | null;
+  /** What they owe this cycle: unit × slots, or 0 while they receive. */
+  dueMinor: number;
 }
 
+/**
+ * Counts in the money totals are slots (shares of one unit each), so
+ * count × unit = total even when someone pays for several slots. unpaidCount
+ * and membersDue count people.
+ */
 export interface CycleTotalsRecord {
   membersDue: number;
   unitMinor: number;
+  /** Slots that pay this cycle; sharesDue × unit = expectedMinor. */
+  sharesDue: number;
   expectedMinor: number;
   verifiedCount: number;
   verifiedTotalMinor: number;
@@ -199,7 +211,7 @@ export class CirclesRepository {
       `INSERT INTO circle_members (circle_id, user_id, role, joined_cycle)
        VALUES ($1, $2, $3, 1)
        ON CONFLICT (circle_id, user_id) DO UPDATE
-         SET left_cycle = NULL, left_at = NULL, joined_at = clock_timestamp()
+         SET left_cycle = NULL, left_at = NULL, joined_at = clock_timestamp(), slots = 1
          WHERE circle_members.left_cycle IS NOT NULL`,
       [circleId, userId, role],
     );
@@ -219,6 +231,20 @@ export class CirclesRepository {
              AND k.scope = 'community_aggregates' AND k.revoked_at IS NULL))
        WHERE c.id = $1`,
       [circleId],
+    );
+  }
+
+  /** Draft only. */
+  async setSlots(
+    tx: PoolClient,
+    circleId: string,
+    userId: string,
+    slots: number,
+  ): Promise<void> {
+    await tx.query(
+      `UPDATE circle_members SET slots = $3
+       WHERE circle_id = $1 AND user_id = $2 AND left_cycle IS NULL`,
+      [circleId, userId, slots],
     );
   }
 
@@ -269,8 +295,8 @@ export class CirclesRepository {
 
   /**
    * Takes a member who has not yet received the pot out of a running circle
-   * from `fromCycle` on. One member fewer means one cycle fewer: the last
-   * cycle is dropped and the remaining turns move up.
+   * from `fromCycle` on. Each of their slots was one turn, so as many cycles
+   * as they held are dropped from the end and the remaining turns move up.
    */
   async removeFromActive(
     tx: PoolClient,
@@ -284,6 +310,12 @@ export class CirclesRepository {
        WHERE circle_id = $1 AND user_id = $2`,
       [circleId, userId, fromCycle, at],
     );
+    const { rows: theirs } = await tx.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM cycles
+       WHERE circle_id = $1 AND status = 'open' AND payout_user_id = $2`,
+      [circleId, userId],
+    );
+    const dropped = theirs[0].n;
     // the remaining recipients of the open cycles, in their existing order
     const { rows } = await tx.query<{ user_id: string }>(
       `SELECT cy.payout_user_id AS user_id FROM cycles cy
@@ -295,28 +327,32 @@ export class CirclesRepository {
       `SELECT id, number FROM cycles WHERE circle_id = $1 AND status = 'open' ORDER BY number`,
       [circleId],
     );
-    const last = open[open.length - 1];
-    await tx.query('DELETE FROM cycles WHERE id = $1', [last.id]);
-    // two passes keep UNIQUE (circle_id, payout_position) satisfied
-    await tx.query(
-      `UPDATE circle_members SET payout_position = -payout_position
-       WHERE circle_id = $1 AND left_cycle IS NULL AND payout_position >= $2`,
-      [circleId, open[0].number],
-    );
+    await tx.query('DELETE FROM cycles WHERE id = ANY($1::uuid[])', [
+      open.slice(open.length - dropped).map((c) => c.id),
+    ]);
     for (let i = 0; i < rows.length; i++) {
       await tx.query('UPDATE cycles SET payout_user_id = $2 WHERE id = $1', [
         open[i].id,
         rows[i].user_id,
       ]);
-      await tx.query(
-        `UPDATE circle_members SET payout_position = $3
-         WHERE circle_id = $1 AND user_id = $2`,
-        [circleId, rows[i].user_id, open[i].number],
-      );
     }
+    // first turn of everyone still in; cleared first so UNIQUE
+    // (circle_id, payout_position) holds while the turns move up
     await tx.query(
-      'UPDATE circles SET planned_cycles = planned_cycles - 1 WHERE id = $1',
+      `UPDATE circle_members SET payout_position = NULL
+       WHERE circle_id = $1 AND left_cycle IS NULL`,
       [circleId],
+    );
+    await tx.query(
+      `UPDATE circle_members m SET payout_position = f.first
+       FROM (SELECT payout_user_id, min(number) AS first FROM cycles
+             WHERE circle_id = $1 GROUP BY payout_user_id) f
+       WHERE m.circle_id = $1 AND m.user_id = f.payout_user_id AND m.left_cycle IS NULL`,
+      [circleId],
+    );
+    await tx.query(
+      'UPDATE circles SET planned_cycles = planned_cycles - $2 WHERE id = $1',
+      [circleId, dropped],
     );
     await this.revokeConsents(tx, circleId, userId, at);
   }
@@ -332,10 +368,15 @@ export class CirclesRepository {
       total: string;
       ids: string[];
     }>(
-      `SELECT count(*)::int AS count, COALESCE(sum(amount_minor), 0)::bigint AS total,
-              COALESCE(array_agg(contribution_id::text ORDER BY cycle_number), '{}') AS ids
-       FROM v_cycle_member_status
-       WHERE circle_id = $1 AND user_id = $2 AND status = 'verified'`,
+      `SELECT (COALESCE(sum(s.amount_minor), 0) / c.contribution_minor)::int AS count,
+              COALESCE(sum(s.amount_minor), 0)::bigint AS total,
+              COALESCE(array_agg(s.contribution_id::text ORDER BY s.cycle_number)
+                FILTER (WHERE s.contribution_id IS NOT NULL), '{}') AS ids
+       FROM circles c
+       LEFT JOIN v_cycle_member_status s
+         ON s.circle_id = c.id AND s.user_id = $2 AND s.status = 'verified'
+       WHERE c.id = $1
+       GROUP BY c.contribution_minor`,
       [circleId, userId],
     );
     return {
@@ -376,10 +417,11 @@ export class CirclesRepository {
       avatar_updated_at: Date | null;
       role: MemberRole;
       payout_position: number | null;
+      slots: number;
       joined_cycle: number;
       kyc_tier: number;
     }>(
-      `SELECT m.user_id, u.display_name, u.avatar_updated_at, m.role, m.payout_position, m.joined_cycle,
+      `SELECT m.user_id, u.display_name, u.avatar_updated_at, m.role, m.payout_position, m.slots, m.joined_cycle,
               u.kyc_tier
        FROM circle_members m JOIN users u ON u.id = m.user_id
        WHERE m.circle_id = $1 AND m.left_cycle IS NULL
@@ -392,6 +434,7 @@ export class CirclesRepository {
       avatarUpdatedAt: r.avatar_updated_at,
       role: r.role,
       payoutPosition: r.payout_position,
+      slots: r.slots,
       joinedCycle: r.joined_cycle,
       kycTier: r.kyc_tier,
     }));
@@ -448,9 +491,12 @@ export class CirclesRepository {
        WHERE id = $1`,
       [circleId, order.length, at, revealLottery],
     );
+    // a member's first turn; with several slots they appear more than once
     await tx.query(
       `UPDATE circle_members m SET payout_position = o.pos
-       FROM unnest($2::uuid[]) WITH ORDINALITY AS o(user_id, pos)
+       FROM (SELECT user_id, min(pos) AS pos
+             FROM unnest($2::uuid[]) WITH ORDINALITY AS t(user_id, pos)
+             GROUP BY user_id) o
        WHERE m.circle_id = $1 AND m.user_id = o.user_id`,
       [circleId, order],
     );
@@ -501,9 +547,10 @@ export class CirclesRepository {
       method: PaymentMethod | null;
       recorded_at: Date | null;
       verified_at: Date | null;
+      due_minor: string;
     }>(
       `SELECT s.user_id, u.display_name, s.status, s.contribution_id, s.reference, e.method,
-              s.recorded_at, s.verified_at
+              s.recorded_at, s.verified_at, s.due_minor
        FROM v_cycle_member_status s
        JOIN users u ON u.id = s.user_id
        JOIN circle_members m ON m.circle_id = s.circle_id AND m.user_id = s.user_id
@@ -521,6 +568,7 @@ export class CirclesRepository {
       method: r.method,
       recordedAt: r.recorded_at,
       verifiedAt: r.verified_at,
+      dueMinor: toInt(r.due_minor),
     }));
   }
 
@@ -531,17 +579,23 @@ export class CirclesRepository {
   ): Promise<{
     status: MemberCycleStatus;
     contributionId: string | null;
+    dueMinor: number;
   } | null> {
     const { rows } = await db.query<{
       status: MemberCycleStatus;
       contribution_id: string | null;
+      due_minor: string;
     }>(
-      `SELECT status, contribution_id FROM v_cycle_member_status
+      `SELECT status, contribution_id, due_minor FROM v_cycle_member_status
        WHERE cycle_id = $1 AND user_id = $2`,
       [cycleId, userId],
     );
     return rows[0]
-      ? { status: rows[0].status, contributionId: rows[0].contribution_id }
+      ? {
+          status: rows[0].status,
+          contributionId: rows[0].contribution_id,
+          dueMinor: toInt(rows[0].due_minor),
+        }
       : null;
   }
 
@@ -550,6 +604,7 @@ export class CirclesRepository {
     const { rows } = await db.query<{
       members_due: number;
       unit_minor: string;
+      shares_due: number;
       expected_minor: string;
       verified_count: number;
       verified_total_minor: string;
@@ -562,13 +617,16 @@ export class CirclesRepository {
     }>(
       `SELECT count(s.user_id)::int AS members_due,
               c.contribution_minor AS unit_minor,
-              (count(s.user_id) * c.contribution_minor)::bigint AS expected_minor,
-              count(*) FILTER (WHERE s.status = 'verified')::int AS verified_count,
+              (COALESCE(sum(s.due_minor), 0) / c.contribution_minor)::int AS shares_due,
+              COALESCE(sum(s.due_minor), 0)::bigint AS expected_minor,
+              (COALESCE(sum(s.amount_minor) FILTER (WHERE s.status = 'verified'), 0)
+                / c.contribution_minor)::int AS verified_count,
               COALESCE(sum(s.amount_minor) FILTER (WHERE s.status = 'verified'), 0)::bigint
                 AS verified_total_minor,
               COALESCE(array_agg(s.contribution_id::text ORDER BY s.recorded_at)
                 FILTER (WHERE s.status = 'verified'), '{}') AS verified_ids,
-              count(*) FILTER (WHERE s.status = 'recorded')::int AS awaiting_count,
+              (COALESCE(sum(s.amount_minor) FILTER (WHERE s.status = 'recorded'), 0)
+                / c.contribution_minor)::int AS awaiting_count,
               COALESCE(sum(s.amount_minor) FILTER (WHERE s.status = 'recorded'), 0)::bigint
                 AS awaiting_total_minor,
               COALESCE(array_agg(s.contribution_id::text ORDER BY s.recorded_at)
@@ -587,6 +645,7 @@ export class CirclesRepository {
     return {
       membersDue: r.members_due,
       unitMinor: toInt(r.unit_minor),
+      sharesDue: r.shares_due,
       expectedMinor: toInt(r.expected_minor),
       verifiedCount: r.verified_count,
       verifiedTotalMinor: toInt(r.verified_total_minor),

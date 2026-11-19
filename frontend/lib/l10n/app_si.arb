@@ -3881,5 +3881,37 @@
   "errIntervalDays": "ගෙවීම් අතර දින ගණන තෝරන්න (2 සිට 60 දක්වා).",
   "@errIntervalDays": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "slotsCount": "{count, plural, =1{කොටස් 1} other{කොටස් {count}}}",
+  "@slotsCount": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "slotsPickerTitle": "{name} සඳහා කොටස්",
+  "@slotsPickerTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "slotsHelp": "සෑම කොටසක්ම එක් වාරයකි. කොටස් 2ක් ඇති සාමාජිකයෙක් සෑම චක්‍රයකම දෙවරක් ගෙවන අතර මුදල දෙවරක් ලබයි. තමන්ට ලැබෙන චක්‍රයේදී ඔවුන් කිසිවක් නොගෙවයි.",
+  "@slotsHelp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "slotOfSlots": "කොටස් {slots} න් {slot} වැන්න",
+  "@slotOfSlots": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "turnsList": "වාර {numbers}",
+  "@turnsList": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "slotsArithmetic": "කොටස් {count} × {unit} = {total}",
+  "@slotsArithmetic": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermSlots": "මට කොටස් {count}ක් ඇත: සෑම චක්‍රයකම මම {total} ({count} × {unit}) ගෙවන අතර මුදල {count} වරක් ලබමි. මට ලැබෙන චක්‍රයේදී මම කිසිවක් නොගෙවමි.",
+  "@agreementTermSlots": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "changeSlots": "{name} සඳහා කොටස් වෙනස් කරන්න",
+  "@changeSlots": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

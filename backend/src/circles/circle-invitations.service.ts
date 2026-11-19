@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { totalSlots } from './domain/slots';
 import { Pool } from 'pg';
 import { CLOCK } from '../common/clock/clock';
 import type { Clock } from '../common/clock/clock';
@@ -47,7 +48,7 @@ export class CircleInvitationsService {
     return {
       seatsLeft: Math.max(
         0,
-        (circle?.plannedCycles ?? 0) - members.length - pending,
+        (circle?.plannedCycles ?? 0) - totalSlots(members) - pending,
       ),
       pals: rows.map((r) => ({
         id: r.id,
@@ -94,7 +95,8 @@ export class CircleInvitationsService {
 
       const pending = await this.repo.pendingForCircle(tx, circle.id);
       const fresh = ids.filter((id) => !pending.some((p) => p.id === id));
-      const seatsLeft = circle.plannedCycles - members.length - pending.length;
+      const seatsLeft =
+        circle.plannedCycles - totalSlots(members) - pending.length;
       if (fresh.length > seatsLeft)
         throw conflict('NOT_ENOUGH_SEATS', 'Not enough seats left', {
           seatsLeft,
@@ -159,7 +161,7 @@ export class CircleInvitationsService {
           collectionMode: c.collectionMode,
           firstDueDate: c.firstDueDate,
           memberCount: r.member_count,
-          seatsLeft: Math.max(0, seats - r.member_count),
+          seatsLeft: Math.max(0, seats - r.slots_taken),
           payout: {
             count: payers,
             unitMinor: c.contributionMinor,
@@ -188,7 +190,7 @@ export class CircleInvitationsService {
       const members = await this.circlesRepo.members(tx, circle.id);
       if (members.some((x) => x.userId === userId))
         throw conflict('ALREADY_MEMBER', 'You are already in this circle');
-      if (members.length >= circle.plannedCycles)
+      if (totalSlots(members) >= circle.plannedCycles)
         throw conflict('CIRCLE_FULL', 'This circle is full');
       if (!(await this.repo.arePals(tx, inv.invited_by, userId)))
         throw notAPal();

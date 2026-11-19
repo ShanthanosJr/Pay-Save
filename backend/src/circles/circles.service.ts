@@ -26,7 +26,13 @@ import {
 } from './circles.repository';
 import { CircleDetail, CircleSummary, PayTo, Total } from './circles.types';
 import { generateJoinCode, normalizeJoinCode } from './domain/join-code';
-import { lotteryOrder, newLotterySeed } from './domain/lottery';
+import { newLotterySeed } from './domain/lottery';
+import {
+  extraSlots,
+  isValidTurnOrder,
+  lotteryOrderSlots,
+  totalSlots,
+} from './domain/slots';
 import { addDays, dueDateFor, isValidDate, localDate } from './domain/schedule';
 import { CreateCircleDto } from './dto/circles.dto';
 import { agreementHash, agreementTerms } from './domain/agreement';
@@ -165,7 +171,7 @@ export class CirclesService {
         throw conflict('ALREADY_MEMBER', 'You are already in this circle');
       if (circle.status !== 'draft')
         throw conflict('CIRCLE_ALREADY_STARTED', 'This circle has started');
-      if (members.length >= circle.plannedCycles)
+      if (totalSlots(members) >= circle.plannedCycles)
         throw conflict('CIRCLE_FULL', 'This circle is full');
       // Seettu is built on trust: only the organizer's pals may join.
       const organizer = members.find((x) => x.role === 'organizer');
@@ -234,36 +240,37 @@ export class CirclesService {
           { userIds: missing },
         );
 
+      const holdings = members.map((x) => ({
+        userId: x.userId,
+        slots: x.slots,
+      }));
       let order: string[];
       const payload: Record<string, unknown> = { rule: circle.turnRule };
+      const slots = extraSlots(holdings);
+      if (slots) payload.slots = slots;
       if (circle.turnRule === 'lottery') {
         if (!circle.lotterySeed || !circle.lotteryCommitment)
           throw conflict(
             'LOTTERY_NOT_COMMITTED',
             'Commit the lottery before starting',
           );
-        order = lotteryOrder(circle.lotterySeed, ids);
+        order = lotteryOrderSlots(circle.lotterySeed, holdings);
         payload.seed = circle.lotterySeed;
         payload.commitment = circle.lotteryCommitment;
       } else {
         order = (requested ?? []).map((id) => id.toLowerCase());
-        const known = new Set(ids);
-        if (
-          order.length !== ids.length ||
-          new Set(order).size !== order.length ||
-          !order.every((id) => known.has(id))
-        ) {
+        if (!isValidTurnOrder(order, holdings)) {
           throw new AppException(
             400,
             'INVALID_TURN_ORDER',
-            'Order must list every member exactly once',
+            'Order must list every member once for each slot they hold',
           );
         }
       }
       payload.order = order;
 
       // Everyone signs the same terms before money starts moving.
-      const termsHash = agreementHash(agreementTerms(circle));
+      const termsHash = agreementHash(agreementTerms(circle, holdings));
       const signatures = await this.repo.agreementSignatures(tx, circle.id);
       const unsigned = ids.filter(
         (id) => signatures.get(id)?.termsHash !== termsHash,
@@ -327,7 +334,11 @@ export class CirclesService {
             userId,
             kind: 'circle_started' as const,
             circleId: circle.id,
-            payload: { turn: order.indexOf(userId) + 1, firstDueDate: first },
+            payload: {
+              turn: order.indexOf(userId) + 1,
+              turns: order.flatMap((id, i) => (id === userId ? [i + 1] : [])),
+              firstDueDate: first,
+            },
           })),
       );
       return this.detail(tx, circle.id, m.userId);
@@ -417,10 +428,11 @@ export class CirclesService {
 
     const unit = circle.contributionMinor;
     let payee = recipient;
+    // one unit for each slot I hold
     let amount: Total = {
-      count: 1,
+      count: me.slots,
       unitMinor: unit,
-      totalMinor: unit,
+      totalMinor: unit * me.slots,
       entryIds: [],
     };
     const t = await this.repo.cycleTotals(this.pool, current.id);
@@ -698,8 +710,8 @@ export class CirclesService {
         const cycles = await this.repo.cycles(tx, circle.id);
         const current = cycles.find((c) => c.status === 'open');
         if (!current) throw conflict('CYCLE_NOT_OPEN', 'No open cycle');
-        const turn = cycles.find((c) => c.payoutUserId === userId);
-        if (!turn || turn.status === 'closed')
+        const turns = cycles.filter((c) => c.payoutUserId === userId);
+        if (turns.length === 0 || turns.some((c) => c.status === 'closed'))
           throw conflict(
             'MEMBER_ALREADY_PAID_OUT',
             'This member already received the pot and must keep contributing',
@@ -758,13 +770,47 @@ export class CirclesService {
     });
   }
 
+  /**
+   * Organizer sets how many slots a member holds (CF-CE-03), draft only.
+   * The pot and what that member pays change, so the agreement terms change
+   * and everyone signs again before the circle can start.
+   */
+  setSlots(
+    m: Membership,
+    targetId: string,
+    slots: number,
+  ): Promise<CircleDetail> {
+    const userId = targetId.toLowerCase();
+    return withTransaction(this.pool, async (tx) => {
+      const circle = await this.lock(tx, m.circleId);
+      if (circle.status !== 'draft')
+        throw conflict('CIRCLE_ALREADY_STARTED', 'This circle has started');
+      const members = await this.repo.members(tx, circle.id);
+      const target = members.find((x) => x.userId === userId);
+      if (!target)
+        throw new AppException(404, 'MEMBER_NOT_FOUND', 'Member not found');
+      const taken = totalSlots(members) - target.slots + slots;
+      if (taken > circle.plannedCycles)
+        throw new AppException(
+          409,
+          'NOT_ENOUGH_SEATS',
+          'The circle does not have that many free turns',
+          { seatsTotal: circle.plannedCycles, seatsTaken: totalSlots(members) },
+        );
+      if (slots !== target.slots)
+        await this.repo.setSlots(tx, circle.id, userId, slots);
+      return this.detail(tx, circle.id, m.userId);
+    });
+  }
+
   /** A member signs the circle's current terms (draft circles only). */
   signAgreement(m: Membership, termsHash: string): Promise<CircleDetail> {
     return withTransaction(this.pool, async (tx) => {
       const circle = await this.lock(tx, m.circleId);
       if (circle.status !== 'draft')
         throw conflict('CIRCLE_ALREADY_STARTED', 'This circle has started');
-      const terms = agreementTerms(circle);
+      const members = await this.repo.members(tx, circle.id);
+      const terms = agreementTerms(circle, members);
       const current = agreementHash(terms);
       if (termsHash !== current)
         throw new AppException(
@@ -782,7 +828,6 @@ export class CirclesService {
           actorUserId: m.userId,
           payload: { termsHash: current, terms },
         });
-        const members = await this.repo.members(tx, circle.id);
         const organizer = members.find((x) => x.role === 'organizer');
         const signedNow = new Set(
           [...signatures]
@@ -905,7 +950,7 @@ export class CirclesService {
     const missing = members
       .filter((x) => !kinds.has(x.userId))
       .map((x) => x.userId);
-    const terms = agreementTerms(circle);
+    const terms = agreementTerms(circle, members);
     const termsHash = agreementHash(terms);
     const signatures = await this.repo.agreementSignatures(db, circleId);
     const signed = members
@@ -932,7 +977,7 @@ export class CirclesService {
       myPayout: await this.payouts.mySharedSummaries(db, circleId, userId),
       setup: {
         seatsTotal: circle.plannedCycles,
-        seatsTaken: members.length,
+        seatsTaken: totalSlots(members),
         pendingInvitations: pending.length,
         membersMissingPayout: missing,
         membersMissingAgreement: circle.status === 'draft' ? unsigned : [],
@@ -975,6 +1020,8 @@ export class CirclesService {
         },
         role: x.role,
         payoutPosition: x.payoutPosition,
+        slots: x.slots,
+        turns: turnsOf(cycles, x.userId),
         isYou: x.userId === userId,
         joinedCycle: x.joinedCycle,
         kycTier: x.kycTier,
@@ -1007,6 +1054,7 @@ export class CirclesService {
                 method: s.method,
                 recordedAt: iso(s.recordedAt),
                 verifiedAt: iso(s.verifiedAt),
+                dueMinor: s.dueMinor,
               })),
               totals: {
                 verified: {
@@ -1026,6 +1074,7 @@ export class CirclesService {
                   userIds: totals.unpaidUserIds,
                 },
                 membersDue: totals.membersDue,
+                sharesDue: totals.sharesDue,
                 expectedMinor: totals.expectedMinor,
               },
             }
@@ -1049,7 +1098,7 @@ export class CirclesService {
   }
 
   private toSummary(l: Loaded, userId: string): CircleSummary {
-    const { circle, members, current, statuses } = l;
+    const { circle, members, cycles, current, statuses } = l;
     const me = members.find((x) => x.userId === userId);
     if (!me) throw circleNotFound();
     const mine = statuses.find((s) => s.userId === userId);
@@ -1072,11 +1121,14 @@ export class CirclesService {
       memberCount: members.length,
       firstDueDate: circle.firstDueDate,
       myTurn: me.payoutPosition,
+      myTurns: turnsOf(cycles, userId),
+      mySlots: me.slots,
       currentCycle: current
         ? {
             number: current.number,
             dueDate: current.dueDate,
             myStatus: mine?.status ?? null,
+            myDueMinor: mine?.dueMinor ?? 0,
             myContribution: mine?.contributionId
               ? {
                   entryId: mine.contributionId,
@@ -1097,4 +1149,12 @@ export class CirclesService {
         : null,
     };
   }
+}
+
+/** Cycle numbers a member receives, one per slot. */
+function turnsOf(
+  cycles: { number: number; payoutUserId: string | null }[],
+  userId: string,
+): number[] {
+  return cycles.filter((c) => c.payoutUserId === userId).map((c) => c.number);
 }

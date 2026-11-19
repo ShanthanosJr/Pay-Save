@@ -58,7 +58,7 @@ interface Target {
 
 const TARGET_COLUMNS = `s.cycle_id, s.user_id, s.cycle_number, cy.due_date::text AS due_date,
   (cy.due_date - $1::date) AS days_left, c.id AS circle_id, c.name AS circle_name,
-  c.contribution_minor, COALESCE(p.channels, '{}') AS channels, u.language, u.email,
+  s.due_minor AS contribution_minor, COALESCE(p.channels, '{}') AS channels, u.language, u.email,
   u.email_verified_at, u.phone_encrypted,
   (SELECT om.user_id FROM circle_members om
    WHERE om.circle_id = c.id AND om.role = 'organizer' LIMIT 1) AS organizer_id`;

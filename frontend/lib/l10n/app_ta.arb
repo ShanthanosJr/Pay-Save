@@ -3881,5 +3881,37 @@
   "errIntervalDays": "கொடுப்பனவுகளுக்கு இடையிலான நாட்களைத் தேர்ந்தெடுக்கவும் (2 முதல் 60 வரை).",
   "@errIntervalDays": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "slotsCount": "{count, plural, =1{1 பங்கு} other{{count} பங்குகள்}}",
+  "@slotsCount": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "slotsPickerTitle": "{name} க்கான பங்குகள்",
+  "@slotsPickerTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "slotsHelp": "ஒவ்வொரு பங்கும் ஒரு சுற்று. 2 பங்குகள் உள்ள உறுப்பினர் ஒவ்வொரு சுற்றிலும் இருமுறை செலுத்தி, தொகையை இருமுறை பெறுவார். தாம் பெறும் சுற்றில் அவர் எதையும் செலுத்த வேண்டியதில்லை.",
+  "@slotsHelp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "slotOfSlots": "{slots} இல் {slot} ஆவது பங்கு",
+  "@slotOfSlots": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "turnsList": "சுற்றுகள் {numbers}",
+  "@turnsList": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "slotsArithmetic": "{count} பங்குகள் × {unit} = {total}",
+  "@slotsArithmetic": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermSlots": "எனக்கு {count} பங்குகள் உள்ளன: ஒவ்வொரு சுற்றிலும் நான் {total} ({count} × {unit}) செலுத்தி, தொகையை {count} முறை பெறுவேன். நான் பெறும் சுற்றில் எதையும் செலுத்த மாட்டேன்.",
+  "@agreementTermSlots": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "changeSlots": "{name} க்கான பங்குகளை மாற்று",
+  "@changeSlots": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

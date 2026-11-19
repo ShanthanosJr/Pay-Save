@@ -121,6 +121,7 @@ class CurrentCycleSummary {
     required this.myStatus,
     required this.recipient,
     this.myContribution,
+    this.myDueMinor,
   });
 
   final int number;
@@ -128,6 +129,10 @@ class CurrentCycleSummary {
   final ContributionStatus myStatus;
   final Recipient? recipient;
   final MyContribution? myContribution;
+
+  /// What I owe this cycle: unit × my slots (0 while I receive). Null from
+  /// servers before slots existed; use [CircleSummary.myDueMinor].
+  final int? myDueMinor;
 
   factory CurrentCycleSummary.fromJson(Map<String, dynamic> j) => CurrentCycleSummary(
         number: _int(j['number']),
@@ -137,6 +142,7 @@ class CurrentCycleSummary {
         myContribution: j['myContribution'] == null
             ? null
             : MyContribution.fromJson(j['myContribution'] as Map<String, dynamic>),
+        myDueMinor: j['myDueMinor'] == null ? null : _int(j['myDueMinor']),
       );
 }
 
@@ -156,6 +162,8 @@ class CircleSummary {
     this.intervalDays,
     required this.firstDueDate,
     this.myTurn,
+    this.myTurns = const [],
+    this.mySlots = 1,
     this.currentCycle,
     this.collectionMode = CollectionMode.directToRecipient,
   });
@@ -175,8 +183,16 @@ class CircleSummary {
   final int plannedCycles;
   final int memberCount;
   final DateTime? firstDueDate;
+  /// My first turn once started.
   final int? myTurn;
+
+  /// Every turn I hold, one per slot.
+  final List<int> myTurns;
+  final int mySlots;
   final CurrentCycleSummary? currentCycle;
+
+  /// What I pay this cycle: one unit for each slot I hold.
+  int get myDueMinor => currentCycle?.myDueMinor ?? contributionMinor * mySlots;
   final CollectionMode collectionMode;
 
   bool get isOrganizer => role == CircleRole.organizer;
@@ -196,6 +212,8 @@ class CircleSummary {
         memberCount: _int(j['memberCount'] ?? 0),
         firstDueDate: j['firstDueDate'] == null ? null : _date(j['firstDueDate']),
         myTurn: j['myTurn'] == null ? null : _int(j['myTurn']),
+        myTurns: [for (final t in j['myTurns'] as List? ?? const []) _int(t)],
+        mySlots: _int(j['mySlots'] ?? 1),
         currentCycle: j['currentCycle'] == null
             ? null
             : CurrentCycleSummary.fromJson(j['currentCycle'] as Map<String, dynamic>),
@@ -210,6 +228,8 @@ class CircleMember {
     required this.role,
     required this.isYou,
     this.payoutPosition,
+    this.slots = 1,
+    this.turns = const [],
     this.avatarUrl,
     this.payoutReady = false,
     this.payoutKinds = const [],
@@ -220,7 +240,14 @@ class CircleMember {
   final String displayName;
   final CircleRole role;
   final bool isYou;
+  /// First turn once started.
   final int? payoutPosition;
+
+  /// Slots held: pays unit × slots each cycle, receives once per slot.
+  final int slots;
+
+  /// Every cycle this member receives, once started.
+  final List<int> turns;
   final String? avatarUrl;
 
   /// Has shared at least one way to be paid (kinds only, never details).
@@ -237,6 +264,10 @@ class CircleMember {
         role: _enum(CircleRole.values, j['role'], CircleRole.member),
         isYou: j['isYou'] as bool? ?? false,
         payoutPosition: j['payoutPosition'] == null ? null : _int(j['payoutPosition']),
+        slots: _int(j['slots'] ?? 1),
+        turns: [
+          for (final t in j['turns'] as List? ?? [?j['payoutPosition']]) _int(t),
+        ],
         avatarUrl: j['avatarUrl'] as String?,
         payoutReady: (j['payout'] as Map?)?['ready'] as bool? ?? false,
         payoutKinds: [for (final k in (j['payout'] as Map?)?['kinds'] as List? ?? const []) PayoutKind.parse(k)],
@@ -280,11 +311,15 @@ class CycleMemberStatus {
     this.method,
     this.recordedAt,
     this.verifiedAt,
+    this.dueMinor,
   });
 
   final String userId;
   final String displayName;
   final ContributionStatus status;
+
+  /// What this member owes this cycle (unit × slots); null from older servers.
+  final int? dueMinor;
   final String? contributionEntryId;
   final String? reference;
   final PaymentMethod? method;
@@ -300,6 +335,7 @@ class CycleMemberStatus {
         method: j['method'] == null ? null : _enum(PaymentMethod.values, j['method'], PaymentMethod.cash),
         recordedAt: _ts(j['recordedAt']),
         verifiedAt: _ts(j['verifiedAt']),
+        dueMinor: j['dueMinor'] == null ? null : _int(j['dueMinor']),
       );
 }
 
@@ -311,14 +347,22 @@ class CycleTotals {
     required this.unpaidUserIds,
     required this.membersDue,
     required this.expectedMinor,
-  });
+    int? sharesDue,
+  }) : sharesDue = sharesDue ?? membersDue;
 
   final Total verified;
   final Total awaiting;
   final int unpaidCount;
   final List<String> unpaidUserIds;
   final int membersDue;
+
+  /// Slots paying this cycle: sharesDue × unit = expectedMinor. Verified and
+  /// awaiting counts are slots too, so they compare with this, not people.
+  final int sharesDue;
   final int expectedMinor;
+
+  /// Slots not yet recorded this cycle.
+  int get unpaidShares => (sharesDue - verified.count - awaiting.count).clamp(0, sharesDue);
 
   factory CycleTotals.fromJson(Map<String, dynamic> j) {
     final unpaid = j['unpaid'] as Map<String, dynamic>? ?? const {};
@@ -329,6 +373,7 @@ class CycleTotals {
       unpaidUserIds: (unpaid['userIds'] as List? ?? const []).cast<String>(),
       membersDue: _int(j['membersDue']),
       expectedMinor: _int(j['expectedMinor']),
+      sharesDue: j['sharesDue'] == null ? null : _int(j['sharesDue']),
     );
   }
 }

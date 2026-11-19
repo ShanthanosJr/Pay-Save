@@ -14,11 +14,16 @@ import 'package:pay_and_save/main.dart';
 import 'support/fake_circles.dart';
 import 'support/fakes.dart';
 
-Future<FakeCirclesApi> pumpSignedIn(WidgetTester tester, FakeSeed seed) async {
+Future<FakeCirclesApi> pumpSignedIn(
+  WidgetTester tester,
+  FakeSeed seed, {
+  void Function(FakeCirclesApi api)? setup,
+}) async {
   tester.view.physicalSize = const Size(390 * 2, 844 * 2);
   tester.view.devicePixelRatio = 2;
   addTearDown(tester.view.reset);
   final circles = FakeCirclesApi(seed: seed);
+  setup?.call(circles);
   final store = MemoryTokenStore()..tokens = testTokens;
   await tester.pumpWidget(ProviderScope(
     overrides: [
@@ -231,6 +236,37 @@ void main() {
 
     expect(api.calls.last, 'start:c2:u-kamala,u-me,u-ruwan');
     expect(find.text('Payout schedule'), findsOneWidget);
+  });
+
+  testWidgets('Fixed circle: organizer gives a member two slots, then each slot is a turn', (tester) async {
+    final api = await pumpSignedIn(tester, FakeSeed.draftFixedOrganizer);
+    await tapText(tester, 'Circles');
+
+    await tapText(tester, 'Kamala Silva');
+    expect(find.text('Slots for Kamala Silva'), findsOneWidget);
+    await tapText(tester, '2 slots');
+    expect(api.calls.last, 'slots:c2:u-kamala:2');
+
+    // the new slot is appended as one more turn to arrange
+    expect(find.textContaining('Slot 1 of 2'), findsOneWidget);
+    expect(find.textContaining('Slot 2 of 2'), findsOneWidget);
+    expect(find.text('Kamala Silva'), findsNWidgets(2));
+    await tapButton(tester, 'Start circle');
+    await tapButton(tester, 'Start circle');
+    expect(api.calls.last, 'start:c2:u-me,u-kamala,u-ruwan,u-kamala');
+  });
+
+  testWidgets('A member with two slots sees what they owe with its arithmetic', (tester) async {
+    await pumpSignedIn(
+      tester,
+      FakeSeed.activeMember,
+      setup: (api) => api.giveSlots('c1', FakeCirclesApi.me, 2),
+    );
+    expect(find.textContaining('2 slots × LKR 5,000 = LKR 10,000'), findsOneWidget);
+
+    await tapButton(tester, 'Pay now');
+    expect(find.text('LKR 10,000'), findsOneWidget);
+    expect(find.text('2 slots × LKR 5,000 = LKR 10,000'), findsWidgets);
   });
 
   testWidgets('Lottery circle: commit shows the fingerprint, then reveal starts', (tester) async {

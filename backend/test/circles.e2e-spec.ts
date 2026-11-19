@@ -87,6 +87,7 @@ describe('Circles & ledger (e2e)', () => {
       get: (p: string) => http().get(p).set(auth),
       post: (p: string, body: object = {}) =>
         http().post(p).set(auth).send(body),
+      put: (p: string, body: object = {}) => http().put(p).set(auth).send(body),
     };
   };
 
@@ -418,6 +419,7 @@ describe('Circles & ledger (e2e)', () => {
         dueDate: firstDue,
         // the receiver of a cycle owes nothing in it
         myStatus: null,
+        myDueMinor: 0,
         myContribution: null,
         recipient: { userId: org.id, displayName: 'Kamala Silva', isYou: true },
       });
@@ -433,6 +435,7 @@ describe('Circles & ledger (e2e)', () => {
           userIds: [m1.id, m2.id].sort(),
         },
         membersDue: 2,
+        sharesDue: 2,
         expectedMinor: 2 * UNIT,
       });
       await expectError(
@@ -1130,6 +1133,210 @@ describe('Circles & ledger (e2e)', () => {
         firstDue,
         addDays(firstDue, intervalDays ?? 1),
       ]);
+    });
+  });
+  describe('several slots per member (CF-CE-03)', () => {
+    let circle: CircleDetail;
+    const slotsOf = (d: CircleDetail, u: User) =>
+      d.members.find((x) => x.userId === u.id)!.slots;
+
+    it('organizer sets slots in a draft, within the seats', async () => {
+      circle = await createCircle(org, { name: 'Two Slots', plannedCycles: 5 });
+      for (const u of [m1, m2])
+        await as(u)
+          .post('/circles/join', { code: circle.joinCode })
+          .expect(200);
+      // signed with one slot each: those signatures stop counting once slots change
+      await signAgreement(app, circle.id, [org, m1, m2].map(authOf));
+      const before = await detail(org, circle.id);
+      expect(before.setup.membersMissingAgreement).toEqual([]);
+
+      await expectError(
+        as(m1).put(`/circles/${circle.id}/members/${m1.id}/slots`, {
+          slots: 2,
+        }),
+        403,
+        'FORBIDDEN_ROLE',
+      );
+      await as(org)
+        .put(`/circles/${circle.id}/members/${m1.id}/slots`, { slots: 6 })
+        .expect(400);
+      await expectError(
+        as(org).put(`/circles/${circle.id}/members/${m1.id}/slots`, {
+          slots: 4,
+        }),
+        409,
+        'NOT_ENOUGH_SEATS',
+      );
+      await as(org)
+        .put(`/circles/${circle.id}/members/${m1.id}/slots`, { slots: 2 })
+        .expect(200);
+      const d = (
+        await as(org)
+          .put(`/circles/${circle.id}/members/${m2.id}/slots`, { slots: 2 })
+          .expect(200)
+      ).body as CircleDetail;
+      expect([slotsOf(d, org), slotsOf(d, m1), slotsOf(d, m2)]).toEqual([
+        1, 2, 2,
+      ]);
+      expect(d.setup.seatsTaken).toBe(5);
+      expect(d.agreement.terms.slots).toEqual(
+        Object.fromEntries([m1.id, m2.id].sort().map((id) => [id, 2])),
+      );
+      expect(d.setup.membersMissingAgreement.sort()).toEqual(
+        [org.id, m1.id, m2.id].sort(),
+      );
+      // full: nobody else can join
+      await expectError(
+        as(outsider).post('/circles/join', { code: circle.joinCode }),
+        409,
+        'CIRCLE_FULL',
+      );
+    });
+
+    it('starts with one turn per slot', async () => {
+      await signAgreement(app, circle.id, [org, m1, m2].map(authOf));
+      await expectError(
+        as(org).post(`/circles/${circle.id}/start`, {
+          order: [m1.id, org.id, m2.id],
+        }),
+        400,
+        'INVALID_TURN_ORDER',
+      );
+      const started = (
+        await as(org)
+          .post(`/circles/${circle.id}/start`, {
+            order: [m1.id, org.id, m2.id, m1.id, m2.id],
+          })
+          .expect(200)
+      ).body as CircleDetail;
+      expect(started.plannedCycles).toBe(5);
+      expect(started.cycles.map((c) => c.recipientUserId)).toEqual([
+        m1.id,
+        org.id,
+        m2.id,
+        m1.id,
+        m2.id,
+      ]);
+      const mine = await detail(m1, circle.id);
+      expect(mine.mySlots).toBe(2);
+      expect(mine.myTurns).toEqual([1, 4]);
+      expect(mine.myTurn).toBe(1);
+      expect(mine.members.find((x) => x.userId === m2.id)!.turns).toEqual([
+        3, 5,
+      ]);
+      const { rows } = await pool.query<{ payload: { slots: unknown } }>(
+        `SELECT payload FROM ledger_entries
+         WHERE circle_id = $1 AND entry_type = 'turn_order_set'`,
+        [circle.id],
+      );
+      expect(rows[0].payload.slots).toEqual(d0Slots());
+    });
+    const d0Slots = () =>
+      Object.fromEntries([m1.id, m2.id].sort().map((id) => [id, 2]));
+
+    it('a member pays for every slot, except in a cycle they receive', async () => {
+      // cycle 1: m1 receives and pays nothing; org pays 1 slot, m2 pays 2
+      const d = await detail(org, circle.id);
+      expect(d.current!.members.map((x) => [x.userId, x.dueMinor])).toEqual([
+        [org.id, UNIT],
+        [m2.id, 2 * UNIT],
+      ]);
+      expect(d.current!.totals.sharesDue).toBe(3);
+      expect(d.current!.totals.expectedMinor).toBe(3 * UNIT);
+      expect((await detail(m2, circle.id)).currentCycle!.myDueMinor).toBe(
+        2 * UNIT,
+      );
+      expect((await detail(m1, circle.id)).currentCycle!.myDueMinor).toBe(0);
+      await expectError(record(m1, circle.id), 409, 'OWN_TURN');
+
+      const payTo = (
+        await as(m2).get(`/circles/${circle.id}/pay-to`).expect(200)
+      ).body as {
+        amount: { count: number; unitMinor: number; totalMinor: number };
+      };
+      expect(payTo.amount).toMatchObject({
+        count: 2,
+        unitMinor: UNIT,
+        totalMinor: 2 * UNIT,
+      });
+
+      const e2 = (
+        (await record(m2, circle.id).expect(201)).body as { entry: LedgerEntry }
+      ).entry;
+      const eOrg = (
+        (await record(org, circle.id).expect(201)).body as {
+          entry: LedgerEntry;
+        }
+      ).entry;
+      expect([e2.amountMinor, eOrg.amountMinor]).toEqual([2 * UNIT, UNIT]);
+      for (const e of [e2, eOrg])
+        await as(org)
+          .post(`/circles/${circle.id}/contributions/${e.id}/verify`)
+          .expect(201);
+      const verified = (await detail(org, circle.id)).current!.totals.verified;
+      // counts are slots, so count × unit = total
+      expect(verified).toMatchObject({
+        count: 3,
+        unitMinor: UNIT,
+        totalMinor: 3 * UNIT,
+      });
+      await as(org)
+        .post(`/circles/${circle.id}/cycles/1/close`, { acknowledgeUnpaid: 0 })
+        .expect(200);
+      const { rows } = await pool.query<{ amount_minor: string }>(
+        `SELECT amount_minor FROM ledger_entries
+         WHERE circle_id = $1 AND entry_type = 'payout'`,
+        [circle.id],
+      );
+      expect(rows.map((r) => Number(r.amount_minor))).toEqual([3 * UNIT]);
+    });
+
+    it('removing a member drops one cycle per slot they held', async () => {
+      const d = (
+        await as(org)
+          .post(`/circles/${circle.id}/members/${m2.id}/remove`, {
+            reason: 'Moved abroad',
+          })
+          .expect(200)
+      ).body as CircleDetail;
+      expect(d.plannedCycles).toBe(3);
+      expect(
+        d.cycles.map((c) => [c.number, c.recipientUserId, c.status]),
+      ).toEqual([
+        [1, m1.id, 'closed'],
+        [2, org.id, 'open'],
+        [3, m1.id, 'open'],
+      ]);
+      expect(
+        d.members.map((x) => [x.userId, x.payoutPosition, x.turns]),
+      ).toEqual([
+        [m1.id, 1, [1, 3]],
+        [org.id, 2, [2]],
+      ]);
+      // cycle 2: org receives; m1 pays for both slots
+      expect(d.current!.members.map((x) => [x.userId, x.dueMinor])).toEqual([
+        [m1.id, 2 * UNIT],
+      ]);
+      expect(d.current!.totals.sharesDue).toBe(2);
+      const { rows } = await pool.query<{
+        payload: { paidIn: { count: number; totalMinor: number } };
+      }>(
+        `SELECT payload FROM ledger_entries
+         WHERE circle_id = $1 AND entry_type = 'member_removed'`,
+        [circle.id],
+      );
+      expect(rows[0].payload.paidIn).toMatchObject({
+        count: 2,
+        totalMinor: 2 * UNIT,
+      });
+      await expectError(
+        as(org).put(`/circles/${circle.id}/members/${m1.id}/slots`, {
+          slots: 1,
+        }),
+        409,
+        'CIRCLE_ALREADY_STARTED',
+      );
     });
   });
 });

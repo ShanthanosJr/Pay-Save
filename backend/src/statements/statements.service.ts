@@ -188,7 +188,8 @@ export class StatementsService {
           newVerificationCode(),
           head.rows[0].hash,
           head.rows[0].seq,
-          payload.lines.length,
+          // slots paid, so count × unit = total when someone holds several
+          total / circle.contributionMinor,
           circle.contributionMinor,
           total,
           holder.rows[0].name,

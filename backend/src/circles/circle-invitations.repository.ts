@@ -39,6 +39,8 @@ export interface MyInvitationRow extends InvitationRow {
   organizer_username: string | null;
   organizer_avatar_updated_at: Date | null;
   member_count: number;
+  /** Seats taken: a member holding several slots takes several. */
+  slots_taken: number;
   pending_count: number;
   pal_names: string[] | null;
 }
@@ -156,6 +158,8 @@ export class CircleInvitationsRepository {
               o.username AS organizer_username, o.avatar_updated_at AS organizer_avatar_updated_at,
               (SELECT count(*)::int FROM circle_members m
                WHERE m.circle_id = i.circle_id AND m.left_cycle IS NULL) AS member_count,
+              (SELECT COALESCE(sum(m.slots), 0)::int FROM circle_members m
+               WHERE m.circle_id = i.circle_id AND m.left_cycle IS NULL) AS slots_taken,
               (SELECT count(*)::int FROM circle_invitations x
                WHERE x.circle_id = i.circle_id AND x.status = 'pending') AS pending_count,
               -- members who are also my pals: "Nimal and 2 others you know"

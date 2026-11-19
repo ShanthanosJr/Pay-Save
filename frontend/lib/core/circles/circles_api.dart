@@ -129,6 +129,10 @@ class CirclesApi {
   Future<CircleDetail> removeMember(String id, String userId, {String? reason}) =>
       _call(() => _detail(_dio.post('/circles/$id/members/$userId/remove', data: {'reason': ?reason})));
 
+  /// Organizer, draft only: how many slots (turns) a member holds, 1 to 5.
+  Future<CircleDetail> setSlots(String id, String userId, int slots) =>
+      _call(() => _detail(_dio.put('/circles/$id/members/$userId/slots', data: {'slots': slots})));
+
   Future<CircleDetail> join(String code) => _call(() => _detail(_dio.post('/circles/join', data: {'code': code})));
 
   Future<CircleDetail> commitLottery(String id) => _call(() => _detail(_dio.post('/circles/$id/lottery/commit')));

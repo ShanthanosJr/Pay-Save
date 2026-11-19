@@ -14,7 +14,11 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { INTERVALS } from '../domain/schedule';
+import {
+  INTERVALS,
+  MAX_INTERVAL_DAYS,
+  MIN_INTERVAL_DAYS,
+} from '../domain/schedule';
 import type { CircleInterval } from '../domain/schedule';
 
 export const TURN_RULES = ['fixed', 'lottery', 'need_based'] as const;
@@ -41,6 +45,13 @@ export class CreateCircleDto {
 
   @IsIn(INTERVALS)
   interval!: CircleInterval;
+
+  /** Every N days; required when interval is 'custom', otherwise absent. */
+  @IsOptional()
+  @IsInt()
+  @Min(MIN_INTERVAL_DAYS)
+  @Max(MAX_INTERVAL_DAYS)
+  intervalDays?: number;
 
   @IsIn(TURN_RULES)
   turnRule!: TurnRule;

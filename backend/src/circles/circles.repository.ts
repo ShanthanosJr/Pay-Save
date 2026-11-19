@@ -16,6 +16,8 @@ export interface CircleRecord {
   name: string;
   contributionMinor: number;
   interval: CircleInterval;
+  /** Days between due dates; set only when interval is 'custom'. */
+  intervalDays: number | null;
   turnRule: TurnRule;
   plannedCycles: number;
   status: CircleStatus;
@@ -82,6 +84,7 @@ interface CircleRow {
   name: string;
   contribution_minor: string;
   interval: CircleInterval;
+  interval_days: number | null;
   turn_rule: TurnRule;
   planned_cycles: number;
   status: CircleStatus;
@@ -94,7 +97,7 @@ interface CircleRow {
   created_at: Date;
 }
 
-const CIRCLE_COLUMNS = `id, public_code, join_code, name, contribution_minor, interval, turn_rule,
+const CIRCLE_COLUMNS = `id, public_code, join_code, name, contribution_minor, interval, interval_days, turn_rule,
   planned_cycles, status, collection_mode, first_due_date::text AS first_due_date, lottery_commitment, lottery_seed,
   lottery_committed_at, lottery_revealed_at, created_at`;
 
@@ -105,6 +108,7 @@ const toCircle = (r: CircleRow): CircleRecord => ({
   name: r.name,
   contributionMinor: toInt(r.contribution_minor),
   interval: r.interval,
+  intervalDays: r.interval_days,
   turnRule: r.turn_rule,
   plannedCycles: r.planned_cycles,
   status: r.status,
@@ -122,6 +126,7 @@ export interface NewCircle {
   name: string;
   contributionMinor: number;
   interval: CircleInterval;
+  intervalDays: number | null;
   turnRule: TurnRule;
   plannedCycles: number;
   firstDueDate: string;
@@ -163,8 +168,8 @@ export class CirclesRepository {
   async insert(tx: PoolClient, c: NewCircle): Promise<string | null> {
     const { rows } = await tx.query<{ id: string }>(
       `INSERT INTO circles (public_code, join_code, name, contribution_minor, interval, turn_rule,
-                            planned_cycles, first_due_date, created_by, collection_mode)
-       VALUES ('RC-' || nextval('circle_public_code_seq'), $1, $2, $3, $4, $5, $6, $7, $8, $9)
+                            planned_cycles, first_due_date, created_by, collection_mode, interval_days)
+       VALUES ('RC-' || nextval('circle_public_code_seq'), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (join_code) DO NOTHING
        RETURNING id`,
       [
@@ -177,6 +182,7 @@ export class CirclesRepository {
         c.firstDueDate,
         c.createdBy,
         c.collectionMode,
+        c.intervalDays,
       ],
     );
     return rows[0]?.id ?? null;

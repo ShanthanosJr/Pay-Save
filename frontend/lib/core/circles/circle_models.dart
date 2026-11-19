@@ -3,7 +3,7 @@ import '../widgets/ps_status_badge.dart';
 
 // Mirrors the M1 API contract. Money is always integer minor units.
 
-enum CircleInterval { weekly, fortnightly, monthly }
+enum CircleInterval { daily, weekly, fortnightly, monthly, custom }
 
 enum TurnRule { fixed, lottery, needBased }
 
@@ -153,6 +153,7 @@ class CircleSummary {
     required this.turnRule,
     required this.plannedCycles,
     required this.memberCount,
+    this.intervalDays,
     required this.firstDueDate,
     this.myTurn,
     this.currentCycle,
@@ -167,6 +168,9 @@ class CircleSummary {
   final CircleStatus status;
   final int contributionMinor;
   final CircleInterval interval;
+
+  /// Days between due dates; set only when [interval] is custom.
+  final int? intervalDays;
   final TurnRule turnRule;
   final int plannedCycles;
   final int memberCount;
@@ -186,6 +190,7 @@ class CircleSummary {
         status: _enum(CircleStatus.values, j['status'], CircleStatus.draft),
         contributionMinor: _int(j['contributionMinor']),
         interval: _enum(CircleInterval.values, j['interval'], CircleInterval.monthly),
+        intervalDays: j['intervalDays'] == null ? null : _int(j['intervalDays']),
         turnRule: _enum(TurnRule.values, j['turnRule'], TurnRule.fixed),
         plannedCycles: _int(j['plannedCycles']),
         memberCount: _int(j['memberCount'] ?? 0),
@@ -540,6 +545,7 @@ class MyInvitation {
     required this.memberCount,
     required this.seatsLeft,
     required this.payout,
+    this.intervalDays,
     this.firstDueDate,
     this.message,
     this.palsInside = const [],
@@ -553,6 +559,7 @@ class MyInvitation {
   final String name;
   final int contributionMinor;
   final CircleInterval interval;
+  final int? intervalDays;
   final TurnRule turnRule;
   final int plannedCycles;
   final CollectionMode collectionMode;
@@ -575,6 +582,7 @@ class MyInvitation {
       name: c['name'] as String,
       contributionMinor: _int(c['contributionMinor']),
       interval: _enum(CircleInterval.values, c['interval'], CircleInterval.monthly),
+      intervalDays: c['intervalDays'] == null ? null : _int(c['intervalDays']),
       turnRule: _enum(TurnRule.values, c['turnRule'], TurnRule.fixed),
       plannedCycles: _int(c['plannedCycles']),
       collectionMode: _enum(CollectionMode.values, c['collectionMode'], CollectionMode.directToRecipient),

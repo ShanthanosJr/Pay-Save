@@ -2590,5 +2590,19 @@
   "payStatusChargedback": "Charged back",
   "errBillingUnavailable": "Buying in the app is not available right now. Try again later.",
   "errEmailRequired": "Add an email address to your account before paying. PayHere sends your receipt there.",
-  "errPlanNotForSale": "This plan cannot be bought."
+  "errPlanNotForSale": "This plan cannot be bought.",
+  "intervalDaily": "Daily",
+  "intervalCustom": "Every few days",
+  "intervalEveryNDays": "Every {days} days",
+  "@intervalEveryNDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "intervalPickerTitle": "How often do members pay?",
+  "intervalDaysLabel": "Days between payments",
+  "intervalDaysPickerTitle": "Pay every how many days?",
+  "errIntervalDays": "Choose how many days between payments (2 to 60)."
 }

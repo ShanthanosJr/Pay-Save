@@ -20,10 +20,14 @@ IconData methodIcon(PaymentMethod m) => switch (m) {
       PaymentMethod.mobileWallet => Icons.phone_iphone_rounded,
     };
 
-String intervalLabel(AppLocalizations l10n, CircleInterval i) => switch (i) {
+/// "Daily", "Monthly", "Every 10 days". [days] is the circle's
+/// `intervalDays` and only matters for a custom interval.
+String intervalLabel(AppLocalizations l10n, CircleInterval i, [int? days]) => switch (i) {
+      CircleInterval.daily => l10n.intervalDaily,
       CircleInterval.weekly => l10n.intervalWeekly,
       CircleInterval.fortnightly => l10n.intervalFortnightly,
       CircleInterval.monthly => l10n.intervalMonthly,
+      CircleInterval.custom => days == null ? l10n.intervalCustom : l10n.intervalEveryNDays(days),
     };
 
 String turnRuleLabel(AppLocalizations l10n, TurnRule r) => switch (r) {

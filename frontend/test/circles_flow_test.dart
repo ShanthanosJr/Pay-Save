@@ -78,8 +78,13 @@ void main() {
     await tapButton(tester, 'Continue');
 
     expect(find.text('Step 2 of 3'), findsOneWidget);
+    // interval is a picker; monthly is preselected
+    expect(find.text('Monthly'), findsOneWidget);
+    await tester.tap(find.byType(TextFormField).at(0));
+    await tester.pumpAndSettle();
+    expect(find.text('How often do members pay?'), findsOneWidget);
     await tapText(tester, 'Weekly');
-    await tester.tap(find.byType(TextFormField).first);
+    await tester.tap(find.byType(TextFormField).at(1));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('4 members'), -100, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('4 members'));
@@ -98,6 +103,30 @@ void main() {
     expect(api.calls.single, startsWith('create:Office Seettu:500000:weekly:lottery:4:'));
     expect(find.text('Waiting to start'), findsOneWidget);
     expect(find.text('K7P2 QXMH'), findsOneWidget);
+  });
+
+  testWidgets('Create circle with a custom interval sends the days between payments', (tester) async {
+    final api = await pumpSignedIn(tester, FakeSeed.none);
+    await tapButton(tester, 'Create a circle');
+    await tester.enterText(find.byType(TextFormField).at(0), 'Market Seettu');
+    await tester.enterText(find.byType(TextFormField).at(1), '500');
+    await tapButton(tester, 'Continue');
+
+    await tester.tap(find.byType(TextFormField).at(0));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Every few days');
+    // the days picker appears with a default of 10
+    expect(find.text('Days between payments'), findsOneWidget);
+    await tester.tap(find.byType(TextFormField).at(1));
+    await tester.pumpAndSettle();
+    expect(find.text('Pay every how many days?'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Every 7 days'), -100, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Every 7 days'));
+    await tester.pumpAndSettle();
+    await tapButton(tester, 'Continue');
+    await tapButton(tester, 'Create circle');
+
+    expect(api.calls.single, startsWith('create:Market Seettu:50000:custom/7:fixed:6:'));
   });
 
   testWidgets('Join with a code: bad code errors, good code joins', (tester) async {

@@ -227,7 +227,7 @@ describe('Circles & ledger (e2e)', () => {
         { contributionMinor: 100_000_001 },
         { contributionMinor: 1000.5 },
         { contributionMinor: '500000' },
-        { interval: 'daily' },
+        { interval: 'yearly' },
         { turnRule: 'auction' },
         { plannedCycles: 1 },
         { plannedCycles: 61 },
@@ -1082,6 +1082,54 @@ describe('Circles & ledger (e2e)', () => {
           circles: CircleSummary[];
         },
       ).toEqual({ circles: [] });
+    });
+  });
+  describe('daily and custom intervals', () => {
+    it('rejects a custom interval without days, and days without custom', async () => {
+      await expectError(
+        as(org).post('/circles', createBody({ interval: 'custom' })),
+        400,
+        'INVALID_INTERVAL_DAYS',
+      );
+      await expectError(
+        as(org).post(
+          '/circles',
+          createBody({ interval: 'daily', intervalDays: 5 }),
+        ),
+        400,
+        'INVALID_INTERVAL_DAYS',
+      );
+      await as(org)
+        .post('/circles', createBody({ interval: 'custom', intervalDays: 1 }))
+        .expect(400);
+      await as(org)
+        .post('/circles', createBody({ interval: 'custom', intervalDays: 61 }))
+        .expect(400);
+    });
+
+    it.each([
+      ['daily', undefined],
+      ['custom', 10],
+    ] as const)('schedules a %s circle', async (interval, intervalDays) => {
+      const circle = await createCircle(org, {
+        name: `Market ${interval}`,
+        interval,
+        intervalDays,
+        plannedCycles: 2,
+      });
+      expect(circle.interval).toBe(interval);
+      expect(circle.intervalDays).toBe(intervalDays ?? null);
+      await as(m1).post('/circles/join', { code: circle.joinCode }).expect(200);
+      await signAgreement(app, circle.id, [org, m1].map(authOf));
+      const started = (
+        await as(org)
+          .post(`/circles/${circle.id}/start`, { order: [org.id, m1.id] })
+          .expect(200)
+      ).body as CircleDetail;
+      expect(started.cycles.map((c) => c.dueDate)).toEqual([
+        firstDue,
+        addDays(firstDue, intervalDays ?? 1),
+      ]);
     });
   });
 });

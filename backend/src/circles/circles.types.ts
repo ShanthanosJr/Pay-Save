@@ -40,6 +40,7 @@ export interface CircleSummary {
   collectionMode: CollectionMode;
   contributionMinor: number;
   interval: CircleInterval;
+  intervalDays: number | null;
   turnRule: TurnRule;
   plannedCycles: number;
   memberCount: number;
@@ -157,6 +158,7 @@ export interface MyInvitation {
     name: string;
     contributionMinor: number;
     interval: CircleInterval;
+    intervalDays: number | null;
     turnRule: TurnRule;
     plannedCycles: number;
     collectionMode: CollectionMode;

@@ -91,6 +91,12 @@ export class CirclesService {
         'First due date must be between today and one year from today',
       );
     }
+    if ((dto.interval === 'custom') !== (dto.intervalDays !== undefined))
+      throw new AppException(
+        400,
+        'INVALID_INTERVAL_DAYS',
+        'Give the number of days only for a custom interval',
+      );
     if (promisesReturns(dto.name))
       throw new AppException(
         400,
@@ -112,6 +118,7 @@ export class CirclesService {
           name: dto.name,
           contributionMinor: dto.contributionMinor,
           interval: dto.interval,
+          intervalDays: dto.interval === 'custom' ? dto.intervalDays! : null,
           turnRule: dto.turnRule,
           plannedCycles: dto.plannedCycles,
           firstDueDate: dto.firstDueDate,
@@ -295,7 +302,7 @@ export class CirclesService {
           'The first due date has passed. Choose a new one before starting',
         );
       const dueDates = order.map((_, i) =>
-        dueDateFor(first, circle.interval, i + 1),
+        dueDateFor(first, circle.interval, i + 1, circle.intervalDays),
       );
       await this.repo.activate(
         tx,
@@ -1059,6 +1066,7 @@ export class CirclesService {
       collectionMode: circle.collectionMode,
       contributionMinor: circle.contributionMinor,
       interval: circle.interval,
+      intervalDays: circle.intervalDays,
       turnRule: circle.turnRule,
       plannedCycles: circle.plannedCycles,
       memberCount: members.length,

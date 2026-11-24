@@ -200,6 +200,13 @@ class FakeCirclesApi extends CirclesApi {
                 'displayName': c.names[cur['recipientUserId']],
                 'isYou': cur['recipientUserId'] == me,
               },
+              'recipientPartner': cur['recipientPartnerUserId'] == null
+                  ? null
+                  : {
+                      'userId': cur['recipientPartnerUserId'],
+                      'displayName': c.names[cur['recipientPartnerUserId']],
+                      'isYou': cur['recipientPartnerUserId'] == me,
+                    },
             },
       'members': [
         for (final u in c.members)
@@ -209,6 +216,7 @@ class FakeCirclesApi extends CirclesApi {
             'role': u == c.organizer ? 'organizer' : 'member',
             'payoutPosition': c.positions[u],
             'slots': c.slotsOf(u),
+            'halfPartnerId': c.partners[u],
             'turns': [for (final x in c.cycles) if (x['recipientUserId'] == u) x['number']],
             'isYou': u == me,
             'joinedCycle': 1,
@@ -379,6 +387,28 @@ class FakeCirclesApi extends CirclesApi {
     return _detailOf(id);
   }
 
+  @override
+  Future<CircleDetail> shareSlot(String id, String userId, String partnerId) async {
+    calls.add('share:$id:$userId:$partnerId');
+    final c = _get(id);
+    c.partners[userId] = partnerId;
+    c.partners[partnerId] = userId;
+    return _detailOf(id);
+  }
+
+  @override
+  Future<CircleDetail> stopSharing(String id, String userId) async {
+    calls.add('unshare:$id:$userId');
+    final c = _get(id);
+    c.partners.remove(c.partners.remove(userId));
+    return _detailOf(id);
+  }
+
+  /// Test setup: two members share one slot.
+  void partners_(String circleId, String a, String b) => _circles[circleId]!.partners
+    ..[a] = b
+    ..[b] = a;
+
   /// Test setup: a member holds [n] slots.
   void giveSlots(String circleId, String userId, int n) => _circles[circleId]!.slots[userId] = n;
 
@@ -403,8 +433,18 @@ class FakeCirclesApi extends CirclesApi {
     c.status = 'active';
     c.seed = c.commitment == null ? null : 'beef' * 16;
     for (var i = 0; i < o.length; i++) {
-      c.positions.putIfAbsent(o[i], () => i + 1);
-      c.cycles.add({'number': i + 1, 'dueDate': '2026-1${i % 3}-30', 'status': 'open', 'recipientUserId': o[i]});
+      // a shared turn is "idA+idB"
+      final [first, ...rest] = o[i].split('+');
+      for (final u in [first, ...rest]) {
+        c.positions.putIfAbsent(u, () => i + 1);
+      }
+      c.cycles.add({
+        'number': i + 1,
+        'dueDate': '2026-1${i % 3}-30',
+        'status': 'open',
+        'recipientUserId': first,
+        'recipientPartnerUserId': rest.firstOrNull,
+      });
     }
     return _detailOf(id);
   }
@@ -587,8 +627,11 @@ class _C {
 
   /// Slots per member; 1 unless a test or setSlots changes it.
   final slots = <String, int>{};
-  int slotsOf(String u) => slots[u] ?? 1;
-  int get seatsTaken => members.fold(0, (sum, u) => sum + slotsOf(u));
+
+  /// Shared half slots: each partner maps to the other.
+  final partners = <String, String>{};
+  int slotsOf(String u) => partners.containsKey(u) ? 0 : slots[u] ?? 1;
+  int get seatsTaken => members.fold(0, (sum, u) => sum + slotsOf(u)) + partners.length ~/ 2;
   final cycles = <Map<String, dynamic>>[];
   final ledger = <Map<String, dynamic>>[];
   String? commitment;

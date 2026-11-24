@@ -53,6 +53,10 @@ String messageFor(AppLocalizations l10n, Object error) {
       return l10n.errNotAPal;
     case 'NOT_ENOUGH_SEATS':
       return l10n.errNotEnoughSeats;
+    case 'SHARED_SLOT':
+      return l10n.errSharedSlot;
+    case 'AMOUNT_CANNOT_SPLIT':
+      return l10n.errAmountCannotSplit;
     case 'PAYOUT_DETAILS_MISSING':
       return l10n.errPayoutMissingStart;
     case 'PAYOUT_METHOD_IN_USE':

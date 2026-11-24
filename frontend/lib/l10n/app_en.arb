@@ -2676,5 +2676,71 @@
         "type": "String"
       }
     }
-  }
+  },
+  "yourHalfSoFar": "Your half so far: {amount}",
+  "@yourHalfSoFar": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "splitPayNote": "This turn is shared by {first} and {second}. Pay each of them {amount}.",
+  "@splitPayNote": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "halfSlotWith": "Half slot with {name}",
+  "@halfSlotWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedTurnTitle": "{first} & {second}",
+  "@sharedTurnTitle": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "sharedSlotWord": "Shared slot · half each",
+  "shareSlotWith": "Share one slot with",
+  "shareSlotHelp": "Two members can share one slot: each pays half every cycle, and on their turn the pot is split equally between them.",
+  "stopSharing": "Stop sharing",
+  "halfSlotAmount": "Half slot · {amount}",
+  "@halfSlotAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "agreementTermHalf": "I share one slot with {name}: each cycle I pay {amount}, half a contribution, and on our turn the pot is split equally between us.",
+  "@agreementTermHalf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "errSharedSlot": "This member shares a slot. Stop sharing it first, or choose members who hold exactly one slot.",
+  "errAmountCannotSplit": "This contribution cannot be split into equal halves."
 }

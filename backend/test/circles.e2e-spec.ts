@@ -88,6 +88,7 @@ describe('Circles & ledger (e2e)', () => {
       post: (p: string, body: object = {}) =>
         http().post(p).set(auth).send(body),
       put: (p: string, body: object = {}) => http().put(p).set(auth).send(body),
+      delete: (p: string) => http().delete(p).set(auth),
     };
   };
 
@@ -410,8 +411,10 @@ describe('Circles & ledger (e2e)', () => {
           dueDate: dueDateFor(firstDue, 'monthly', i + 1),
           status: 'open',
           recipientUserId: id,
+          recipientPartnerUserId: null,
           closedAt: null,
           payoutConfirmedAt: null,
+          payoutConfirmedBy: [],
         })),
       );
       expect(circle.currentCycle).toEqual({
@@ -422,6 +425,7 @@ describe('Circles & ledger (e2e)', () => {
         myDueMinor: 0,
         myContribution: null,
         recipient: { userId: org.id, displayName: 'Kamala Silva', isYou: true },
+        recipientPartner: null,
       });
       expect(circle.current?.members.map((x) => [x.userId, x.status])).toEqual([
         [m1.id, 'due'],
@@ -1336,6 +1340,264 @@ describe('Circles & ledger (e2e)', () => {
         }),
         409,
         'CIRCLE_ALREADY_STARTED',
+      );
+    });
+  });
+  describe('shared half slots (CF-CE-03)', () => {
+    let circle: CircleDetail;
+    const pair = () => [m1.id, m2.id].sort() as [string, string];
+    const token = () => pair().join('+');
+
+    it('organizer pairs two single-slot members in a draft', async () => {
+      circle = await createCircle(org, {
+        name: 'Half Seettu',
+        plannedCycles: 4,
+      });
+      for (const u of [m1, m2])
+        await as(u)
+          .post('/circles/join', { code: circle.joinCode })
+          .expect(200);
+      await expectError(
+        as(m1).put(`/circles/${circle.id}/shared-slots`, {
+          userIds: [m1.id, m2.id],
+        }),
+        403,
+        'FORBIDDEN_ROLE',
+      );
+      await expectError(
+        as(org).put(`/circles/${circle.id}/shared-slots`, {
+          userIds: [m1.id, m1.id],
+        }),
+        400,
+        'INVALID_PAIR',
+      );
+      await as(org)
+        .put(`/circles/${circle.id}/members/${m1.id}/slots`, { slots: 2 })
+        .expect(200);
+      await expectError(
+        as(org).put(`/circles/${circle.id}/shared-slots`, {
+          userIds: [m1.id, m2.id],
+        }),
+        409,
+        'SHARED_SLOT',
+      );
+      await as(org)
+        .put(`/circles/${circle.id}/members/${m1.id}/slots`, { slots: 1 })
+        .expect(200);
+      const d = (
+        await as(org)
+          .put(`/circles/${circle.id}/shared-slots`, {
+            userIds: [m1.id, m2.id],
+          })
+          .expect(200)
+      ).body as CircleDetail;
+      const half = d.members.filter((x) => x.halfPartnerId);
+      expect(
+        half.map((x) => [x.userId, x.slots, x.halfPartnerId]).sort(),
+      ).toEqual(
+        [
+          [m1.id, 0, m2.id],
+          [m2.id, 0, m1.id],
+        ].sort(),
+      );
+      expect(d.setup.seatsTaken).toBe(2);
+      expect(d.agreement.terms.shared).toEqual([pair()]);
+      await expectError(
+        as(org).put(`/circles/${circle.id}/members/${m2.id}/slots`, {
+          slots: 2,
+        }),
+        409,
+        'SHARED_SLOT',
+      );
+      // undo and redo: back to one slot each, then shared again
+      const undone = (
+        await as(org)
+          .delete(`/circles/${circle.id}/members/${m2.id}/shared-slot`)
+          .expect(200)
+      ).body as CircleDetail;
+      expect(undone.setup.seatsTaken).toBe(3);
+      await as(org)
+        .put(`/circles/${circle.id}/shared-slots`, { userIds: [m2.id, m1.id] })
+        .expect(200);
+    });
+
+    it('starts with the pair as one turn', async () => {
+      await signAgreement(app, circle.id, [org, m1, m2].map(authOf));
+      await expectError(
+        as(org).post(`/circles/${circle.id}/start`, {
+          order: [m1.id, m2.id, org.id],
+        }),
+        400,
+        'INVALID_TURN_ORDER',
+      );
+      // either order of the two ids is accepted
+      const started = (
+        await as(org)
+          .post(`/circles/${circle.id}/start`, {
+            order: [`${m2.id}+${m1.id}`, org.id],
+          })
+          .expect(200)
+      ).body as CircleDetail;
+      expect(started.plannedCycles).toBe(2);
+      expect(
+        started.cycles.map((c) => [
+          c.recipientUserId,
+          c.recipientPartnerUserId,
+        ]),
+      ).toEqual([pair(), [org.id, null]]);
+      const mine = await detail(m2, circle.id);
+      expect(mine.myTurns).toEqual([1]);
+      expect(mine.currentCycle!.myDueMinor).toBe(0);
+      expect(
+        [
+          mine.currentCycle!.recipient!.isYou,
+          mine.currentCycle!.recipientPartner!.isYou,
+        ].sort(),
+      ).toEqual([false, true]);
+      const { rows } = await pool.query<{
+        payload: { order: string[]; shared: unknown };
+      }>(
+        `SELECT payload FROM ledger_entries
+         WHERE circle_id = $1 AND entry_type = 'turn_order_set'`,
+        [circle.id],
+      );
+      expect(rows[0].payload.order).toEqual([token(), org.id]);
+      expect(rows[0].payload.shared).toEqual([pair()]);
+    });
+
+    it('payers pay half to each partner; the pot is split equally', async () => {
+      const d = await detail(org, circle.id);
+      expect(d.current!.members.map((x) => [x.userId, x.dueMinor])).toEqual([
+        [org.id, UNIT],
+      ]);
+      // counted in halves once a slot is shared
+      expect(d.current!.totals).toMatchObject({
+        sharesDue: 2,
+        expectedMinor: UNIT,
+      });
+      await expectError(record(m1, circle.id), 409, 'OWN_TURN');
+      const payTo = (
+        await as(org).get(`/circles/${circle.id}/pay-to`).expect(200)
+      ).body as {
+        payee: { id: string };
+        amount: { count: number; unitMinor: number; totalMinor: number };
+        alsoPay: {
+          payee: { id: string };
+          amount: { totalMinor: number };
+        } | null;
+      };
+      expect([payTo.payee.id, payTo.alsoPay?.payee.id]).toEqual(pair());
+      expect(payTo.amount).toMatchObject({
+        count: 1,
+        unitMinor: UNIT / 2,
+        totalMinor: UNIT / 2,
+      });
+      expect(payTo.alsoPay!.amount.totalMinor).toBe(UNIT / 2);
+      const receiver = (
+        await as(m1).get(`/circles/${circle.id}/pay-to`).expect(200)
+      ).body as { youReceive: boolean; myShareMinor: number | null };
+      expect(receiver).toMatchObject({ youReceive: true, myShareMinor: 0 });
+
+      const e = (
+        (await record(org, circle.id).expect(201)).body as {
+          entry: LedgerEntry;
+        }
+      ).entry;
+      expect(e.amountMinor).toBe(UNIT);
+      await as(org)
+        .post(`/circles/${circle.id}/contributions/${e.id}/verify`)
+        .expect(201);
+      expect(
+        (await detail(org, circle.id)).current!.totals.verified,
+      ).toMatchObject({
+        count: 2,
+        unitMinor: UNIT / 2,
+        totalMinor: UNIT,
+      });
+      await as(org)
+        .post(`/circles/${circle.id}/cycles/1/close`, { acknowledgeUnpaid: 0 })
+        .expect(200);
+      const { rows } = await pool.query<{
+        amount_minor: string;
+        payload: { split: { userId: string; amountMinor: number }[] };
+      }>(
+        `SELECT amount_minor, payload FROM ledger_entries
+         WHERE circle_id = $1 AND entry_type = 'payout'`,
+        [circle.id],
+      );
+      expect(Number(rows[0].amount_minor)).toBe(UNIT);
+      expect(rows[0].payload.split).toEqual(
+        pair().map((userId) => ({ userId, amountMinor: UNIT / 2 })),
+      );
+    });
+
+    it('each partner confirms their own half', async () => {
+      await expectError(
+        as(org).post(`/circles/${circle.id}/cycles/1/confirm-payout`),
+        403,
+        'FORBIDDEN_ROLE',
+      );
+      const one = (
+        await as(m1)
+          .post(`/circles/${circle.id}/cycles/1/confirm-payout`)
+          .expect(200)
+      ).body as CircleDetail;
+      expect(one.cycles[0].payoutConfirmedBy).toEqual([m1.id]);
+      expect(one.cycles[0].payoutConfirmedAt).toBeNull();
+      await expectError(
+        as(m1).post(`/circles/${circle.id}/cycles/1/confirm-payout`),
+        409,
+        'PAYOUT_ALREADY_CONFIRMED',
+      );
+      const both = (
+        await as(m2)
+          .post(`/circles/${circle.id}/cycles/1/confirm-payout`)
+          .expect(200)
+      ).body as CircleDetail;
+      expect(both.cycles[0].payoutConfirmedAt).not.toBeNull();
+      const { rows } = await pool.query<{ amount_minor: string }>(
+        `SELECT amount_minor FROM ledger_entries
+         WHERE circle_id = $1 AND entry_type = 'payout_confirmed'`,
+        [circle.id],
+      );
+      expect(rows.map((r) => Number(r.amount_minor))).toEqual([
+        UNIT / 2,
+        UNIT / 2,
+      ]);
+    });
+
+    it('in another turn each partner pays half a contribution', async () => {
+      const d = await detail(org, circle.id);
+      expect(
+        d.current!.members.map((x) => [x.userId, x.dueMinor]).sort(),
+      ).toEqual(
+        [
+          [m1.id, UNIT / 2],
+          [m2.id, UNIT / 2],
+        ].sort(),
+      );
+      const payTo = (
+        await as(m1).get(`/circles/${circle.id}/pay-to`).expect(200)
+      ).body as {
+        payee: { id: string };
+        amount: { count: number; unitMinor: number; totalMinor: number };
+        alsoPay: unknown;
+      };
+      expect(payTo.payee.id).toBe(org.id);
+      expect(payTo.alsoPay).toBeNull();
+      expect(payTo.amount).toMatchObject({ count: 1, totalMinor: UNIT / 2 });
+      const e = (
+        (await record(m1, circle.id, { cycleNumber: 2 }).expect(201)).body as {
+          entry: LedgerEntry;
+        }
+      ).entry;
+      expect(e.amountMinor).toBe(UNIT / 2);
+      await expectError(
+        as(org).post(`/circles/${circle.id}/members/${m2.id}/remove`, {
+          reason: 'Moved abroad',
+        }),
+        409,
+        'SHARED_SLOT',
       );
     });
   });

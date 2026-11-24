@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { shareUnitMinor } from '../circles/domain/slots';
 import { randomInt } from 'node:crypto';
 import { Pool } from 'pg';
 import type { Membership } from '../circles/circle-role.guard';
@@ -150,12 +151,27 @@ export class StatementsService {
         amount_minor: string;
         reference: string;
       }>(
-        `SELECT cy.number AS cycle_number, e.amount_minor, e.reference
+        // a shared turn's pot is split equally: each partner received half
+        `SELECT cy.number AS cycle_number,
+                CASE WHEN cy.payout_partner_user_id IS NOT NULL THEN e.amount_minor / 2
+                     ELSE e.amount_minor END AS amount_minor,
+                e.reference
          FROM ledger_entries e JOIN cycles cy ON cy.id = e.cycle_id
-         WHERE e.circle_id = $1 AND e.subject_user_id = $2 AND e.entry_type = 'payout'
+         WHERE e.circle_id = $1 AND e.entry_type = 'payout'
+           AND (e.subject_user_id = $2 OR cy.payout_partner_user_id = $2)
            AND e.amount_minor IS NOT NULL
          ORDER BY cy.number`,
         [circle.id, m.userId],
+      );
+      // counted in halves once any slot is shared, so count × unit = total
+      const shared = await tx.query<{ shared: boolean }>(
+        `SELECT EXISTS (SELECT 1 FROM circle_members
+                        WHERE circle_id = $1 AND half_partner_id IS NOT NULL) AS shared`,
+        [circle.id],
+      );
+      const unit = shareUnitMinor(
+        circle.contributionMinor,
+        shared.rows[0].shared,
       );
       const holder = await tx.query<{ name: string }>(
         'SELECT COALESCE(full_name, display_name) AS name FROM users WHERE id = $1',
@@ -189,8 +205,8 @@ export class StatementsService {
           head.rows[0].hash,
           head.rows[0].seq,
           // slots paid, so count × unit = total when someone holds several
-          total / circle.contributionMinor,
-          circle.contributionMinor,
+          total / unit,
+          unit,
           total,
           holder.rows[0].name,
           JSON.stringify(payload),

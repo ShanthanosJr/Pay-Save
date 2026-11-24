@@ -169,48 +169,83 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
   }
 
   /// Keeps the organizer's arrangement; drops leavers and removed slots,
-  /// appends newcomers and added slots.
+  /// appends newcomers and added slots. A shared slot is one turn, written
+  /// as both partners' ids joined by '+'.
   List<String> _reconcile(List<String> previous) {
-    final left = {for (final m in widget.detail.members) m.userId: m.slots};
+    final left = <String, int>{};
+    for (final t in _turnTokens(widget.detail.members)) {
+      left[t] = (left[t] ?? 0) + 1;
+    }
     final kept = <String>[];
-    for (final id in previous) {
-      final n = left[id] ?? 0;
+    for (final t in previous) {
+      final n = left[t] ?? 0;
       if (n > 0) {
-        kept.add(id);
-        left[id] = n - 1;
+        kept.add(t);
+        left[t] = n - 1;
       }
     }
-    for (final m in widget.detail.members) {
-      kept.addAll(List.filled(left[m.userId]!, m.userId));
+    for (final t in _turnTokens(widget.detail.members)) {
+      final n = left[t] ?? 0;
+      if (n > 0) {
+        kept.add(t);
+        left[t] = n - 1;
+      }
     }
     return kept;
   }
 
-  /// Organizer, draft only: 1 to 5 slots for a member.
+  /// Organizer, draft only: 1 to 5 slots, or share one slot with another
+  /// single-slot member, or stop sharing.
   Future<void> _pickSlots(CircleMember member) async {
     final l10n = AppLocalizations.of(context);
-    final picked = await showPsSheet<int>(
+    final d = widget.detail;
+    final candidates = member.slots == 1 && !member.sharesSlot
+        ? d.members.where((x) => x.userId != member.userId && x.slots == 1 && !x.sharesSlot).toList()
+        : const <CircleMember>[];
+    Widget option(BuildContext ctx, String value, String label, {bool selected = false, IconData? icon}) => ListTile(
+          minTileHeight: 56,
+          selected: selected,
+          selectedTileColor: AppColors.mintSoft,
+          leading: icon == null ? null : Icon(icon, color: AppColors.forest700),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.small)),
+          title: Text(label, style: AppText.bodyStrong.copyWith(color: AppColors.ink)),
+          trailing: selected ? const Icon(Icons.check_rounded, color: AppColors.forest700) : null,
+          onTap: () => Navigator.of(ctx).pop(value),
+        );
+    final picked = await showPsSheet<String>(
       context: context,
       title: l10n.slotsPickerTitle(member.displayName),
-      subtitle: l10n.slotsHelp,
+      subtitle: member.sharesSlot ? l10n.shareSlotHelp : l10n.slotsHelp,
       builder: (ctx) => Material(
         type: MaterialType.transparency,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          for (var n = 1; n <= 5; n++)
-            ListTile(
-              minTileHeight: 56,
-              selected: n == member.slots,
-              selectedTileColor: AppColors.mintSoft,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.small)),
-              title: Text(l10n.slotsCount(n), style: AppText.bodyStrong.copyWith(color: AppColors.ink)),
-              trailing: n == member.slots ? const Icon(Icons.check_rounded, color: AppColors.forest700) : null,
-              onTap: () => Navigator.of(ctx).pop(n),
-            ),
-        ]),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 440),
+          child: ListView(shrinkWrap: true, children: [
+            if (member.sharesSlot)
+              option(ctx, 'unshare', l10n.stopSharing, icon: Icons.call_split_rounded)
+            else
+              for (var n = 1; n <= 5; n++) option(ctx, 'n:$n', l10n.slotsCount(n), selected: n == member.slots),
+            if (candidates.isNotEmpty) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(l10n.shareSlotWith, style: AppText.footnote),
+              ),
+              for (final x in candidates) option(ctx, 'share:${x.userId}', x.displayName, icon: Icons.people_alt_rounded),
+            ],
+          ]),
+        ),
       ),
     );
-    if (picked == null || picked == member.slots) return;
-    await _run(() => ref.read(circlesApiProvider).setSlots(widget.detail.id, member.userId, picked));
+    if (picked == null) return;
+    final api = ref.read(circlesApiProvider);
+    if (picked == 'unshare') {
+      await _run(() => api.stopSharing(d.id, member.userId));
+    } else if (picked.startsWith('share:')) {
+      await _run(() => api.shareSlot(d.id, member.userId, picked.substring(6)));
+    } else {
+      final n = int.parse(picked.substring(2));
+      if (n != member.slots) await _run(() => api.setSlots(d.id, member.userId, n));
+    }
   }
 
   /// "Slot 2 of 3" for the [i]th turn in [_order] of a member with several slots.
@@ -280,7 +315,16 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
     final lottery = s.turnRule == TurnRule.lottery;
     final organizer = s.isOrganizer;
     final arranging = organizer && !lottery;
-    final ordered = arranging ? _order.map(d.memberById).whereType<CircleMember>().toList() : d.members;
+    // one row per turn while arranging (a shared slot is one row for both
+    // partners), else one row per member
+    final rows = arranging
+        ? [
+            for (final t in _order)
+              if (d.memberById(t.split('+').first) case final m?)
+                (m, t.contains('+') ? d.memberById(t.split('+').last) : null),
+          ]
+        : [for (final m in d.members) (m, null)];
+    final ordered = [for (final r in rows) r.$1];
 
     final setup = d.setup;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -307,13 +351,23 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
       for (var i = 0; i < ordered.length; i++)
         PsListRow(
           leading: _MemberAvatar(member: ordered[i], position: organizer && !lottery ? i + 1 : null),
-          title: ordered[i].isYou ? '${ordered[i].displayName} (${l10n.youLabel})' : ordered[i].displayName,
+          title: rows[i].$2 != null
+              ? l10n.sharedTurnTitle(ordered[i].displayName, rows[i].$2!.displayName)
+              : ordered[i].isYou
+                  ? '${ordered[i].displayName} (${l10n.youLabel})'
+                  : ordered[i].displayName,
           subtitle: [
-            if (ordered[i].role == CircleRole.organizer) l10n.organizerLabel,
-            if (arranging)
-              ?_slotLabel(l10n, ordered[i], i)
-            else if (ordered[i].slots > 1)
-              l10n.slotsCount(ordered[i].slots),
+            if (rows[i].$2 != null)
+              l10n.sharedSlotWord
+            else ...[
+              if (ordered[i].role == CircleRole.organizer) l10n.organizerLabel,
+              if (arranging)
+                ?_slotLabel(l10n, ordered[i], i)
+              else if (ordered[i].slots > 1)
+                l10n.slotsCount(ordered[i].slots)
+              else if (ordered[i].sharesSlot)
+                l10n.halfSlotWith(d.memberById(ordered[i].halfPartnerId!)?.displayName ?? ''),
+            ],
             ordered[i].payoutReady ? l10n.payoutReadyWord : l10n.payoutMissingWord,
             d.agreement.signedUserIds.contains(ordered[i].userId) ? l10n.signedWord : l10n.notSignedWord,
             if (ordered[i].isVerified) l10n.identityVerified,
@@ -466,6 +520,7 @@ class _LiveCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final me = detail.members.where((m) => m.isYou).firstOrNull;
     final l10n = AppLocalizations.of(context);
     final s = detail.summary;
     final current = detail.current;
@@ -533,15 +588,25 @@ class _LiveCircle extends StatelessWidget {
             ),
           ),
           title: () {
-            final r = detail.memberById(c.recipientUserId ?? '');
-            if (r == null) return '—';
-            return r.isYou ? l10n.youLabel : r.displayName;
+            String name(String? id) {
+              final r = detail.memberById(id ?? '');
+              return r == null ? '—' : (r.isYou ? l10n.youLabel : r.displayName);
+            }
+
+            return c.recipientPartnerUserId == null
+                ? name(c.recipientUserId)
+                : l10n.sharedTurnTitle(name(c.recipientUserId), name(c.recipientPartnerUserId));
           }(),
           subtitle: [
             longDate(l10n, c.dueDate),
             if (c.payoutConfirmedAt != null) l10n.payoutReceivedOn(shortDate(l10n, c.payoutConfirmedAt!)),
           ].join(' · '),
-          trailing: c.closed && c.payoutConfirmedAt == null && detail.memberById(c.recipientUserId ?? '')?.isYou == true
+          // each partner of a shared turn confirms their own half
+          trailing: c.closed &&
+                  c.payoutConfirmedAt == null &&
+                  me != null &&
+                  c.receives(me.userId) &&
+                  !c.payoutConfirmedBy.contains(me.userId)
               ? ConfirmPayoutButton(circleId: detail.id, cycleNumber: c.number)
               : c.closed
               ? PsStatusPill(label: l10n.cycleClosed, tone: PsPillTone.success, icon: Icons.check_rounded)
@@ -612,6 +677,7 @@ class _MemberRow extends StatelessWidget {
         l10n.turnsList(member.turns.join(', '))
       else if (member.payoutPosition != null)
         l10n.turnNumber(member.payoutPosition!),
+      if (member.sharesSlot) l10n.halfSlotWith(detail.memberById(member.halfPartnerId!)?.displayName ?? ''),
       if (member.role == CircleRole.organizer) l10n.organizerLabel,
       if (member.isVerified) l10n.identityVerified,
       if (status?.reference != null) status!.reference!,
@@ -623,7 +689,7 @@ class _MemberRow extends StatelessWidget {
       subtitle: subtitle.isEmpty ? null : subtitle,
       trailing: st == null
           // no status this cycle: this member is the one being paid
-          ? (current != null && detail.cycles.any((c) => c.number == current.number && c.recipientUserId == member.userId)
+          ? (current != null && detail.cycles.any((c) => c.number == current.number && c.receives(member.userId))
               ? PsStatusPill(label: l10n.turnCurrent, tone: PsPillTone.success, icon: Icons.south_west_rounded)
               : null)
           : PsStatusBadge(status: st, label: st == ContributionStatus.recorded ? l10n.filterPending : statusLabel(l10n, st)),
@@ -688,3 +754,11 @@ class _ConfirmPayoutButtonState extends ConsumerState<ConfirmPayoutButton> {
     );
   }
 }
+
+/// Every turn to arrange: each member once per whole slot, each shared slot
+/// once as "idA+idB" (ids sorted, as the server writes them).
+List<String> _turnTokens(List<CircleMember> members) => [
+      for (final m in members) ...List.filled(m.slots, m.userId),
+      for (final m in members)
+        if (m.halfPartnerId != null && m.userId.compareTo(m.halfPartnerId!) < 0) '${m.userId}+${m.halfPartnerId}',
+    ];

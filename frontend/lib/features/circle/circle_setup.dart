@@ -460,9 +460,19 @@ class _AgreementCardState extends ConsumerState<AgreementCard> {
     final s = d.summary;
     final a = d.agreement;
     final changed = !a.signedByMe && a.mySignedAt != null;
-    final mySlots = d.members.where((m) => m.isYou).firstOrNull?.slots ?? 1;
+    final me = d.members.where((m) => m.isYou).firstOrNull;
+    final mySlots = me?.slots ?? 1;
     final terms = [
-      l10n.agreementTermPay(formatLkr(s.contributionMinor), intervalLabel(l10n, s.interval, s.intervalDays)),
+      l10n.agreementTermPay(
+        // a partner in a shared slot pays half a contribution
+        formatLkr((me?.sharesSlot ?? false) ? s.contributionMinor ~/ 2 : s.contributionMinor),
+        intervalLabel(l10n, s.interval, s.intervalDays),
+      ),
+      if (me?.sharesSlot ?? false)
+        l10n.agreementTermHalf(
+          d.memberById(me!.halfPartnerId!)?.displayName ?? '',
+          formatLkr(s.contributionMinor ~/ 2),
+        ),
       if (mySlots > 1)
         l10n.agreementTermSlots(mySlots, formatLkr(s.contributionMinor), formatLkr(s.contributionMinor * mySlots)),
       l10n.agreementTermUntilEnd,

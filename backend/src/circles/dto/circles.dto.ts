@@ -120,7 +120,8 @@ export class StartCircleDto {
   @IsArray()
   @ArrayMaxSize(60)
   @IsString({ each: true })
-  @MaxLength(64, { each: true })
+  // a member id, or two partner ids joined by '+' for a shared slot
+  @MaxLength(80, { each: true })
   order?: string[];
 }
 
@@ -151,6 +152,14 @@ export class SetSlotsDto {
   @Min(1)
   @Max(MAX_SLOTS_PER_MEMBER)
   slots!: number;
+}
+
+export class ShareSlotDto {
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(2)
+  @IsUUID('all', { each: true })
+  userIds!: string[];
 }
 
 export class SignAgreementDto {

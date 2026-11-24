@@ -247,6 +247,38 @@ void main() {
       );
     });
 
+    testWidgets('a shared turn: pay half to each partner, each with their own details', (tester) async {
+      final split = payTo()
+        ..['amount'] = {'count': 1, 'unitMinor': 250000, 'totalMinor': 250000, 'entryIds': <String>[]}
+        ..['alsoPay'] = {
+          'payee': {'id': 'u-ruwan', 'fullName': 'Ruwan Perera', 'username': null, 'avatarUrl': null},
+          'amount': {'count': 1, 'unitMinor': 250000, 'totalMinor': 250000, 'entryIds': <String>[]},
+          'methods': [
+            {
+              'id': 'pm-cash',
+              'kind': 'cash',
+              'summary': 'Cash in person',
+              'isDefault': true,
+              'preferred': true,
+              'details': {'kind': 'cash'},
+            },
+          ],
+          'recentChange': null,
+        };
+      final circles = FakeCirclesApi(seed: FakeSeed.activeMember)..payToJson = split;
+      await pumpApp(tester, signedIn: true, circles: circles);
+      await tapButton(tester, 'Pay now');
+
+      expect(
+        find.text('This turn is shared by Kamala Silva and Ruwan Perera. Pay each of them LKR 2,500.'),
+        findsOneWidget,
+      );
+      expect(find.text('Kamala Silva'), findsWidgets);
+      expect(find.text('Ruwan Perera'), findsWidgets);
+      expect(find.text('0071 2345 6789'), findsOneWidget);
+      expect(find.text('LKR 2,500'), findsNWidgets(2));
+    });
+
     testWidgets('the recipient is told no payment is needed', (tester) async {
       final circles = FakeCirclesApi(seed: FakeSeed.activeMember)..payToJson = payTo(youReceive: true);
       await pumpApp(tester, signedIn: true, circles: circles);

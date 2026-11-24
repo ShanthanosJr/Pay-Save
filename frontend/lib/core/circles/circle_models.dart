@@ -120,6 +120,7 @@ class CurrentCycleSummary {
     required this.dueDate,
     required this.myStatus,
     required this.recipient,
+    this.recipientPartner,
     this.myContribution,
     this.myDueMinor,
   });
@@ -128,6 +129,12 @@ class CurrentCycleSummary {
   final DateTime dueDate;
   final ContributionStatus myStatus;
   final Recipient? recipient;
+
+  /// Shared turn: the second partner receiving half.
+  final Recipient? recipientPartner;
+
+  /// I receive this cycle, alone or as one of the partners.
+  bool get iReceive => (recipient?.isYou ?? false) || (recipientPartner?.isYou ?? false);
   final MyContribution? myContribution;
 
   /// What I owe this cycle: unit × my slots (0 while I receive). Null from
@@ -139,6 +146,9 @@ class CurrentCycleSummary {
         dueDate: _date(j['dueDate']),
         myStatus: contributionStatusFrom(j['myStatus']),
         recipient: j['recipient'] == null ? null : Recipient.fromJson(j['recipient'] as Map<String, dynamic>),
+        recipientPartner: j['recipientPartner'] == null
+            ? null
+            : Recipient.fromJson(j['recipientPartner'] as Map<String, dynamic>),
         myContribution: j['myContribution'] == null
             ? null
             : MyContribution.fromJson(j['myContribution'] as Map<String, dynamic>),
@@ -229,6 +239,7 @@ class CircleMember {
     required this.isYou,
     this.payoutPosition,
     this.slots = 1,
+    this.halfPartnerId,
     this.turns = const [],
     this.avatarUrl,
     this.payoutReady = false,
@@ -245,6 +256,10 @@ class CircleMember {
 
   /// Slots held: pays unit × slots each cycle, receives once per slot.
   final int slots;
+
+  /// The other half of a shared slot ("half seettu"); then [slots] is 0.
+  final String? halfPartnerId;
+  bool get sharesSlot => halfPartnerId != null;
 
   /// Every cycle this member receives, once started.
   final List<int> turns;
@@ -265,6 +280,7 @@ class CircleMember {
         isYou: j['isYou'] as bool? ?? false,
         payoutPosition: j['payoutPosition'] == null ? null : _int(j['payoutPosition']),
         slots: _int(j['slots'] ?? 1),
+        halfPartnerId: j['halfPartnerId'] as String?,
         turns: [
           for (final t in j['turns'] as List? ?? [?j['payoutPosition']]) _int(t),
         ],
@@ -281,13 +297,23 @@ class CycleInfo {
     required this.dueDate,
     required this.closed,
     this.recipientUserId,
+    this.recipientPartnerUserId,
     this.payoutConfirmedAt,
+    this.payoutConfirmedBy = const [],
   });
 
   final int number;
   final DateTime dueDate;
   final bool closed;
   final String? recipientUserId;
+
+  /// Shared turn: the second partner; the pot is split equally.
+  final String? recipientPartnerUserId;
+
+  /// Who has confirmed receiving (each partner of a shared turn confirms).
+  final List<String> payoutConfirmedBy;
+
+  bool receives(String userId) => recipientUserId == userId || recipientPartnerUserId == userId;
 
   /// The recipient confirmed the pot reached them.
   final DateTime? payoutConfirmedAt;
@@ -297,6 +323,8 @@ class CycleInfo {
         dueDate: _date(j['dueDate']),
         closed: j['status'] == 'closed',
         recipientUserId: j['recipientUserId'] as String?,
+        recipientPartnerUserId: j['recipientPartnerUserId'] as String?,
+        payoutConfirmedBy: [for (final u in j['payoutConfirmedBy'] as List? ?? const []) u as String],
         payoutConfirmedAt: _ts(j['payoutConfirmedAt']),
       );
 }
@@ -652,6 +680,8 @@ class PayTo {
     required this.reference,
     this.methods = const [],
     this.recentChange,
+    this.alsoPay,
+    this.myShareMinor,
   });
 
   final int cycleNumber;
@@ -668,6 +698,25 @@ class PayTo {
   /// The payee changed where they are paid in the last 48 hours.
   final PayoutChange? recentChange;
 
+  /// A shared turn: the second partner, paid the same half as [amount].
+  final SecondPayee? alsoPay;
+
+  /// A shared turn I receive: my half of the verified pot so far.
+  final int? myShareMinor;
+
+  /// The same card for the second partner of a shared turn.
+  PayTo forSecondPayee() => PayTo(
+        cycleNumber: cycleNumber,
+        dueDate: dueDate,
+        collectionMode: collectionMode,
+        youReceive: false,
+        payee: alsoPay!.payee,
+        amount: alsoPay!.amount,
+        reference: reference,
+        methods: alsoPay!.methods,
+        recentChange: alsoPay!.recentChange,
+      );
+
   factory PayTo.fromJson(Map<String, dynamic> j) => PayTo(
         cycleNumber: _int(j['cycleNumber']),
         dueDate: _date(j['dueDate']),
@@ -676,6 +725,27 @@ class PayTo {
         payee: InvitePerson.fromJson(j['payee'] as Map<String, dynamic>),
         amount: Total.fromJson(j['amount'] as Map<String, dynamic>),
         reference: j['reference'] as String? ?? '',
+        methods: [for (final m in j['methods'] as List? ?? const []) PayoutMethod.fromJson(m as Map<String, dynamic>)],
+        recentChange: j['recentChange'] == null
+            ? null
+            : PayoutChange.fromJson(j['recentChange'] as Map<String, dynamic>),
+        alsoPay: j['alsoPay'] == null ? null : SecondPayee.fromJson(j['alsoPay'] as Map<String, dynamic>),
+        myShareMinor: j['myShareMinor'] == null ? null : _int(j['myShareMinor']),
+      );
+}
+
+/// The second partner of a shared turn on the Pay-to card.
+class SecondPayee {
+  const SecondPayee({required this.payee, required this.amount, this.methods = const [], this.recentChange});
+
+  final InvitePerson payee;
+  final Total amount;
+  final List<PayoutMethod> methods;
+  final PayoutChange? recentChange;
+
+  factory SecondPayee.fromJson(Map<String, dynamic> j) => SecondPayee(
+        payee: InvitePerson.fromJson(j['payee'] as Map<String, dynamic>),
+        amount: Total.fromJson(j['amount'] as Map<String, dynamic>),
         methods: [for (final m in j['methods'] as List? ?? const []) PayoutMethod.fromJson(m as Map<String, dynamic>)],
         recentChange: j['recentChange'] == null
             ? null

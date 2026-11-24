@@ -3913,5 +3913,53 @@
   "changeSlots": "{name} සඳහා කොටස් වෙනස් කරන්න",
   "@changeSlots": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "yourHalfSoFar": "මේ වන විට ඔබේ භාගය: {amount}",
+  "@yourHalfSoFar": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "splitPayNote": "මෙම වාරය {first} සහ {second} බෙදා ගනී. ඔවුන් එක් එක් අයට {amount} බැගින් ගෙවන්න.",
+  "@splitPayNote": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "halfSlotWith": "{name} සමඟ භාග කොටසක්",
+  "@halfSlotWith": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "sharedTurnTitle": "{first} සහ {second}",
+  "@sharedTurnTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "sharedSlotWord": "බෙදාගත් කොටස · භාගය බැගින්",
+  "@sharedSlotWord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "shareSlotWith": "එක් කොටසක් බෙදා ගන්න",
+  "@shareSlotWith": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "shareSlotHelp": "සාමාජිකයන් දෙදෙනෙකුට එක් කොටසක් බෙදා ගත හැක: සෑම චක්‍රයකම එක් එක් අය භාගය ගෙවන අතර, ඔවුන්ගේ වාරයේදී මුදල ඔවුන් අතර සමානව බෙදේ.",
+  "@shareSlotHelp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "stopSharing": "බෙදා ගැනීම නවත්වන්න",
+  "@stopSharing": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "halfSlotAmount": "භාග කොටස · {amount}",
+  "@halfSlotAmount": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermHalf": "මම {name} සමඟ එක් කොටසක් බෙදා ගනිමි: සෑම චක්‍රයකම මම දායකත්වයෙන් භාගයක් වන {amount} ගෙවන අතර, අපේ වාරයේදී මුදල අප අතර සමානව බෙදේ.",
+  "@agreementTermHalf": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errSharedSlot": "මෙම සාමාජිකයා කොටසක් බෙදා ගනී. පළමුව බෙදා ගැනීම නවත්වන්න, නැතහොත් හරියටම එක් කොටසක් ඇති සාමාජිකයන් තෝරන්න.",
+  "@errSharedSlot": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errAmountCannotSplit": "මෙම දායකත්වය සමාන භාග දෙකකට බෙදිය නොහැක.",
+  "@errAmountCannotSplit": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

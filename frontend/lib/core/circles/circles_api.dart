@@ -133,6 +133,16 @@ class CirclesApi {
   Future<CircleDetail> setSlots(String id, String userId, int slots) =>
       _call(() => _detail(_dio.put('/circles/$id/members/$userId/slots', data: {'slots': slots})));
 
+  /// Organizer, draft only: two single-slot members share one slot.
+  Future<CircleDetail> shareSlot(String id, String userId, String partnerId) =>
+      _call(() => _detail(_dio.put('/circles/$id/shared-slots', data: {
+            'userIds': [userId, partnerId],
+          })));
+
+  /// Organizer, draft only: the shared slot becomes one whole slot each.
+  Future<CircleDetail> stopSharing(String id, String userId) =>
+      _call(() => _detail(_dio.delete('/circles/$id/members/$userId/shared-slot')));
+
   Future<CircleDetail> join(String code) => _call(() => _detail(_dio.post('/circles/join', data: {'code': code})));
 
   Future<CircleDetail> commitLottery(String id) => _call(() => _detail(_dio.post('/circles/$id/lottery/commit')));

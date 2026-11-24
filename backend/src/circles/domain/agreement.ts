@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { CircleRecord } from '../circles.repository';
-import { extraSlots, type Holding } from './slots';
+import { extraSlots, sharedPairs, type Holding } from './slots';
 
 /**
  * The circle agreement every member signs before the circle starts
@@ -29,6 +29,8 @@ export interface AgreementTerms {
    * changes the pot, so everyone signs again.
    */
   slots?: Record<string, number>;
+  /** Shared half slots as sorted id pairs; absent when none. */
+  shared?: [string, string][];
   turnRule: string;
   collectionMode: string;
   firstDueDate: string | null;
@@ -39,6 +41,7 @@ export function agreementTerms(
   holdings: Holding[] = [],
 ): AgreementTerms {
   const slots = extraSlots(holdings);
+  const shared = sharedPairs(holdings);
   return {
     version: AGREEMENT_VERSION,
     circleId: c.id,
@@ -50,6 +53,7 @@ export function agreementTerms(
     collectionMode: c.collectionMode,
     firstDueDate: c.firstDueDate,
     ...(slots ? { slots } : {}),
+    ...(shared.length > 0 ? { shared } : {}),
   };
 }
 

@@ -4,6 +4,7 @@ import { Db, toInt } from '../database/transaction';
 import type { PaymentMethod } from '../ledger/ledger.types';
 import type { MemberRole } from './circle-role.guard';
 import type { CircleInterval } from './domain/schedule';
+import type { Turn } from './domain/slots';
 import type { TurnRule } from './dto/circles.dto';
 
 export type CircleStatus = 'draft' | 'active' | 'completed' | 'cancelled';
@@ -42,6 +43,8 @@ export interface MemberRecord {
   payoutPosition: number | null;
   /** Turns held (CF-CE-03): pays unit × slots, receives once per slot. */
   slots: number;
+  /** The other half of a shared slot; then slots is 0. */
+  halfPartnerId: string | null;
   joinedCycle: number;
   kycTier: number;
 }
@@ -52,6 +55,8 @@ export interface CycleRecord {
   dueDate: string;
   status: 'open' | 'closed';
   payoutUserId: string | null;
+  /** Second recipient of a shared turn: the pot is split equally. */
+  payoutPartnerUserId: string | null;
   closedAt: Date | null;
 }
 
@@ -211,7 +216,8 @@ export class CirclesRepository {
       `INSERT INTO circle_members (circle_id, user_id, role, joined_cycle)
        VALUES ($1, $2, $3, 1)
        ON CONFLICT (circle_id, user_id) DO UPDATE
-         SET left_cycle = NULL, left_at = NULL, joined_at = clock_timestamp(), slots = 1
+         SET left_cycle = NULL, left_at = NULL, joined_at = clock_timestamp(), slots = 1,
+             half_partner_id = NULL
          WHERE circle_members.left_cycle IS NOT NULL`,
       [circleId, userId, role],
     );
@@ -231,6 +237,35 @@ export class CirclesRepository {
              AND k.scope = 'community_aggregates' AND k.revoked_at IS NULL))
        WHERE c.id = $1`,
       [circleId],
+    );
+  }
+
+  /** Draft only: two single-slot members now share one slot. */
+  async pair(
+    tx: PoolClient,
+    circleId: string,
+    a: string,
+    b: string,
+  ): Promise<void> {
+    await tx.query(
+      `UPDATE circle_members SET slots = 0,
+              half_partner_id = CASE user_id WHEN $2::uuid THEN $3::uuid ELSE $2::uuid END
+       WHERE circle_id = $1 AND user_id IN ($2, $3) AND left_cycle IS NULL`,
+      [circleId, a, b],
+    );
+  }
+
+  /** Draft only: a shared slot becomes one whole slot each. */
+  async unpair(
+    tx: PoolClient,
+    circleId: string,
+    userId: string,
+  ): Promise<void> {
+    await tx.query(
+      `UPDATE circle_members SET slots = 1, half_partner_id = NULL
+       WHERE circle_id = $1 AND left_cycle IS NULL
+         AND (user_id = $2 OR half_partner_id = $2)`,
+      [circleId, userId],
     );
   }
 
@@ -266,6 +301,8 @@ export class CirclesRepository {
     userId: string,
     at: Date,
   ): Promise<void> {
+    // a partner who stays keeps the slot alone
+    await this.unpair(tx, circleId, userId);
     await tx.query(
       `UPDATE circle_members SET left_cycle = 1, left_at = $3
        WHERE circle_id = $1 AND user_id = $2`,
@@ -317,8 +354,12 @@ export class CirclesRepository {
     );
     const dropped = theirs[0].n;
     // the remaining recipients of the open cycles, in their existing order
-    const { rows } = await tx.query<{ user_id: string }>(
-      `SELECT cy.payout_user_id AS user_id FROM cycles cy
+    const { rows } = await tx.query<{
+      user_id: string;
+      partner_id: string | null;
+    }>(
+      `SELECT cy.payout_user_id AS user_id, cy.payout_partner_user_id AS partner_id
+       FROM cycles cy
        WHERE cy.circle_id = $1 AND cy.status = 'open' AND cy.payout_user_id <> $2
        ORDER BY cy.number`,
       [circleId, userId],
@@ -331,25 +372,12 @@ export class CirclesRepository {
       open.slice(open.length - dropped).map((c) => c.id),
     ]);
     for (let i = 0; i < rows.length; i++) {
-      await tx.query('UPDATE cycles SET payout_user_id = $2 WHERE id = $1', [
-        open[i].id,
-        rows[i].user_id,
-      ]);
+      await tx.query(
+        'UPDATE cycles SET payout_user_id = $2, payout_partner_user_id = $3 WHERE id = $1',
+        [open[i].id, rows[i].user_id, rows[i].partner_id],
+      );
     }
-    // first turn of everyone still in; cleared first so UNIQUE
-    // (circle_id, payout_position) holds while the turns move up
-    await tx.query(
-      `UPDATE circle_members SET payout_position = NULL
-       WHERE circle_id = $1 AND left_cycle IS NULL`,
-      [circleId],
-    );
-    await tx.query(
-      `UPDATE circle_members m SET payout_position = f.first
-       FROM (SELECT payout_user_id, min(number) AS first FROM cycles
-             WHERE circle_id = $1 GROUP BY payout_user_id) f
-       WHERE m.circle_id = $1 AND m.user_id = f.payout_user_id AND m.left_cycle IS NULL`,
-      [circleId],
-    );
+    await this.syncFirstTurns(tx, circleId);
     await tx.query(
       'UPDATE circles SET planned_cycles = planned_cycles - $2 WHERE id = $1',
       [circleId, dropped],
@@ -362,25 +390,38 @@ export class CirclesRepository {
     db: Db,
     circleId: string,
     userId: string,
-  ): Promise<{ count: number; totalMinor: number; entryIds: string[] }> {
+  ): Promise<{
+    count: number;
+    unitMinor: number;
+    totalMinor: number;
+    entryIds: string[];
+  }> {
     const { rows } = await db.query<{
       count: number;
+      unit_minor: string;
       total: string;
       ids: string[];
     }>(
-      `SELECT (COALESCE(sum(s.amount_minor), 0) / c.contribution_minor)::int AS count,
+      `SELECT (COALESCE(sum(s.amount_minor), 0) / su.unit)::int AS count,
+              su.unit AS unit_minor,
               COALESCE(sum(s.amount_minor), 0)::bigint AS total,
               COALESCE(array_agg(s.contribution_id::text ORDER BY s.cycle_number)
                 FILTER (WHERE s.contribution_id IS NOT NULL), '{}') AS ids
        FROM circles c
+       CROSS JOIN LATERAL (
+         SELECT CASE WHEN EXISTS (SELECT 1 FROM circle_members h
+                                  WHERE h.circle_id = c.id AND h.half_partner_id IS NOT NULL)
+                     THEN c.contribution_minor / 2 ELSE c.contribution_minor END AS unit
+       ) su
        LEFT JOIN v_cycle_member_status s
          ON s.circle_id = c.id AND s.user_id = $2 AND s.status = 'verified'
        WHERE c.id = $1
-       GROUP BY c.contribution_minor`,
+       GROUP BY su.unit`,
       [circleId, userId],
     );
     return {
       count: rows[0].count,
+      unitMinor: toInt(rows[0].unit_minor),
       totalMinor: toInt(rows[0].total),
       entryIds: rows[0].ids,
     };
@@ -418,10 +459,11 @@ export class CirclesRepository {
       role: MemberRole;
       payout_position: number | null;
       slots: number;
+      half_partner_id: string | null;
       joined_cycle: number;
       kyc_tier: number;
     }>(
-      `SELECT m.user_id, u.display_name, u.avatar_updated_at, m.role, m.payout_position, m.slots, m.joined_cycle,
+      `SELECT m.user_id, u.display_name, u.avatar_updated_at, m.role, m.payout_position, m.slots, m.half_partner_id, m.joined_cycle,
               u.kyc_tier
        FROM circle_members m JOIN users u ON u.id = m.user_id
        WHERE m.circle_id = $1 AND m.left_cycle IS NULL
@@ -435,6 +477,7 @@ export class CirclesRepository {
       role: r.role,
       payoutPosition: r.payout_position,
       slots: r.slots,
+      halfPartnerId: r.half_partner_id,
       joinedCycle: r.joined_cycle,
       kycTier: r.kyc_tier,
     }));
@@ -447,9 +490,11 @@ export class CirclesRepository {
       due_date: string;
       status: 'open' | 'closed';
       payout_user_id: string | null;
+      payout_partner_user_id: string | null;
       closed_at: Date | null;
     }>(
-      `SELECT id, number, due_date::text AS due_date, status, payout_user_id, closed_at
+      `SELECT id, number, due_date::text AS due_date, status, payout_user_id,
+              payout_partner_user_id, closed_at
        FROM cycles WHERE circle_id = $1 ORDER BY number`,
       [circleId],
     );
@@ -459,6 +504,7 @@ export class CirclesRepository {
       dueDate: r.due_date,
       status: r.status,
       payoutUserId: r.payout_user_id,
+      payoutPartnerUserId: r.payout_partner_user_id,
       closedAt: r.closed_at,
     }));
   }
@@ -480,7 +526,7 @@ export class CirclesRepository {
   async activate(
     tx: PoolClient,
     circleId: string,
-    order: string[],
+    order: Turn[],
     dueDates: string[],
     at: Date,
     revealLottery: boolean,
@@ -491,21 +537,42 @@ export class CirclesRepository {
        WHERE id = $1`,
       [circleId, order.length, at, revealLottery],
     );
-    // a member's first turn; with several slots they appear more than once
     await tx.query(
-      `UPDATE circle_members m SET payout_position = o.pos
-       FROM (SELECT user_id, min(pos) AS pos
-             FROM unnest($2::uuid[]) WITH ORDINALITY AS t(user_id, pos)
-             GROUP BY user_id) o
-       WHERE m.circle_id = $1 AND m.user_id = o.user_id`,
-      [circleId, order],
+      `INSERT INTO cycles (circle_id, number, due_date, payout_user_id, payout_partner_user_id)
+       SELECT $1, o.pos, d.due, o.user_id, p.partner_id
+       FROM unnest($2::uuid[]) WITH ORDINALITY AS o(user_id, pos)
+       JOIN unnest($3::uuid[]) WITH ORDINALITY AS p(partner_id, pos) ON p.pos = o.pos
+       JOIN unnest($4::date[]) WITH ORDINALITY AS d(due, pos) ON d.pos = o.pos`,
+      [
+        circleId,
+        order.map((t) => t.userId),
+        order.map((t) => t.partnerId),
+        dueDates,
+      ],
+    );
+    await this.syncFirstTurns(tx, circleId);
+  }
+
+  /**
+   * Each member's first turn, from the cycles (a member with several slots
+   * receives more than once; both partners of a shared slot share a turn).
+   */
+  private async syncFirstTurns(
+    tx: PoolClient,
+    circleId: string,
+  ): Promise<void> {
+    await tx.query(
+      `UPDATE circle_members SET payout_position = NULL
+       WHERE circle_id = $1 AND left_cycle IS NULL`,
+      [circleId],
     );
     await tx.query(
-      `INSERT INTO cycles (circle_id, number, due_date, payout_user_id)
-       SELECT $1, o.pos, d.due, o.user_id
-       FROM unnest($2::uuid[]) WITH ORDINALITY AS o(user_id, pos)
-       JOIN unnest($3::date[]) WITH ORDINALITY AS d(due, pos) ON d.pos = o.pos`,
-      [circleId, order, dueDates],
+      `UPDATE circle_members m SET payout_position = f.first
+       FROM (SELECT r.user_id, min(cy.number) AS first FROM cycles cy
+             CROSS JOIN LATERAL (VALUES (cy.payout_user_id), (cy.payout_partner_user_id)) r(user_id)
+             WHERE cy.circle_id = $1 AND r.user_id IS NOT NULL GROUP BY r.user_id) f
+       WHERE m.circle_id = $1 AND m.user_id = f.user_id AND m.left_cycle IS NULL`,
+      [circleId],
     );
   }
 
@@ -616,17 +683,17 @@ export class CirclesRepository {
       unpaid_user_ids: string[];
     }>(
       `SELECT count(s.user_id)::int AS members_due,
-              c.contribution_minor AS unit_minor,
-              (COALESCE(sum(s.due_minor), 0) / c.contribution_minor)::int AS shares_due,
+              su.unit AS unit_minor,
+              (COALESCE(sum(s.due_minor), 0) / su.unit)::int AS shares_due,
               COALESCE(sum(s.due_minor), 0)::bigint AS expected_minor,
               (COALESCE(sum(s.amount_minor) FILTER (WHERE s.status = 'verified'), 0)
-                / c.contribution_minor)::int AS verified_count,
+                / su.unit)::int AS verified_count,
               COALESCE(sum(s.amount_minor) FILTER (WHERE s.status = 'verified'), 0)::bigint
                 AS verified_total_minor,
               COALESCE(array_agg(s.contribution_id::text ORDER BY s.recorded_at)
                 FILTER (WHERE s.status = 'verified'), '{}') AS verified_ids,
               (COALESCE(sum(s.amount_minor) FILTER (WHERE s.status = 'recorded'), 0)
-                / c.contribution_minor)::int AS awaiting_count,
+                / su.unit)::int AS awaiting_count,
               COALESCE(sum(s.amount_minor) FILTER (WHERE s.status = 'recorded'), 0)::bigint
                 AS awaiting_total_minor,
               COALESCE(array_agg(s.contribution_id::text ORDER BY s.recorded_at)
@@ -636,9 +703,14 @@ export class CirclesRepository {
                 FILTER (WHERE s.status IN ('due', 'overdue')), '{}') AS unpaid_user_ids
        FROM cycles cy
        JOIN circles c ON c.id = cy.circle_id
+       CROSS JOIN LATERAL (
+         SELECT CASE WHEN EXISTS (SELECT 1 FROM circle_members h
+                                  WHERE h.circle_id = c.id AND h.half_partner_id IS NOT NULL)
+                     THEN c.contribution_minor / 2 ELSE c.contribution_minor END AS unit
+       ) su
        LEFT JOIN v_cycle_member_status s ON s.cycle_id = cy.id
        WHERE cy.id = $1
-       GROUP BY c.contribution_minor`,
+       GROUP BY su.unit`,
       [cycleId],
     );
     const r = rows[0];
@@ -698,7 +770,13 @@ export class CirclesRepository {
   ): Promise<
     Map<
       string,
-      { entryId: string; amountMinor: number | null; confirmedAt: Date | null }
+      {
+        entryId: string;
+        amountMinor: number | null;
+        confirmedAt: Date | null;
+        /** Who confirmed, and when: each partner of a shared turn confirms. */
+        confirmedBy: Map<string, Date>;
+      }
     >
   > {
     const { rows } = await db.query<{
@@ -706,10 +784,14 @@ export class CirclesRepository {
       id: string;
       amount_minor: string | null;
       confirmed_at: Date | null;
+      confirmed_by: { userId: string; at: string }[] | null;
     }>(
       `SELECT p.cycle_id, p.id, p.amount_minor,
               (SELECT min(c.created_at) FROM ledger_entries c
-               WHERE c.target_entry_id = p.id AND c.entry_type = 'payout_confirmed') AS confirmed_at
+               WHERE c.target_entry_id = p.id AND c.entry_type = 'payout_confirmed') AS confirmed_at,
+              (SELECT json_agg(json_build_object('userId', c.subject_user_id, 'at', c.created_at))
+               FROM ledger_entries c
+               WHERE c.target_entry_id = p.id AND c.entry_type = 'payout_confirmed') AS confirmed_by
        FROM ledger_entries p
        WHERE p.circle_id = $1 AND p.entry_type = 'payout'`,
       [circleId],
@@ -721,6 +803,9 @@ export class CirclesRepository {
           entryId: r.id,
           amountMinor: r.amount_minor === null ? null : Number(r.amount_minor),
           confirmedAt: r.confirmed_at,
+          confirmedBy: new Map(
+            (r.confirmed_by ?? []).map((x) => [x.userId, new Date(x.at)]),
+          ),
         },
       ]),
     );

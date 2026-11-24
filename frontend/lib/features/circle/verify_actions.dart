@@ -238,8 +238,12 @@ Future<void> showCloseCycleSheet(BuildContext context, {required CircleDetail de
     context: context,
     title: l10n.closeCycle(current.number),
     subtitle: l10n.closeCycleBody(
-      detail.memberById(detail.cycles.firstWhere((c) => c.number == current.number).recipientUserId ?? '')?.displayName ??
-          '',
+      () {
+        final c = detail.cycles.firstWhere((c) => c.number == current.number);
+        final a = detail.memberById(c.recipientUserId ?? '')?.displayName ?? '';
+        final b = detail.memberById(c.recipientPartnerUserId ?? '')?.displayName;
+        return b == null ? a : l10n.sharedTurnTitle(a, b);
+      }(),
       formatMinor(current.totals.verified.totalMinor),
       current.totals.verified.count,
     ),

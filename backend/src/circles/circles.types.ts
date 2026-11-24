@@ -58,6 +58,12 @@ export interface CircleSummary {
     myDueMinor: number;
     myContribution: MyContribution | null;
     recipient: { userId: string; displayName: string; isYou: boolean } | null;
+    /** Shared turn: the second partner receiving half. */
+    recipientPartner: {
+      userId: string;
+      displayName: string;
+      isYou: boolean;
+    } | null;
   };
 }
 
@@ -70,6 +76,8 @@ export interface CircleDetail extends CircleSummary {
     payoutPosition: number | null;
     /** Slots held: pays unit × slots, receives once per slot. */
     slots: number;
+    /** The other half of a shared slot (then slots is 0). */
+    halfPartnerId: string | null;
     /** Cycle numbers this member receives, once started. */
     turns: number[];
     isYou: boolean;
@@ -113,9 +121,13 @@ export interface CircleDetail extends CircleSummary {
     dueDate: string;
     status: 'open' | 'closed';
     recipientUserId: string | null;
+    /** Shared turn: the second partner; the pot is split equally. */
+    recipientPartnerUserId: string | null;
     closedAt: string | null;
     /** The recipient confirmed they received the pot. */
     payoutConfirmedAt: string | null;
+    /** Who has confirmed (each partner of a shared turn confirms). */
+    payoutConfirmedBy: string[];
   }[];
   lottery: {
     commitment: string | null;
@@ -199,4 +211,16 @@ export interface PayTo {
   methods: SharedPayoutMethod[];
   /** The payee changed where they are paid in the last 48 hours. */
   recentChange: PayoutChangeNotice | null;
+  /**
+   * A shared turn: the second partner, paid the same half (amount above is
+   * already half of what is owed). Null otherwise.
+   */
+  alsoPay: null | {
+    payee: InvitePerson;
+    amount: Total;
+    methods: SharedPayoutMethod[];
+    recentChange: PayoutChangeNotice | null;
+  };
+  /** A shared turn I receive: my half of the verified pot so far. */
+  myShareMinor: number | null;
 }

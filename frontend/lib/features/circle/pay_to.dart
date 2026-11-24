@@ -33,8 +33,6 @@ class PayToCard extends ConsumerStatefulWidget {
 }
 
 class _PayToCardState extends ConsumerState<PayToCard> {
-  int _tab = 0;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -60,6 +58,9 @@ class _PayToCardState extends ConsumerState<PayToCard> {
                 children: [
                   Text(l10n.youReceiveTitle, style: AppText.headline),
                   Text(l10n.youReceiveBody, style: AppText.footnote),
+                  // a shared turn: the pot is split equally between the partners
+                  if (p.myShareMinor != null)
+                    Text(l10n.yourHalfSoFar(formatLkr(p.myShareMinor!)), style: AppText.footnote),
                 ],
               ),
             ),
@@ -68,6 +69,42 @@ class _PayToCardState extends ConsumerState<PayToCard> {
       );
     }
 
+    final second = p.alsoPay;
+    if (second == null) return _PayeeCard(p: p, onMethodChosen: widget.onMethodChosen);
+    // a shared turn: half to each partner, each with their own details
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: AppSpace.m),
+        child: Text(
+          l10n.splitPayNote(p.payee.fullName, second.payee.fullName, formatLkr(p.amount.totalMinor)),
+          style: AppText.footnote,
+        ),
+      ),
+      _PayeeCard(p: p, onMethodChosen: widget.onMethodChosen),
+      const SizedBox(height: AppSpace.m),
+      _PayeeCard(p: p.forSecondPayee(), onMethodChosen: widget.onMethodChosen),
+    ]);
+  }
+}
+
+/// One payee: who, how much, and their details with copy buttons.
+class _PayeeCard extends StatefulWidget {
+  const _PayeeCard({required this.p, this.onMethodChosen});
+
+  final PayTo p;
+  final ValueChanged<PayoutKind>? onMethodChosen;
+
+  @override
+  State<_PayeeCard> createState() => _PayeeCardState();
+}
+
+class _PayeeCardState extends State<_PayeeCard> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = widget.p;
     final methods = p.methods;
     final tab = _tab.clamp(0, methods.isEmpty ? 0 : methods.length - 1);
     final chosen = methods.isEmpty ? null : methods[tab];

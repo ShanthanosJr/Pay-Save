@@ -244,7 +244,9 @@ class _ActiveHome extends ConsumerWidget {
     final due = s.myDueMinor;
     final dueText2 = due > unit
         ? l10n.slotsArithmetic(due ~/ unit, formatLkr(unit), formatLkr(due))
-        : formatLkr(due);
+        : due > 0 && due < unit
+            ? l10n.halfSlotAmount(formatLkr(due))
+            : formatLkr(due);
     final days = daysUntil(cycle.dueDate);
     final dueText = l10n.dueInDays(shortDate(l10n, cycle.dueDate), days < 0 ? 0 : days);
     final recipient = cycle.recipient;
@@ -254,7 +256,8 @@ class _ActiveHome extends ConsumerWidget {
     final totals = current.totals;
 
     // My turn: I owe nothing this cycle, so there is no status and no Pay now.
-    final myTurn = recipient?.isYou ?? false;
+    final myTurn = cycle.iReceive;
+    final partner = cycle.recipientPartner;
     final (String title, String body, Widget action) = myTurn
         ? (
             l10n.youReceiveTitle,
@@ -311,7 +314,9 @@ class _ActiveHome extends ConsumerWidget {
       _AttentionCard(
         title: title,
         body: body,
-        meta: recipient == null ? dueText : '$dueText · ${l10n.payeeLine(recipient.isYou ? l10n.youLabel : recipient.displayName)}',
+        meta: recipient == null
+            ? dueText
+            : '$dueText · ${l10n.payeeLine(partner == null ? (recipient.isYou ? l10n.youLabel : recipient.displayName) : l10n.sharedTurnTitle(recipient.isYou ? l10n.youLabel : recipient.displayName, partner.isYou ? l10n.youLabel : partner.displayName))}',
         status: status,
         statusLabel: statusLabel(l10n, status),
         ownTurnLabel: myTurn ? l10n.ownTurnBadge : null,
@@ -423,7 +428,11 @@ class _ActiveHome extends ConsumerWidget {
           .take(3))
         PsListRow(
           leading: PsAvatar(name: m!.displayName, size: 42),
-          title: m.isYou ? l10n.youLabel : m.displayName,
+          title: () {
+            String name(CircleMember x) => x.isYou ? l10n.youLabel : x.displayName;
+            final p = detail.memberById(c.recipientPartnerUserId ?? '');
+            return p == null ? name(m) : l10n.sharedTurnTitle(name(m), name(p));
+          }(),
           subtitle: l10n.receivesInCycle(c.number),
           trailing: c.number == cycle.number
               ? PsStatusPill(label: l10n.turnCurrent, tone: PsPillTone.success, icon: Icons.south_west_rounded)

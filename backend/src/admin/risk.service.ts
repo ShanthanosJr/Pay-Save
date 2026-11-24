@@ -63,7 +63,8 @@ const FINDERS: Record<RiskRule, string> = {
       SELECT ch.user_id, ch.circle_id, ch.changed_at,
              EXISTS (SELECT 1 FROM cycles y
                      WHERE y.circle_id = ch.circle_id AND y.status = 'open'
-                       AND y.payout_user_id = ch.user_id) AS receiving
+                       AND (y.payout_user_id = ch.user_id
+                            OR y.payout_partner_user_id = ch.user_id)) AS receiving
       FROM payout_share_changes ch JOIN circles c ON c.id = ch.circle_id
       WHERE c.status = 'active'
         AND ch.changed_at > $1::timestamptz - interval '${PAYOUT_CHANGE_DAYS} days'

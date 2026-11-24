@@ -28,9 +28,13 @@ import { CircleDetail, CircleSummary, PayTo, Total } from './circles.types';
 import { generateJoinCode, normalizeJoinCode } from './domain/join-code';
 import { newLotterySeed } from './domain/lottery';
 import {
+  canShareSlots,
   extraSlots,
   isValidTurnOrder,
   lotteryOrderSlots,
+  pairToken,
+  parseTurn,
+  sharedPairs,
   totalSlots,
 } from './domain/slots';
 import { addDays, dueDateFor, isValidDate, localDate } from './domain/schedule';
@@ -240,14 +244,13 @@ export class CirclesService {
           { userIds: missing },
         );
 
-      const holdings = members.map((x) => ({
-        userId: x.userId,
-        slots: x.slots,
-      }));
+      const holdings = members;
       let order: string[];
       const payload: Record<string, unknown> = { rule: circle.turnRule };
       const slots = extraSlots(holdings);
       if (slots) payload.slots = slots;
+      const shared = sharedPairs(holdings);
+      if (shared.length > 0) payload.shared = shared;
       if (circle.turnRule === 'lottery') {
         if (!circle.lotterySeed || !circle.lotteryCommitment)
           throw conflict(
@@ -258,12 +261,16 @@ export class CirclesService {
         payload.seed = circle.lotterySeed;
         payload.commitment = circle.lotteryCommitment;
       } else {
-        order = (requested ?? []).map((id) => id.toLowerCase());
+        // a shared turn is "idA+idB", in either order
+        order = (requested ?? []).map((t) => {
+          const p = parseTurn(t.toLowerCase());
+          return p.partnerId ? pairToken(p.userId, p.partnerId) : p.userId;
+        });
         if (!isValidTurnOrder(order, holdings)) {
           throw new AppException(
             400,
             'INVALID_TURN_ORDER',
-            'Order must list every member once for each slot they hold',
+            'Order must list every member once for each slot they hold, and each shared slot once',
           );
         }
       }
@@ -291,7 +298,13 @@ export class CirclesService {
         const unverified = mustBeVerifiedToStart(
           order,
           circle.turnRule === 'lottery',
-        ).filter((id) => (tiers.get(id) ?? 0) < VERIFIED_TIER);
+        )
+          .flatMap((t) => {
+            const p = parseTurn(t);
+            return p.partnerId ? [p.userId, p.partnerId] : [p.userId];
+          })
+          .filter((id, i, all) => all.indexOf(id) === i)
+          .filter((id) => (tiers.get(id) ?? 0) < VERIFIED_TIER);
         if (unverified.length > 0)
           throw new AppException(
             409,
@@ -311,10 +324,11 @@ export class CirclesService {
       const dueDates = order.map((_, i) =>
         dueDateFor(first, circle.interval, i + 1, circle.intervalDays),
       );
+      const turns = order.map(parseTurn);
       await this.repo.activate(
         tx,
         circle.id,
-        order,
+        turns,
         dueDates,
         now,
         circle.turnRule === 'lottery',
@@ -335,8 +349,10 @@ export class CirclesService {
             kind: 'circle_started' as const,
             circleId: circle.id,
             payload: {
-              turn: order.indexOf(userId) + 1,
-              turns: order.flatMap((id, i) => (id === userId ? [i + 1] : [])),
+              turn: turns.findIndex((t) => isRecipient(t, userId)) + 1,
+              turns: turns.flatMap((t, i) =>
+                isRecipient(t, userId) ? [i + 1] : [],
+              ),
               firstDueDate: first,
             },
           })),
@@ -423,89 +439,122 @@ export class CirclesService {
       throw conflict('NO_OPEN_CYCLE', 'There is no open cycle to pay');
     const organizer = members.find((x) => x.role === 'organizer');
     const recipient = members.find((x) => x.userId === current.payoutUserId);
+    const partner = current.payoutPartnerUserId
+      ? members.find((x) => x.userId === current.payoutPartnerUserId)
+      : undefined;
     const me = members.find((x) => x.userId === m.userId);
     if (!organizer || !recipient || !me) throw circleNotFound();
 
     const unit = circle.contributionMinor;
-    let payee = recipient;
-    // one unit for each slot I hold
-    let amount: Total = {
-      count: me.slots,
-      unitMinor: unit,
-      totalMinor: unit * me.slots,
-      entryIds: [],
-    };
-    const t = await this.repo.cycleTotals(this.pool, current.id);
-    if (m.userId === recipient.userId) {
-      // my turn: nothing to pay; show what has been verified for me so far
-      amount = {
-        count: t.verifiedCount,
-        unitMinor: t.unitMinor,
-        totalMinor: t.verifiedTotalMinor,
-        entryIds: t.verifiedIds,
-      };
-    } else if (circle.collectionMode === 'via_organizer') {
-      if (m.userId === organizer.userId) {
-        amount = {
-          count: t.verifiedCount,
-          unitMinor: t.unitMinor,
-          totalMinor: t.verifiedTotalMinor,
-          entryIds: t.verifiedIds,
+    // one unit for each slot I hold, or half a unit for a shared slot
+    let amount: Total = me.halfPartnerId
+      ? { count: 1, unitMinor: unit / 2, totalMinor: unit / 2, entryIds: [] }
+      : {
+          count: me.slots,
+          unitMinor: unit,
+          totalMinor: unit * me.slots,
+          entryIds: [],
         };
-      } else {
-        payee = organizer;
-      }
+    const t = await this.repo.cycleTotals(this.pool, current.id);
+    const verified: Total = {
+      count: t.verifiedCount,
+      unitMinor: t.unitMinor,
+      totalMinor: t.verifiedTotalMinor,
+      entryIds: t.verifiedIds,
+    };
+    let payee = recipient;
+    // a shared turn: the money goes half to each partner
+    let second: typeof recipient | undefined;
+    let myShareMinor: number | null = null;
+    if (receives(current, m.userId)) {
+      // my turn: nothing to pay; show what has been verified for us so far
+      payee = me;
+      amount = verified;
+      if (partner) myShareMinor = verified.totalMinor / 2;
+    } else if (
+      circle.collectionMode === 'via_organizer' &&
+      m.userId !== organizer.userId
+    ) {
+      payee = organizer;
+    } else {
+      // direct to the recipient, or the organizer handing over the pot
+      if (
+        m.userId === organizer.userId &&
+        circle.collectionMode === 'via_organizer'
+      )
+        amount = verified;
+      if (partner) second = partner;
     }
+    if (second)
+      amount = {
+        count: amount.count,
+        unitMinor: amount.unitMinor / 2,
+        totalMinor: amount.totalMinor / 2,
+        entryIds: amount.entryIds,
+      };
     const youReceive = payee.userId === m.userId;
-    const change = await this.payouts.recentChange(
-      this.pool,
-      circle.id,
-      payee.userId,
-      this.clock.now(),
-    );
     const firstName = me.displayName.trim().split(/\s+/)[0] ?? '';
+    const now = this.clock.now();
+    const reveal = async (ownerId: string) => {
+      const change = await this.payouts.recentChange(
+        this.pool,
+        circle.id,
+        ownerId,
+        now,
+      );
+      const methods = (
+        await this.payouts.revealFor(
+          this.pool,
+          {
+            circleId: circle.id,
+            viewerId: m.userId,
+            ownerId,
+            cycleId: current.id,
+          },
+          change
+            ? new Date(now.getTime() - PAYOUT_CHANGE_COOLING_HOURS * 3_600_000)
+            : null,
+        )
+      ).map((x) => ({
+        ...x,
+        recentlyAdded:
+          x.recentlyAdded === true &&
+          change !== null &&
+          change.added.includes(x.summary),
+      }));
+      return { change, methods };
+    };
+    const person = (x: typeof recipient) => ({
+      id: x.userId,
+      fullName: x.displayName,
+      username: null,
+      avatarUrl: avatarUrl(x.userId, x.avatarUpdatedAt),
+    });
+    const first = youReceive ? null : await reveal(payee.userId);
+    const other = second ? await reveal(second.userId) : null;
     return {
       cycleNumber: current.number,
       dueDate: current.dueDate,
       collectionMode: circle.collectionMode,
       youReceive,
-      payee: {
-        id: payee.userId,
-        fullName: payee.displayName,
-        username: null,
-        avatarUrl: avatarUrl(payee.userId, payee.avatarUpdatedAt),
-      },
+      payee: person(payee),
       amount,
       reference: `${circle.publicCode} C${current.number} ${firstName}`.slice(
         0,
         30,
       ),
-      methods: youReceive
-        ? []
-        : (
-            await this.payouts.revealFor(
-              this.pool,
-              {
-                circleId: circle.id,
-                viewerId: m.userId,
-                ownerId: payee.userId,
-                cycleId: current.id,
-              },
-              change
-                ? new Date(
-                    this.clock.now().getTime() -
-                      PAYOUT_CHANGE_COOLING_HOURS * 3_600_000,
-                  )
-                : null,
-            )
-          ).map((x) => ({
-            ...x,
-            recentlyAdded:
-              x.recentlyAdded === true &&
-              change !== null &&
-              change.added.includes(x.summary),
-          })),
-      recentChange: youReceive ? null : change,
+      methods: first?.methods ?? [],
+      recentChange: first?.change ?? null,
+      alsoPay:
+        second && other
+          ? {
+              payee: person(second),
+              amount,
+              methods: other.methods,
+              recentChange: other.change,
+            }
+          : null,
+      myShareMinor,
     };
   }
 
@@ -553,7 +602,18 @@ export class CirclesService {
         subjectUserId: current.payoutUserId,
         actorUserId: m.userId,
         amountMinor: totals.verifiedTotalMinor || null,
-        payload: { verified },
+        // a shared turn: the pot is split equally between the two partners
+        payload: current.payoutPartnerUserId
+          ? {
+              verified,
+              split: [current.payoutUserId, current.payoutPartnerUserId].map(
+                (userId) => ({
+                  userId,
+                  amountMinor: totals.verifiedTotalMinor / 2,
+                }),
+              ),
+            }
+          : { verified },
       });
       await this.ledger.append(tx, {
         circleId: circle.id,
@@ -573,10 +633,9 @@ export class CirclesService {
           .filter((x) => x.userId !== m.userId)
           .map((x) => ({
             userId: x.userId,
-            kind:
-              x.userId === current.payoutUserId
-                ? ('payout_due_to_you' as const)
-                : ('cycle_closed' as const),
+            kind: receives(current, x.userId)
+              ? ('payout_due_to_you' as const)
+              : ('cycle_closed' as const),
             circleId: circle.id,
             payload: {
               cycleNumber: current.number,
@@ -710,6 +769,11 @@ export class CirclesService {
         const cycles = await this.repo.cycles(tx, circle.id);
         const current = cycles.find((c) => c.status === 'open');
         if (!current) throw conflict('CYCLE_NOT_OPEN', 'No open cycle');
+        if (target.halfPartnerId)
+          throw conflict(
+            'SHARED_SLOT',
+            'A member who shares a slot cannot be removed from a running circle',
+          );
         const turns = cycles.filter((c) => c.payoutUserId === userId);
         if (turns.length === 0 || turns.some((c) => c.status === 'closed'))
           throw conflict(
@@ -736,7 +800,7 @@ export class CirclesService {
         payload.fromCycle = current.number;
         payload.paidIn = {
           count: paidIn.count,
-          unitMinor: circle.contributionMinor,
+          unitMinor: paidIn.unitMinor,
           totalMinor: paidIn.totalMinor,
           entryIds: paidIn.entryIds,
         };
@@ -771,6 +835,68 @@ export class CirclesService {
   }
 
   /**
+   * Organizer makes two members share one slot ("half seettu", CF-CE-03),
+   * draft only. Each then pays half a contribution every cycle and on their
+   * turn the pot is split equally. Both must hold exactly one slot now.
+   */
+  shareSlot(m: Membership, ids: string[]): Promise<CircleDetail> {
+    const [a, b] = ids.map((x) => x.toLowerCase());
+    return withTransaction(this.pool, async (tx) => {
+      const circle = await this.lock(tx, m.circleId);
+      if (circle.status !== 'draft')
+        throw conflict('CIRCLE_ALREADY_STARTED', 'This circle has started');
+      if (a === b)
+        throw new AppException(
+          400,
+          'INVALID_PAIR',
+          'Choose two different members',
+        );
+      if (!canShareSlots(circle.contributionMinor))
+        throw new AppException(
+          409,
+          'AMOUNT_CANNOT_SPLIT',
+          'This contribution cannot be split into equal halves',
+        );
+      const members = await this.repo.members(tx, circle.id);
+      const pair = [a, b].map((id) => members.find((x) => x.userId === id));
+      if (pair.some((x) => !x))
+        throw new AppException(404, 'MEMBER_NOT_FOUND', 'Member not found');
+      if (pair.some((x) => x!.halfPartnerId || x!.slots !== 1))
+        throw conflict(
+          'SHARED_SLOT',
+          'Only members holding exactly one slot can share it',
+        );
+      await this.repo.pair(tx, circle.id, a, b);
+      return this.detail(tx, circle.id, m.userId);
+    });
+  }
+
+  /** A shared slot becomes one whole slot each again; needs a free seat. */
+  stopSharing(m: Membership, targetId: string): Promise<CircleDetail> {
+    const userId = targetId.toLowerCase();
+    return withTransaction(this.pool, async (tx) => {
+      const circle = await this.lock(tx, m.circleId);
+      if (circle.status !== 'draft')
+        throw conflict('CIRCLE_ALREADY_STARTED', 'This circle has started');
+      const members = await this.repo.members(tx, circle.id);
+      const target = members.find((x) => x.userId === userId);
+      if (!target)
+        throw new AppException(404, 'MEMBER_NOT_FOUND', 'Member not found');
+      if (!target.halfPartnerId)
+        throw conflict('NOT_SHARED', 'This member does not share a slot');
+      if (totalSlots(members) + 1 > circle.plannedCycles)
+        throw new AppException(
+          409,
+          'NOT_ENOUGH_SEATS',
+          'The circle does not have that many free turns',
+          { seatsTotal: circle.plannedCycles, seatsTaken: totalSlots(members) },
+        );
+      await this.repo.unpair(tx, circle.id, userId);
+      return this.detail(tx, circle.id, m.userId);
+    });
+  }
+
+  /**
    * Organizer sets how many slots a member holds (CF-CE-03), draft only.
    * The pot and what that member pays change, so the agreement terms change
    * and everyone signs again before the circle can start.
@@ -789,6 +915,11 @@ export class CirclesService {
       const target = members.find((x) => x.userId === userId);
       if (!target)
         throw new AppException(404, 'MEMBER_NOT_FOUND', 'Member not found');
+      if (target.halfPartnerId)
+        throw conflict(
+          'SHARED_SLOT',
+          'This member shares a slot. Stop sharing it first',
+        );
       const taken = totalSlots(members) - target.slots + slots;
       if (taken > circle.plannedCycles)
         throw new AppException(
@@ -866,7 +997,7 @@ export class CirclesService {
         : undefined;
       if (!cycle)
         throw new AppException(404, 'CYCLE_NOT_FOUND', 'Cycle not found');
-      if (cycle.payoutUserId !== m.userId) throw forbiddenRole();
+      if (!receives(cycle, m.userId)) throw forbiddenRole();
       const payout = (await this.repo.payoutEntries(tx, circle.id)).get(
         cycle.id,
       );
@@ -875,11 +1006,16 @@ export class CirclesService {
           'CYCLE_NOT_CLOSED',
           'This cycle has not been paid out yet',
         );
-      if (payout.confirmedAt)
+      if (payout.confirmedBy.has(m.userId))
         throw conflict(
           'PAYOUT_ALREADY_CONFIRMED',
           'You already confirmed this',
         );
+      // each partner of a shared turn confirms their own half
+      const mineMinor =
+        payout.amountMinor !== null && cycle.payoutPartnerUserId
+          ? payout.amountMinor / 2
+          : payout.amountMinor;
       await this.ledger.append(tx, {
         circleId: circle.id,
         cycleId: cycle.id,
@@ -887,7 +1023,7 @@ export class CirclesService {
         subjectUserId: m.userId,
         actorUserId: m.userId,
         targetEntryId: payout.entryId,
-        amountMinor: payout.amountMinor,
+        amountMinor: mineMinor,
       });
       const members = await this.repo.members(tx, circle.id);
       await this.notifications.notify(
@@ -901,7 +1037,7 @@ export class CirclesService {
             payload: {
               cycleNumber: cycle.number,
               userId: m.userId,
-              totalMinor: payout.amountMinor,
+              totalMinor: mineMinor,
             },
           })),
       );
@@ -1021,6 +1157,7 @@ export class CirclesService {
         role: x.role,
         payoutPosition: x.payoutPosition,
         slots: x.slots,
+        halfPartnerId: x.halfPartnerId,
         turns: turnsOf(cycles, x.userId),
         isYou: x.userId === userId,
         joinedCycle: x.joinedCycle,
@@ -1031,8 +1168,10 @@ export class CirclesService {
         dueDate: c.dueDate,
         status: c.status,
         recipientUserId: c.payoutUserId,
+        recipientPartnerUserId: c.payoutPartnerUserId,
         closedAt: iso(c.closedAt),
-        payoutConfirmedAt: iso(payouts.get(c.id)?.confirmedAt ?? null),
+        payoutConfirmedAt: iso(confirmedByAll(c, payouts.get(c.id))),
+        payoutConfirmedBy: [...(payouts.get(c.id)?.confirmedBy.keys() ?? [])],
       })),
       lottery: {
         commitment: circle.lotteryCommitment,
@@ -1105,6 +1244,9 @@ export class CirclesService {
     const recipient = current?.payoutUserId
       ? members.find((x) => x.userId === current.payoutUserId)
       : undefined;
+    const partner = current?.payoutPartnerUserId
+      ? members.find((x) => x.userId === current.payoutPartnerUserId)
+      : undefined;
     return {
       id: circle.id,
       name: circle.name,
@@ -1145,16 +1287,49 @@ export class CirclesService {
                   isYou: recipient.userId === userId,
                 }
               : null,
+            recipientPartner: partner
+              ? {
+                  userId: partner.userId,
+                  displayName: partner.displayName,
+                  isYou: partner.userId === userId,
+                }
+              : null,
           }
         : null,
     };
   }
 }
 
-/** Cycle numbers a member receives, one per slot. */
-function turnsOf(
-  cycles: { number: number; payoutUserId: string | null }[],
+/** When every recipient of the cycle has confirmed (both partners if shared). */
+function confirmedByAll(
+  c: CycleRecord,
+  payout:
+    { confirmedAt: Date | null; confirmedBy: Map<string, Date> } | undefined,
+): Date | null {
+  if (!payout) return null;
+  if (!c.payoutPartnerUserId) return payout.confirmedAt;
+  const a = payout.confirmedBy.get(c.payoutUserId ?? '');
+  const b = payout.confirmedBy.get(c.payoutPartnerUserId);
+  return a && b ? (a > b ? a : b) : null;
+}
+
+/** True when [userId] receives this turn (alone or as a partner). */
+function isRecipient(
+  t: { userId: string | null; partnerId: string | null },
   userId: string,
-): number[] {
-  return cycles.filter((c) => c.payoutUserId === userId).map((c) => c.number);
+): boolean {
+  return t.userId === userId || t.partnerId === userId;
+}
+
+/** Cycle numbers a member receives, one per slot. */
+function turnsOf(cycles: CycleRecord[], userId: string): number[] {
+  return cycles.filter((c) => receives(c, userId)).map((c) => c.number);
+}
+
+/** The member receives this cycle's pot, alone or as one of two partners. */
+function receives(c: CycleRecord, userId: string): boolean {
+  return isRecipient(
+    { userId: c.payoutUserId, partnerId: c.payoutPartnerUserId },
+    userId,
+  );
 }

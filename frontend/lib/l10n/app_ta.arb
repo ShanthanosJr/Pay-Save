@@ -3913,5 +3913,53 @@
   "changeSlots": "{name} க்கான பங்குகளை மாற்று",
   "@changeSlots": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "yourHalfSoFar": "இதுவரை உங்கள் பாதி: {amount}",
+  "@yourHalfSoFar": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "splitPayNote": "இந்தச் சுற்றை {first} மற்றும் {second} பகிர்ந்துகொள்கிறார்கள். ஒவ்வொருவருக்கும் {amount} செலுத்துங்கள்.",
+  "@splitPayNote": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "halfSlotWith": "{name} உடன் பாதி பங்கு",
+  "@halfSlotWith": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "sharedTurnTitle": "{first} & {second}",
+  "@sharedTurnTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "sharedSlotWord": "பகிர்ந்த பங்கு · தலா பாதி",
+  "@sharedSlotWord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "shareSlotWith": "ஒரு பங்கைப் பகிர்ந்துகொள்",
+  "@shareSlotWith": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "shareSlotHelp": "இரண்டு உறுப்பினர்கள் ஒரு பங்கைப் பகிரலாம்: ஒவ்வொரு சுற்றிலும் ஒவ்வொருவரும் பாதி செலுத்துவார்கள், அவர்களின் சுற்றில் தொகை இருவருக்கும் சமமாகப் பிரிக்கப்படும்.",
+  "@shareSlotHelp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "stopSharing": "பகிர்வதை நிறுத்து",
+  "@stopSharing": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "halfSlotAmount": "பாதி பங்கு · {amount}",
+  "@halfSlotAmount": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermHalf": "நான் {name} உடன் ஒரு பங்கைப் பகிர்கிறேன்: ஒவ்வொரு சுற்றிலும் பங்களிப்பின் பாதியான {amount} செலுத்துவேன், எங்கள் சுற்றில் தொகை எங்களுக்குள் சமமாகப் பிரிக்கப்படும்.",
+  "@agreementTermHalf": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errSharedSlot": "இந்த உறுப்பினர் ஒரு பங்கைப் பகிர்கிறார். முதலில் பகிர்வதை நிறுத்துங்கள், அல்லது சரியாக ஒரு பங்கு உள்ள உறுப்பினர்களைத் தேர்ந்தெடுங்கள்.",
+  "@errSharedSlot": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errAmountCannotSplit": "இந்தப் பங்களிப்பை சம பாதிகளாகப் பிரிக்க முடியாது.",
+  "@errAmountCannotSplit": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

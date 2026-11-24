@@ -30,6 +30,7 @@ import {
   LedgerQueryDto,
   RemoveMemberDto,
   SetSlotsDto,
+  ShareSlotDto,
   SignAgreementDto,
   StartCircleDto,
 } from './dto/circles.dto';
@@ -186,6 +187,23 @@ export class CirclesController {
     @Body() dto: SetSlotsDto,
   ) {
     return this.circles.setSlots(m, userId, dto.slots);
+  }
+
+  /** Two members share one slot ("half seettu"); draft circles only. */
+  @Put(':id/shared-slots')
+  @CircleRole('organizer')
+  shareSlot(@CurrentMembership() m: Membership, @Body() dto: ShareSlotDto) {
+    return this.circles.shareSlot(m, dto.userIds);
+  }
+
+  /** The member and their partner hold one whole slot each again. */
+  @Delete(':id/members/:userId/shared-slot')
+  @CircleRole('organizer')
+  stopSharing(
+    @CurrentMembership() m: Membership,
+    @Param('userId', new ParseUUIDPipe()) userId: string,
+  ) {
+    return this.circles.stopSharing(m, userId);
   }
 
   @Get(':id/ledger')

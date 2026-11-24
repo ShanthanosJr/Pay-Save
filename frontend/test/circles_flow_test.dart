@@ -256,6 +256,39 @@ void main() {
     expect(api.calls.last, 'start:c2:u-me,u-kamala,u-ruwan,u-kamala');
   });
 
+  testWidgets('Fixed circle: organizer pairs two members into a half slot, arranged as one turn', (tester) async {
+    final api = await pumpSignedIn(tester, FakeSeed.draftFixedOrganizer);
+    await tapText(tester, 'Circles');
+
+    await tapText(tester, 'Kamala Silva');
+    expect(find.text('Share one slot with'), findsOneWidget);
+    // the member in the sheet, not the row behind it
+    await tester.tap(find.text('Ruwan Perera').last);
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'share:c2:u-kamala:u-ruwan');
+
+    // the pair is one row, one turn
+    expect(find.text('Kamala Silva & Ruwan Perera'), findsOneWidget);
+    expect(find.textContaining('Shared slot · half each'), findsOneWidget);
+    await tapButton(tester, 'Start circle');
+    await tapButton(tester, 'Start circle');
+    expect(api.calls.last, 'start:c2:u-me,u-kamala+u-ruwan');
+  });
+
+  testWidgets('Fixed circle: a shared slot can be split back into two', (tester) async {
+    final api = await pumpSignedIn(
+      tester,
+      FakeSeed.draftFixedOrganizer,
+      setup: (api) => api
+        ..partners_('c2', FakeCirclesApi.kamala, FakeCirclesApi.ruwan),
+    );
+    await tapText(tester, 'Circles');
+    await tapText(tester, 'Kamala Silva & Ruwan Perera');
+    await tapText(tester, 'Stop sharing');
+    expect(api.calls.last, 'unshare:c2:u-kamala');
+    expect(find.text('Kamala Silva & Ruwan Perera'), findsNothing);
+  });
+
   testWidgets('A member with two slots sees what they owe with its arithmetic', (tester) async {
     await pumpSignedIn(
       tester,

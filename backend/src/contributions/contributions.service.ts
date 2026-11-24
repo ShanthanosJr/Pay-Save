@@ -83,7 +83,11 @@ export class ContributionsService {
         cycle?.status === 'open'
           ? await this.repo.memberStatus(tx, cycle.id, subjectUserId)
           : null;
-      if (cycle?.status === 'open' && cycle.payoutUserId === subjectUserId)
+      if (
+        cycle?.status === 'open' &&
+        (cycle.payoutUserId === subjectUserId ||
+          cycle.payoutPartnerUserId === subjectUserId)
+      )
         throw conflict(
           'OWN_TURN',
           'The member receiving this cycle does not contribute to it',

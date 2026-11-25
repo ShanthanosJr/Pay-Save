@@ -60,6 +60,17 @@ export class ContributionsController {
     return this.contributions.reverse(m, id, dto.reason);
   }
 
+  /** Organizer waives a late fee, with a reason everyone can read. */
+  @Post('late-fees/:entryId/waive')
+  @CircleRole('organizer')
+  waiveLateFee(
+    @CurrentMembership() m: Membership,
+    @Param('entryId') id: string,
+    @Body() dto: RejectContributionDto,
+  ) {
+    return this.contributions.waiveLateFee(m, id, dto.reason);
+  }
+
   @Get('verify-queue')
   @CircleRole('organizer')
   verifyQueue(@CurrentMembership() m: Membership) {

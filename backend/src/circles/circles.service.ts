@@ -101,6 +101,7 @@ export class CirclesService {
         'First due date must be between today and one year from today',
       );
     }
+    assertLateFee(dto.lateFeeMinor ?? 0, dto.contributionMinor);
     if ((dto.interval === 'custom') !== (dto.intervalDays !== undefined))
       throw new AppException(
         400,
@@ -129,6 +130,8 @@ export class CirclesService {
           contributionMinor: dto.contributionMinor,
           interval: dto.interval,
           intervalDays: dto.interval === 'custom' ? dto.intervalDays! : null,
+          graceDays: dto.graceDays ?? 0,
+          lateFeeMinor: dto.lateFeeMinor ?? 0,
           turnRule: dto.turnRule,
           plannedCycles: dto.plannedCycles,
           firstDueDate: dto.firstDueDate,
@@ -366,6 +369,7 @@ export class CirclesService {
     m: Membership,
     mode: CollectionMode | undefined,
     firstDueDate?: string,
+    late: { graceDays?: number; lateFeeMinor?: number } = {},
   ): Promise<CircleDetail> {
     return withTransaction(this.pool, async (tx) => {
       const circle = await this.lock(tx, m.circleId);
@@ -385,6 +389,13 @@ export class CirclesService {
             'First due date must be between today and one year from today',
           );
         await this.repo.setFirstDueDate(tx, circle.id, firstDueDate);
+      }
+      if (late.graceDays !== undefined || late.lateFeeMinor !== undefined) {
+        const graceDays = late.graceDays ?? circle.graceDays;
+        const lateFeeMinor = late.lateFeeMinor ?? circle.lateFeeMinor;
+        assertLateFee(lateFeeMinor, circle.contributionMinor);
+        // part of the signed terms: changing them asks everyone to sign again
+        await this.repo.setLateRules(tx, circle.id, graceDays, lateFeeMinor);
       }
       return this.detail(tx, circle.id, m.userId);
     });
@@ -434,7 +445,10 @@ export class CirclesService {
    * pays the recipient the verified pot. Each reveal is logged.
    */
   async payTo(m: Membership): Promise<PayTo> {
-    const { circle, members, current } = await this.load(this.pool, m.circleId);
+    const { circle, members, current, statuses } = await this.load(
+      this.pool,
+      m.circleId,
+    );
     if (!current)
       throw conflict('NO_OPEN_CYCLE', 'There is no open cycle to pay');
     const organizer = members.find((x) => x.role === 'organizer');
@@ -462,6 +476,23 @@ export class CirclesService {
       totalMinor: t.verifiedTotalMinor,
       entryIds: t.verifiedIds,
     };
+    const feesInPot: Total | null =
+      t.lateFeesVerified.count > 0
+        ? { ...t.lateFeesVerified, unitMinor: t.lateFeeMinor }
+        : null;
+    const mine = statuses.find((x) => x.userId === m.userId);
+    // paying after the grace period: the late fee on top
+    let lateFee: Total | null =
+      mine &&
+      !mine.contributionId &&
+      lateFeeApplies(circle, current.dueDate, localDate(this.clock.now()))
+        ? {
+            count: 1,
+            unitMinor: circle.lateFeeMinor,
+            totalMinor: circle.lateFeeMinor,
+            entryIds: [],
+          }
+        : null;
     let payee = recipient;
     // a shared turn: the money goes half to each partner
     let second: typeof recipient | undefined;
@@ -470,7 +501,9 @@ export class CirclesService {
       // my turn: nothing to pay; show what has been verified for us so far
       payee = me;
       amount = verified;
-      if (partner) myShareMinor = verified.totalMinor / 2;
+      lateFee = feesInPot;
+      if (partner)
+        myShareMinor = (verified.totalMinor + (feesInPot?.totalMinor ?? 0)) / 2;
     } else if (
       circle.collectionMode === 'via_organizer' &&
       m.userId !== organizer.userId
@@ -481,17 +514,22 @@ export class CirclesService {
       if (
         m.userId === organizer.userId &&
         circle.collectionMode === 'via_organizer'
-      )
+      ) {
         amount = verified;
+        lateFee = feesInPot;
+      }
       if (partner) second = partner;
     }
-    if (second)
-      amount = {
-        count: amount.count,
-        unitMinor: amount.unitMinor / 2,
-        totalMinor: amount.totalMinor / 2,
-        entryIds: amount.entryIds,
-      };
+    const half = (x: Total): Total => ({
+      count: x.count,
+      unitMinor: x.unitMinor / 2,
+      totalMinor: x.totalMinor / 2,
+      entryIds: x.entryIds,
+    });
+    if (second) {
+      amount = half(amount);
+      if (lateFee) lateFee = half(lateFee);
+    }
     const youReceive = payee.userId === m.userId;
     const firstName = me.displayName.trim().split(/\s+/)[0] ?? '';
     const now = this.clock.now();
@@ -555,6 +593,7 @@ export class CirclesService {
             }
           : null,
       myShareMinor,
+      lateFee,
     };
   }
 
@@ -595,25 +634,33 @@ export class CirclesService {
         totalMinor: totals.verifiedTotalMinor,
         entryIds: totals.verifiedIds,
       };
+      const lateFees: Total = {
+        count: totals.lateFeesVerified.count,
+        unitMinor: totals.lateFeeMinor,
+        totalMinor: totals.lateFeesVerified.totalMinor,
+        entryIds: totals.lateFeesVerified.entryIds,
+      };
+      const potMinor = verified.totalMinor + lateFees.totalMinor;
       await this.ledger.append(tx, {
         circleId: circle.id,
         cycleId: current.id,
         type: 'payout',
         subjectUserId: current.payoutUserId,
         actorUserId: m.userId,
-        amountMinor: totals.verifiedTotalMinor || null,
+        // the pot: verified payments plus the late fees charged on them
+        amountMinor: potMinor || null,
         // a shared turn: the pot is split equally between the two partners
-        payload: current.payoutPartnerUserId
-          ? {
-              verified,
-              split: [current.payoutUserId, current.payoutPartnerUserId].map(
-                (userId) => ({
-                  userId,
-                  amountMinor: totals.verifiedTotalMinor / 2,
-                }),
-              ),
-            }
-          : { verified },
+        payload: {
+          verified,
+          ...(lateFees.count > 0 ? { lateFees } : {}),
+          ...(current.payoutPartnerUserId
+            ? {
+                split: [current.payoutUserId, current.payoutPartnerUserId].map(
+                  (userId) => ({ userId, amountMinor: potMinor / 2 }),
+                ),
+              }
+            : {}),
+        },
       });
       await this.ledger.append(tx, {
         circleId: circle.id,
@@ -642,6 +689,7 @@ export class CirclesService {
               count: verified.count,
               unitMinor: verified.unitMinor,
               totalMinor: verified.totalMinor,
+              lateFeesMinor: lateFees.totalMinor,
             },
           })),
       );
@@ -1194,6 +1242,8 @@ export class CirclesService {
                 recordedAt: iso(s.recordedAt),
                 verifiedAt: iso(s.verifiedAt),
                 dueMinor: s.dueMinor,
+                lateFeeMinor: s.lateFeeMinor,
+                lateFeeEntryId: s.lateFeeEntryId,
               })),
               totals: {
                 verified: {
@@ -1215,6 +1265,16 @@ export class CirclesService {
                 membersDue: totals.membersDue,
                 sharesDue: totals.sharesDue,
                 expectedMinor: totals.expectedMinor,
+                lateFees: {
+                  verified: {
+                    ...totals.lateFeesVerified,
+                    unitMinor: totals.lateFeeMinor,
+                  },
+                  awaiting: {
+                    ...totals.lateFeesAwaiting,
+                    unitMinor: totals.lateFeeMinor,
+                  },
+                },
               },
             }
           : null,
@@ -1258,6 +1318,8 @@ export class CirclesService {
       contributionMinor: circle.contributionMinor,
       interval: circle.interval,
       intervalDays: circle.intervalDays,
+      graceDays: circle.graceDays,
+      lateFeeMinor: circle.lateFeeMinor,
       turnRule: circle.turnRule,
       plannedCycles: circle.plannedCycles,
       memberCount: members.length,
@@ -1271,6 +1333,18 @@ export class CirclesService {
             dueDate: current.dueDate,
             myStatus: mine?.status ?? null,
             myDueMinor: mine?.dueMinor ?? 0,
+            graceUntil: addDays(current.dueDate, circle.graceDays),
+            myLateFeeMinor: !mine
+              ? 0
+              : (mine.lateFeeMinor ??
+                (!mine.contributionId &&
+                lateFeeApplies(
+                  circle,
+                  current.dueDate,
+                  localDate(this.clock.now()),
+                )
+                  ? circle.lateFeeMinor
+                  : 0)),
             myContribution: mine?.contributionId
               ? {
                   entryId: mine.contributionId,
@@ -1298,6 +1372,25 @@ export class CirclesService {
         : null,
     };
   }
+}
+
+/** A payment made on [day] owes the late fee: the grace period has passed. */
+export function lateFeeApplies(
+  circle: { graceDays: number; lateFeeMinor: number },
+  dueDate: string,
+  day: string,
+): boolean {
+  return circle.lateFeeMinor > 0 && day > addDays(dueDate, circle.graceDays);
+}
+
+/** Whole rupees and at most one contribution (CF-CE-04). */
+function assertLateFee(feeMinor: number, unitMinor: number): void {
+  if (feeMinor % 100 !== 0 || feeMinor > unitMinor)
+    throw new AppException(
+      400,
+      'INVALID_LATE_FEE',
+      'A late fee is whole rupees and at most one contribution',
+    );
 }
 
 /** When every recipient of the cycle has confirmed (both partners if shared). */

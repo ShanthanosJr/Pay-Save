@@ -89,6 +89,8 @@ describe('Circles & ledger (e2e)', () => {
         http().post(p).set(auth).send(body),
       put: (p: string, body: object = {}) => http().put(p).set(auth).send(body),
       delete: (p: string) => http().delete(p).set(auth),
+      patch: (p: string, body: object = {}) =>
+        http().patch(p).set(auth).send(body),
     };
   };
 
@@ -423,6 +425,8 @@ describe('Circles & ledger (e2e)', () => {
         // the receiver of a cycle owes nothing in it
         myStatus: null,
         myDueMinor: 0,
+        graceUntil: firstDue,
+        myLateFeeMinor: 0,
         myContribution: null,
         recipient: { userId: org.id, displayName: 'Kamala Silva', isYou: true },
         recipientPartner: null,
@@ -441,6 +445,10 @@ describe('Circles & ledger (e2e)', () => {
         membersDue: 2,
         sharesDue: 2,
         expectedMinor: 2 * UNIT,
+        lateFees: {
+          verified: { count: 0, unitMinor: 0, totalMinor: 0, entryIds: [] },
+          awaiting: { count: 0, unitMinor: 0, totalMinor: 0, entryIds: [] },
+        },
       });
       await expectError(
         as(org).post(`/circles/${circle.id}/start`, { order }),
@@ -572,6 +580,8 @@ describe('Circles & ledger (e2e)', () => {
           receiptReference: 'TX-778812',
           recordedAt: m1Entry.createdAt,
           actorName: 'Nimal Perera',
+          lateFeeMinor: null,
+          lateFeeEntryId: null,
         },
       ]);
 
@@ -1599,6 +1609,197 @@ describe('Circles & ledger (e2e)', () => {
         409,
         'SHARED_SLOT',
       );
+    });
+  });
+  describe('grace period and late fees (CF-CE-04)', () => {
+    const FEE = 20_000; // LKR 200
+    let circle: CircleDetail;
+    const setDue = (n: number, daysFromToday: number) =>
+      pool.query(
+        `UPDATE cycles SET due_date = $3::date
+         WHERE circle_id = $1 AND number = $2`,
+        [circle.id, n, addDays(today, daysFromToday)],
+      );
+    const fees = async () =>
+      (
+        await pool.query<{
+          subject_user_id: string;
+          amount_minor: string;
+          id: string;
+        }>(
+          `SELECT id, subject_user_id, amount_minor FROM ledger_entries
+           WHERE circle_id = $1 AND entry_type = 'late_fee' ORDER BY seq`,
+          [circle.id],
+        )
+      ).rows;
+
+    it('validates the rules and makes them part of the signed terms', async () => {
+      await as(org)
+        .post('/circles', createBody({ graceDays: 15 }))
+        .expect(400);
+      await expectError(
+        as(org).post('/circles', createBody({ lateFeeMinor: 150 })),
+        400,
+        'INVALID_LATE_FEE',
+      );
+      await expectError(
+        as(org).post('/circles', createBody({ lateFeeMinor: UNIT + 100 })),
+        400,
+        'INVALID_LATE_FEE',
+      );
+      circle = await createCircle(org, {
+        name: 'Late Rules',
+        graceDays: 3,
+        lateFeeMinor: 10_000,
+      });
+      expect([circle.graceDays, circle.lateFeeMinor]).toEqual([3, 10_000]);
+      for (const u of [m1, m2])
+        await as(u)
+          .post('/circles/join', { code: circle.joinCode })
+          .expect(200);
+      await signAgreement(app, circle.id, [org, m1, m2].map(authOf));
+      const d = (
+        await as(org)
+          .patch(`/circles/${circle.id}`, { lateFeeMinor: FEE })
+          .expect(200)
+      ).body as CircleDetail;
+      expect(d.agreement.terms).toMatchObject({
+        graceDays: 3,
+        lateFeeMinor: FEE,
+      });
+      // changed terms: everyone signs again
+      expect(d.setup.membersMissingAgreement).toHaveLength(3);
+      await signAgreement(app, circle.id, [org, m1, m2].map(authOf));
+      await as(org)
+        .post(`/circles/${circle.id}/start`, { order: [org.id, m1.id, m2.id] })
+        .expect(200);
+      await expectError(
+        as(org).patch(`/circles/${circle.id}`, { graceDays: 1 }),
+        409,
+        'CIRCLE_ALREADY_STARTED',
+      );
+    });
+
+    it('within the grace period a payment is due, not overdue, and has no fee', async () => {
+      await setDue(1, -1);
+      const mine = await detail(m1, circle.id);
+      expect(mine.currentCycle).toMatchObject({
+        myStatus: 'due',
+        graceUntil: addDays(today, 2),
+        myLateFeeMinor: 0,
+      });
+    });
+
+    it('after the grace period the payment is overdue and carries the fee', async () => {
+      await setDue(1, -4);
+      const mine = await detail(m1, circle.id);
+      expect(mine.currentCycle).toMatchObject({
+        myStatus: 'overdue',
+        myLateFeeMinor: FEE,
+      });
+      const payTo = (
+        await as(m1).get(`/circles/${circle.id}/pay-to`).expect(200)
+      ).body as {
+        amount: { totalMinor: number };
+        lateFee: { totalMinor: number };
+      };
+      expect(payTo.amount.totalMinor).toBe(UNIT);
+      expect(payTo.lateFee).toMatchObject({
+        count: 1,
+        unitMinor: FEE,
+        totalMinor: FEE,
+      });
+
+      const e1 = (
+        (await record(m1, circle.id).expect(201)).body as { entry: LedgerEntry }
+      ).entry;
+      // saved offline yesterday, inside the grace period: no fee
+      const e2 = (
+        (
+          await record(m2, circle.id, {
+            deviceCreatedAt: new Date(
+              Date.now() - 30 * 3_600_000,
+            ).toISOString(),
+          }).expect(201)
+        ).body as { entry: LedgerEntry }
+      ).entry;
+      expect(
+        (await fees()).map((f) => [f.subject_user_id, Number(f.amount_minor)]),
+      ).toEqual([[m1.id, FEE]]);
+      const queue = (
+        await as(org).get(`/circles/${circle.id}/verify-queue`).expect(200)
+      ).body as {
+        items: { subjectUserId: string; lateFeeMinor: number | null }[];
+      };
+      expect(queue.items.map((x) => [x.subjectUserId, x.lateFeeMinor])).toEqual(
+        [
+          [m1.id, FEE],
+          [m2.id, null],
+        ],
+      );
+      for (const e of [e1, e2])
+        await as(org)
+          .post(`/circles/${circle.id}/contributions/${e.id}/verify`)
+          .expect(201);
+      const d = await detail(org, circle.id);
+      expect(d.current!.totals.lateFees.verified).toMatchObject({
+        count: 1,
+        unitMinor: FEE,
+        totalMinor: FEE,
+      });
+      const receiver = (
+        await as(org).get(`/circles/${circle.id}/pay-to`).expect(200)
+      ).body as { lateFee: { totalMinor: number } | null };
+      expect(receiver.lateFee?.totalMinor).toBe(FEE);
+    });
+
+    it('the fee goes into the pot: the payout includes it', async () => {
+      await as(org)
+        .post(`/circles/${circle.id}/cycles/1/close`, { acknowledgeUnpaid: 0 })
+        .expect(200);
+      const { rows } = await pool.query<{
+        amount_minor: string;
+        payload: { lateFees: { count: number; totalMinor: number } };
+      }>(
+        `SELECT amount_minor, payload FROM ledger_entries
+         WHERE circle_id = $1 AND entry_type = 'payout'`,
+        [circle.id],
+      );
+      expect(Number(rows[0].amount_minor)).toBe(2 * UNIT + FEE);
+      expect(rows[0].payload.lateFees).toMatchObject({
+        count: 1,
+        totalMinor: FEE,
+      });
+    });
+
+    it('the organizer can waive a fee once, with a reason', async () => {
+      await setDue(2, -4);
+      await record(m2, circle.id, { cycleNumber: 2 }).expect(201);
+      const fee = (await fees()).at(-1)!;
+      expect(fee.subject_user_id).toBe(m2.id);
+      await expectError(
+        as(m2).post(`/circles/${circle.id}/late-fees/${fee.id}/waive`, {
+          reason: 'Bank was closed',
+        }),
+        403,
+        'FORBIDDEN_ROLE',
+      );
+      await as(org)
+        .post(`/circles/${circle.id}/late-fees/${fee.id}/waive`, {
+          reason: 'Bank was closed',
+        })
+        .expect(201);
+      await expectError(
+        as(org).post(`/circles/${circle.id}/late-fees/${fee.id}/waive`, {
+          reason: 'Again',
+        }),
+        409,
+        'ENTRY_CORRECTED',
+      );
+      const d = await detail(org, circle.id);
+      expect(
+        d.current!.members.find((x) => x.userId === m2.id)!.lateFeeMinor,
+      ).toBeNull();
     });
   });
 });

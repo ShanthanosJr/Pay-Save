@@ -41,6 +41,10 @@ export interface CircleSummary {
   contributionMinor: number;
   interval: CircleInterval;
   intervalDays: number | null;
+  /** Days after the due date before a payment is overdue (CF-CE-04). */
+  graceDays: number;
+  /** Flat fee on a payment recorded after the grace period; 0 = none. */
+  lateFeeMinor: number;
   turnRule: TurnRule;
   plannedCycles: number;
   memberCount: number;
@@ -56,6 +60,10 @@ export interface CircleSummary {
     myStatus: MemberCycleStatus | null;
     /** What I owe this cycle: unit × my slots, 0 while I receive. */
     myDueMinor: number;
+    /** Last day to pay without being overdue: due date + grace days. */
+    graceUntil: string;
+    /** Late fee on my payment: charged, or due now if I pay after grace. */
+    myLateFeeMinor: number;
     myContribution: MyContribution | null;
     recipient: { userId: string; displayName: string; isYou: boolean } | null;
     /** Shared turn: the second partner receiving half. */
@@ -148,6 +156,9 @@ export interface CircleDetail extends CircleSummary {
       recordedAt: string | null;
       verifiedAt: string | null;
       dueMinor: number;
+      /** Late fee charged on this payment (not waived), and its entry. */
+      lateFeeMinor: number | null;
+      lateFeeEntryId: string | null;
     }[];
     totals: {
       verified: Total;
@@ -157,6 +168,8 @@ export interface CircleDetail extends CircleSummary {
       /** Slots paying this cycle; sharesDue × unit = expectedMinor. */
       sharesDue: number;
       expectedMinor: number;
+      /** Late fees on verified / recorded payments; they go into the pot. */
+      lateFees: { verified: Total; awaiting: Total };
     };
   };
 }
@@ -223,4 +236,10 @@ export interface PayTo {
   };
   /** A shared turn I receive: my half of the verified pot so far. */
   myShareMinor: number | null;
+  /**
+   * Paying after the grace period: the late fee on top of amount (halved
+   * per partner of a shared turn). Receiving or handing over: the verified
+   * late fees in the pot so far. Null when there is none.
+   */
+  lateFee: Total | null;
 }

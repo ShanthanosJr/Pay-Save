@@ -10,7 +10,13 @@ import '../../core/circles/circle_models.dart';
 import '../../core/circles/circles_providers.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/validation/input_formatters.dart';
 import '../../core/widgets/ps_button.dart';
+import '../../core/widgets/ps_list_row.dart';
+import '../../core/widgets/ps_picker_field.dart';
+import '../../core/widgets/ps_sheet.dart';
+import '../../core/widgets/ps_text_field.dart';
+import '../auth/widgets/error_banner.dart';
 import '../../core/widgets/ps_card.dart';
 import '../../core/widgets/ps_icon_badge.dart';
 import '../../core/widgets/ps_section.dart';
@@ -481,6 +487,8 @@ class _AgreementCardState extends ConsumerState<AgreementCard> {
           ? l10n.agreementTermViaOrganizer
           : l10n.agreementTermDirect,
       if (s.firstDueDate != null) l10n.agreementTermFirstDue(longDate(l10n, s.firstDueDate!)),
+      if (s.graceDays > 0) l10n.agreementTermGrace(s.graceDays),
+      if (s.lateFeeMinor > 0) l10n.agreementTermLateFee(formatLkr(s.lateFeeMinor)),
       l10n.agreementTermRecord,
       l10n.agreementTermApp,
     ];
@@ -541,5 +549,164 @@ class _AgreementCardState extends ConsumerState<AgreementCard> {
         ],
       ]),
     );
+  }
+}
+
+/// "Late payments: 3 days after the due date · late fee LKR 200". The
+/// organizer edits it while the circle is a draft; it is part of the terms.
+class LateRulesRow extends ConsumerWidget {
+  const LateRulesRow({super.key, required this.detail, this.editable = false});
+
+  final CircleDetail detail;
+  final bool editable;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return PsListRow(
+      icon: Icons.schedule_rounded,
+      title: l10n.lateRulesTitle,
+      subtitle: lateRulesText(l10n, detail.summary),
+      showChevron: editable,
+      onTap: editable ? () => showLateRulesSheet(context, detail) : null,
+    );
+  }
+}
+
+String lateRulesText(AppLocalizations l10n, CircleSummary s) {
+  if (s.graceDays == 0 && s.lateFeeMinor == 0) return l10n.lateRulesNone;
+  if (s.lateFeeMinor == 0) return l10n.graceDaysOption(s.graceDays);
+  return l10n.lateRulesSummary(l10n.graceDaysOption(s.graceDays), formatLkr(s.lateFeeMinor));
+}
+
+Future<void> showLateRulesSheet(BuildContext context, CircleDetail detail) {
+  final l10n = AppLocalizations.of(context);
+  return showPsSheet<void>(
+    context: context,
+    title: l10n.lateRulesTitle,
+    subtitle: l10n.lateFeeHelp,
+    builder: (_) => _LateRulesBody(detail: detail),
+  );
+}
+
+class _LateRulesBody extends ConsumerStatefulWidget {
+  const _LateRulesBody({required this.detail});
+
+  final CircleDetail detail;
+
+  @override
+  ConsumerState<_LateRulesBody> createState() => _LateRulesBodyState();
+}
+
+class _LateRulesBodyState extends ConsumerState<_LateRulesBody> {
+  final _form = GlobalKey<FormState>();
+  late final _grace = TextEditingController();
+  late final _fee = TextEditingController(
+    text: widget.detail.summary.lateFeeMinor == 0 ? '' : '${widget.detail.summary.lateFeeMinor ~/ 100}',
+  );
+  late int _graceDays = widget.detail.summary.graceDays;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _grace.text = AppLocalizations.of(context).graceDaysOption(_graceDays);
+  }
+
+  @override
+  void dispose() {
+    _grace.dispose();
+    _fee.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context);
+    final nav = Navigator.of(context);
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(circlesApiProvider).setLateRules(
+            widget.detail.id,
+            graceDays: _graceDays,
+            lateFeeMinor: RupeeInputFormatter.parse(_fee.text) * 100,
+          );
+      refreshCircle(ref, widget.detail.id);
+      nav.pop();
+    } catch (e) {
+      if (mounted) setState(() => _error = messageFor(l10n, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Form(
+      key: _form,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        LateRulesFields(
+          graceController: _grace,
+          feeController: _fee,
+          unitMinor: widget.detail.summary.contributionMinor,
+          onGracePicked: (n) => setState(() => _graceDays = n),
+        ),
+        if (_error != null) ...[const SizedBox(height: 12), ErrorBanner(_error!)],
+        const SizedBox(height: 16),
+        PsButton(label: l10n.saveChanges, loading: _busy, onPressed: _save),
+      ]),
+    );
+  }
+}
+
+/// Grace period picker and optional late fee, shared by create and draft.
+class LateRulesFields extends StatelessWidget {
+  const LateRulesFields({
+    super.key,
+    required this.graceController,
+    required this.feeController,
+    required this.unitMinor,
+    required this.onGracePicked,
+  });
+
+  final TextEditingController graceController;
+  final TextEditingController feeController;
+
+  /// The contribution; a fee may not exceed it.
+  final int unitMinor;
+  final ValueChanged<int> onGracePicked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      PsPickerField<int>(
+        label: l10n.graceLabel,
+        sheetTitle: l10n.graceDaysPickerTitle,
+        controller: graceController,
+        options: [for (var n = 0; n <= 14; n++) n],
+        optionLabel: l10n.graceDaysOption,
+        valueText: l10n.graceDaysOption,
+        onPicked: onGracePicked,
+      ),
+      const SizedBox(height: 16),
+      PsTextField(
+        label: l10n.lateFeeLabel,
+        hint: l10n.amountHint,
+        controller: feeController,
+        prefixText: 'LKR ',
+        keyboardType: TextInputType.number,
+        inputFormatters: [RupeeInputFormatter()],
+        validator: (v) {
+          final fee = RupeeInputFormatter.parse(v ?? '') * 100;
+          return fee > unitMinor ? l10n.errInvalidLateFee : null;
+        },
+      ),
+    ]);
   }
 }

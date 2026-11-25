@@ -2742,5 +2742,85 @@
     }
   },
   "errSharedSlot": "This member shares a slot. Stop sharing it first, or choose members who hold exactly one slot.",
-  "errAmountCannotSplit": "This contribution cannot be split into equal halves."
+  "errAmountCannotSplit": "This contribution cannot be split into equal halves.",
+  "lateRulesTitle": "Late payments",
+  "graceLabel": "Grace period",
+  "graceDaysOption": "{count, plural, =0{No grace period} =1{1 day after the due date} other{{count} days after the due date}}",
+  "@graceDaysOption": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "graceDaysPickerTitle": "How long after the due date can members still pay?",
+  "lateFeeLabel": "Late fee (optional)",
+  "lateFeeHelp": "Added to a payment recorded after the grace period. It goes into that cycle's pot, never to Pay&Save.",
+  "lateRulesSummary": "{grace} · late fee {fee}",
+  "@lateRulesSummary": {
+    "placeholders": {
+      "grace": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "lateRulesNone": "No grace period or late fee",
+  "lateFeeWord": "Late fee",
+  "lateFeeOnTop": "Plus late fee {amount}",
+  "@lateFeeOnTop": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "graceUntilLine": "Grace period until {date}",
+  "@graceUntilLine": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "agreementTermGrace": "{count, plural, =1{A payment is overdue 1 day after its due date.} other{A payment is overdue {count} days after its due date.}}",
+  "@agreementTermGrace": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agreementTermLateFee": "A payment recorded after that adds a late fee of {amount}, which goes into that cycle's pot.",
+  "@agreementTermLateFee": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "waiveLateFee": "Waive late fee",
+  "waiveLateFeeTitle": "Waive the late fee?",
+  "waiveLateFeeBody": "Everyone in the circle will see that the fee was waived and why.",
+  "waiveReasonHint": "e.g. The bank was closed",
+  "lateFeeWaivedToast": "Late fee waived",
+  "waivedWord": "Waived",
+  "entryLateFee": "Late fee",
+  "lateFeesArithmetic": "{count} late fees × {unit} = {total}",
+  "@lateFeesArithmetic": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "errInvalidLateFee": "A late fee is whole rupees and at most one contribution."
 }

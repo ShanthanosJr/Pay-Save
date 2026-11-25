@@ -267,7 +267,16 @@ class _ActiveHome extends ConsumerWidget {
         : switch (status) {
       ContributionStatus.due || ContributionStatus.overdue => (
           l10n.contributionDueTitle,
-          '${l10n.cycleOf(cycle.number, s.plannedCycles)} · $dueText2',
+          [
+            '${l10n.cycleOf(cycle.number, s.plannedCycles)} · $dueText2',
+            if (cycle.myLateFeeMinor > 0) l10n.lateFeeOnTop(formatLkr(cycle.myLateFeeMinor)),
+            // past the due date but still inside the grace period
+            if (cycle.graceUntil != null &&
+                cycle.myLateFeeMinor == 0 &&
+                daysUntil(cycle.dueDate) < 0 &&
+                daysUntil(cycle.graceUntil!) >= 0)
+              l10n.graceUntilLine(shortDate(l10n, cycle.graceUntil!)),
+          ].join('\n'),
           PsButton(
             label: l10n.payNow,
             icon: Icons.arrow_outward_rounded,

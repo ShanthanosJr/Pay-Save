@@ -146,6 +146,22 @@ class _PayeeCardState extends State<_PayeeCard> {
               ],
             ),
           ),
+          if (p.lateFee != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: handOver
+                  ? PsArithmeticRow(
+                      summary: l10n.lateFeesArithmetic(
+                        p.lateFee!.count,
+                        formatMinor(p.lateFee!.unitMinor),
+                        formatMinor(p.lateFee!.totalMinor),
+                      ),
+                    )
+                  : Text(
+                      l10n.lateFeeOnTop(formatLkr(p.lateFee!.totalMinor)),
+                      style: AppText.label.copyWith(color: AppColors.warning),
+                    ),
+            ),
           if (handOver)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),

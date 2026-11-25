@@ -68,7 +68,15 @@ export class CirclesController {
   @Patch(':id')
   @CircleRole('organizer')
   settings(@CurrentMembership() m: Membership, @Body() dto: CircleSettingsDto) {
-    return this.circles.updateSettings(m, dto.collectionMode, dto.firstDueDate);
+    return this.circles.updateSettings(
+      m,
+      dto.collectionMode,
+      dto.firstDueDate,
+      {
+        graceDays: dto.graceDays,
+        lateFeeMinor: dto.lateFeeMinor,
+      },
+    );
   }
 
   /** Which of my payment methods this circle may see. */

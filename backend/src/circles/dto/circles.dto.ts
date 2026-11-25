@@ -47,6 +47,20 @@ export class CreateCircleDto {
   @IsIn(INTERVALS)
   interval!: CircleInterval;
 
+  /** Days after the due date before a payment counts as overdue. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(14)
+  graceDays?: number;
+
+  /** Flat late fee in whole rupees, at most one contribution; 0 = none. */
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  lateFeeMinor?: number;
+
   /** Every N days; required when interval is 'custom', otherwise absent. */
   @IsOptional()
   @IsInt()
@@ -79,6 +93,18 @@ export class CircleSettingsDto {
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   firstDueDate?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(14)
+  graceDays?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100_000_000)
+  lateFeeMinor?: number;
 }
 
 export class InvitePalsDto {

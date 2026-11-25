@@ -17,7 +17,9 @@ export type LedgerEntryType =
   | 'cycle_closed'
   | 'agreement_signed'
   | 'payout_confirmed'
-  | 'circle_cancelled';
+  | 'circle_cancelled'
+  /** A payment recorded after the grace period; targets the contribution. */
+  | 'late_fee';
 
 export interface AppendInput {
   circleId: string;

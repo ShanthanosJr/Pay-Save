@@ -4,7 +4,10 @@ import { AppException } from '../common/errors/app.exception';
 import { forbiddenRole } from '../circles/circle-role.guard';
 import type { Membership } from '../circles/circle-role.guard';
 import { CirclesRepository } from '../circles/circles.repository';
-import { CirclesService } from '../circles/circles.service';
+import { CirclesService, lateFeeApplies } from '../circles/circles.service';
+import { CLOCK } from '../common/clock/clock';
+import type { Clock } from '../common/clock/clock';
+import { localDate } from '../circles/domain/schedule';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PG_POOL } from '../database/database.module';
 import { isUuid, toInt, withTransaction } from '../database/transaction';
@@ -28,7 +31,14 @@ export interface VerifyQueueItem {
   receiptReference: string | null;
   recordedAt: string;
   actorName: string;
+  /** Late fee paid with it (CF-CE-04); verifying the payment verifies both. */
+  lateFeeMinor: number | null;
+  /** The fee's own entry, for the organizer to waive it. */
+  lateFeeEntryId: string | null;
 }
+
+/** A device may have saved a payment offline; its time counts only if recent. */
+const OFFLINE_GRACE_MS = 72 * 3_600_000;
 
 const conflict = (code: string, message: string) =>
   new AppException(409, code, message);
@@ -41,6 +51,7 @@ export class ContributionsService {
     private readonly repo: CirclesRepository,
     private readonly ledger: LedgerService,
     private readonly notifications: NotificationsService,
+    @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   /** Idempotent on (circle, clientEntryId): a replay returns the original with created=false. */
@@ -115,12 +126,42 @@ export class ContributionsService {
         clientEntryId: dto.clientEntryId,
         deviceCreatedAt: dto.deviceCreatedAt ?? null,
       });
+      // After the grace period a flat late fee goes into this cycle's pot.
+      // A payment saved offline counts from when the phone saved it, if
+      // that is within the last 72 hours; otherwise from now.
+      const now = this.clock.now();
+      const device = dto.deviceCreatedAt ? new Date(dto.deviceCreatedAt) : null;
+      const paidAt =
+        device &&
+        device <= now &&
+        now.getTime() - device.getTime() <= OFFLINE_GRACE_MS
+          ? device
+          : now;
+      let lateFeeMinor: number | null = null;
+      if (lateFeeApplies(circle, cycle.dueDate, localDate(paidAt))) {
+        lateFeeMinor = circle.lateFeeMinor;
+        await this.ledger.append(tx, {
+          circleId: circle.id,
+          cycleId: cycle.id,
+          type: 'late_fee',
+          subjectUserId,
+          actorUserId: m.userId,
+          amountMinor: lateFeeMinor,
+          targetEntryId: id,
+          payload: {
+            dueDate: cycle.dueDate,
+            graceDays: circle.graceDays,
+            paidOn: localDate(paidAt),
+          },
+        });
+      }
       const entry = await this.ledger.getEntry(tx, circle.id, id);
       const about = {
         entryId: id,
         reference: entry.reference,
         cycleNumber: cycle.number,
         amountMinor,
+        lateFeeMinor,
         subjectUserId,
       };
       await this.notifications.notify(
@@ -213,6 +254,52 @@ export class ContributionsService {
     });
   }
 
+  /**
+   * Organizer waives a late fee with a reason while the cycle is open. A
+   * correction entry points at the fee; the fee entry itself never changes.
+   */
+  waiveLateFee(
+    m: Membership,
+    entryId: string,
+    reason: string,
+  ): Promise<{ entry: LedgerEntry }> {
+    return withTransaction(this.pool, async (tx) => {
+      await this.circles.lock(tx, m.circleId);
+      const fee = isUuid(entryId)
+        ? await this.ledger.getEntry(tx, m.circleId, entryId).catch(() => null)
+        : null;
+      if (!fee || fee.type !== 'late_fee')
+        throw new AppException(404, 'ENTRY_NOT_FOUND', 'Entry not found');
+      const { rows } = await tx.query<{
+        waived: boolean;
+        open: boolean;
+        cycle_id: string;
+      }>(
+        `SELECT (SELECT cycle_id FROM ledger_entries WHERE id = $1) AS cycle_id,
+                EXISTS (SELECT 1 FROM ledger_entries
+                        WHERE entry_type = 'correction' AND target_entry_id = $1) AS waived,
+                EXISTS (SELECT 1 FROM ledger_entries e JOIN cycles cy ON cy.id = e.cycle_id
+                        WHERE e.id = $1 AND cy.status = 'open') AS open`,
+        [fee.id],
+      );
+      if (rows[0].waived)
+        throw conflict('ENTRY_CORRECTED', 'This fee was already waived');
+      if (!rows[0].open) throw conflict('CYCLE_CLOSED', 'This cycle is closed');
+      const id = await this.ledger.append(tx, {
+        circleId: m.circleId,
+        cycleId: rows[0].cycle_id,
+        type: 'correction',
+        subjectUserId: fee.subjectUserId,
+        actorUserId: m.userId,
+        targetEntryId: fee.id,
+        amountMinor: -(fee.amountMinor ?? 0),
+        note: reason,
+        payload: { kind: 'late_fee_waived' },
+      });
+      return { entry: await this.ledger.getEntry(tx, m.circleId, id) };
+    });
+  }
+
   async verifyQueue(m: Membership): Promise<{ items: VerifyQueueItem[] }> {
     const { rows } = await this.pool.query<{
       id: string;
@@ -226,10 +313,12 @@ export class ContributionsService {
       receipt_reference: string | null;
       created_at: Date;
       actor_name: string;
+      late_fee_minor: string | null;
+      late_fee_entry_id: string | null;
     }>(
       `SELECT e.id, e.reference, s.cycle_number, e.subject_user_id, su.display_name AS subject_name,
               e.amount_minor, e.method, e.method_provider, e.receipt_reference, e.created_at,
-              au.display_name AS actor_name
+              au.display_name AS actor_name, s.late_fee_minor, s.late_fee_entry_id
        FROM v_cycle_member_status s
        JOIN ledger_entries e ON e.id = s.contribution_id
        JOIN users su ON su.id = e.subject_user_id
@@ -251,6 +340,9 @@ export class ContributionsService {
         receiptReference: r.receipt_reference,
         recordedAt: r.created_at.toISOString(),
         actorName: r.actor_name,
+        lateFeeMinor:
+          r.late_fee_minor === null ? null : toInt(r.late_fee_minor),
+        lateFeeEntryId: r.late_fee_entry_id,
       })),
     };
   }

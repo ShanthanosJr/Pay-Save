@@ -57,6 +57,8 @@ String messageFor(AppLocalizations l10n, Object error) {
       return l10n.errSharedSlot;
     case 'AMOUNT_CANNOT_SPLIT':
       return l10n.errAmountCannotSplit;
+    case 'INVALID_LATE_FEE':
+      return l10n.errInvalidLateFee;
     case 'PAYOUT_DETAILS_MISSING':
       return l10n.errPayoutMissingStart;
     case 'PAYOUT_METHOD_IN_USE':

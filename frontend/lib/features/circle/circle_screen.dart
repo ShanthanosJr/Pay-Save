@@ -116,6 +116,10 @@ class _CircleBody extends StatelessWidget {
           ]),
         ),
       ),
+      if (s.status != CircleStatus.draft && (s.graceDays > 0 || s.lateFeeMinor > 0)) ...[
+        const SizedBox(height: AppSpace.m),
+        LateRulesRow(detail: detail),
+      ],
       const SizedBox(height: AppSpace.xxxl),
       switch (s.status) {
         CircleStatus.draft => _DraftSetup(detail: detail),
@@ -339,6 +343,8 @@ class _DraftSetupState extends ConsumerState<_DraftSetup> {
       ],
       const SizedBox(height: AppSpace.xxl),
       CollectionModeSelector(detail: d),
+      const SizedBox(height: AppSpace.l),
+      LateRulesRow(detail: d, editable: organizer && !_busy),
       const SizedBox(height: AppSpace.xxl),
       PsSectionHeader(title: organizer && !lottery ? l10n.turnOrderSetupTitle : l10n.circleMembers),
       Text(
@@ -649,6 +655,8 @@ class _MemberRow extends StatelessWidget {
                 reference: status!.reference ?? '',
                 subjectName: member.displayName,
                 amountMinor: status!.dueMinor ?? s.contributionMinor * member.slots,
+                lateFeeMinor: status!.lateFeeMinor,
+                lateFeeEntryId: status!.lateFeeEntryId,
                 cycleNumber: current.number,
                 method: status!.method,
                 recordedAt: status!.recordedAt,
@@ -668,6 +676,8 @@ class _MemberRow extends StatelessWidget {
               cycleNumber: current.number,
               subject: member,
               amountMinor: status!.dueMinor,
+              // overdue means the grace period has passed: the fee applies
+              lateFeeMinor: st == ContributionStatus.overdue ? s.lateFeeMinor : 0,
             );
       }
     }

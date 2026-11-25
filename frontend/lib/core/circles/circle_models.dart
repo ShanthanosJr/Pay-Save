@@ -34,6 +34,9 @@ enum LedgerType {
   agreementSigned,
   payoutConfirmed,
 
+  /// A payment recorded after the grace period (CF-CE-04); targets it.
+  lateFee,
+
   /// A type this version of the app does not know yet.
   unknown,
 }
@@ -123,6 +126,8 @@ class CurrentCycleSummary {
     this.recipientPartner,
     this.myContribution,
     this.myDueMinor,
+    this.graceUntil,
+    this.myLateFeeMinor = 0,
   });
 
   final int number;
@@ -141,6 +146,12 @@ class CurrentCycleSummary {
   /// servers before slots existed; use [CircleSummary.myDueMinor].
   final int? myDueMinor;
 
+  /// Last day to pay without being overdue (due date + grace days).
+  final DateTime? graceUntil;
+
+  /// Late fee on my payment: charged, or due now if I pay after grace.
+  final int myLateFeeMinor;
+
   factory CurrentCycleSummary.fromJson(Map<String, dynamic> j) => CurrentCycleSummary(
         number: _int(j['number']),
         dueDate: _date(j['dueDate']),
@@ -153,6 +164,8 @@ class CurrentCycleSummary {
             ? null
             : MyContribution.fromJson(j['myContribution'] as Map<String, dynamic>),
         myDueMinor: j['myDueMinor'] == null ? null : _int(j['myDueMinor']),
+        graceUntil: j['graceUntil'] == null ? null : _date(j['graceUntil']),
+        myLateFeeMinor: _int(j['myLateFeeMinor'] ?? 0),
       );
 }
 
@@ -170,6 +183,8 @@ class CircleSummary {
     required this.plannedCycles,
     required this.memberCount,
     this.intervalDays,
+    this.graceDays = 0,
+    this.lateFeeMinor = 0,
     required this.firstDueDate,
     this.myTurn,
     this.myTurns = const [],
@@ -189,6 +204,12 @@ class CircleSummary {
 
   /// Days between due dates; set only when [interval] is custom.
   final int? intervalDays;
+
+  /// Days after the due date before a payment is overdue.
+  final int graceDays;
+
+  /// Flat fee on a payment recorded after the grace period; 0 = none.
+  final int lateFeeMinor;
   final TurnRule turnRule;
   final int plannedCycles;
   final int memberCount;
@@ -217,6 +238,8 @@ class CircleSummary {
         contributionMinor: _int(j['contributionMinor']),
         interval: _enum(CircleInterval.values, j['interval'], CircleInterval.monthly),
         intervalDays: j['intervalDays'] == null ? null : _int(j['intervalDays']),
+        graceDays: _int(j['graceDays'] ?? 0),
+        lateFeeMinor: _int(j['lateFeeMinor'] ?? 0),
         turnRule: _enum(TurnRule.values, j['turnRule'], TurnRule.fixed),
         plannedCycles: _int(j['plannedCycles']),
         memberCount: _int(j['memberCount'] ?? 0),
@@ -340,11 +363,17 @@ class CycleMemberStatus {
     this.recordedAt,
     this.verifiedAt,
     this.dueMinor,
+    this.lateFeeMinor,
+    this.lateFeeEntryId,
   });
 
   final String userId;
   final String displayName;
   final ContributionStatus status;
+
+  /// Late fee charged on this payment (not waived), and its entry.
+  final int? lateFeeMinor;
+  final String? lateFeeEntryId;
 
   /// What this member owes this cycle (unit × slots); null from older servers.
   final int? dueMinor;
@@ -364,6 +393,8 @@ class CycleMemberStatus {
         recordedAt: _ts(j['recordedAt']),
         verifiedAt: _ts(j['verifiedAt']),
         dueMinor: j['dueMinor'] == null ? null : _int(j['dueMinor']),
+        lateFeeMinor: j['lateFeeMinor'] == null ? null : _int(j['lateFeeMinor']),
+        lateFeeEntryId: j['lateFeeEntryId'] as String?,
       );
 }
 
@@ -376,7 +407,11 @@ class CycleTotals {
     required this.membersDue,
     required this.expectedMinor,
     int? sharesDue,
+    this.lateFeesVerified,
   }) : sharesDue = sharesDue ?? membersDue;
+
+  /// Late fees on verified payments; they go into the pot.
+  final Total? lateFeesVerified;
 
   final Total verified;
   final Total awaiting;
@@ -402,6 +437,9 @@ class CycleTotals {
       membersDue: _int(j['membersDue']),
       expectedMinor: _int(j['expectedMinor']),
       sharesDue: j['sharesDue'] == null ? null : _int(j['sharesDue']),
+      lateFeesVerified: (j['lateFees'] as Map?)?['verified'] == null
+          ? null
+          : Total.fromJson((j['lateFees'] as Map)['verified'] as Map<String, dynamic>),
     );
   }
 }
@@ -682,6 +720,7 @@ class PayTo {
     this.recentChange,
     this.alsoPay,
     this.myShareMinor,
+    this.lateFee,
   });
 
   final int cycleNumber;
@@ -704,6 +743,10 @@ class PayTo {
   /// A shared turn I receive: my half of the verified pot so far.
   final int? myShareMinor;
 
+  /// Paying late: the fee on top of [amount]. Receiving or handing over:
+  /// the verified late fees in the pot so far.
+  final Total? lateFee;
+
   /// The same card for the second partner of a shared turn.
   PayTo forSecondPayee() => PayTo(
         cycleNumber: cycleNumber,
@@ -715,6 +758,7 @@ class PayTo {
         reference: reference,
         methods: alsoPay!.methods,
         recentChange: alsoPay!.recentChange,
+        lateFee: lateFee,
       );
 
   factory PayTo.fromJson(Map<String, dynamic> j) => PayTo(
@@ -731,6 +775,7 @@ class PayTo {
             : PayoutChange.fromJson(j['recentChange'] as Map<String, dynamic>),
         alsoPay: j['alsoPay'] == null ? null : SecondPayee.fromJson(j['alsoPay'] as Map<String, dynamic>),
         myShareMinor: j['myShareMinor'] == null ? null : _int(j['myShareMinor']),
+        lateFee: j['lateFee'] == null ? null : Total.fromJson(j['lateFee'] as Map<String, dynamic>),
       );
 }
 
@@ -851,12 +896,18 @@ class VerifyItem {
     this.method,
     this.provider,
     this.receiptReference,
+    this.lateFeeMinor,
+    this.lateFeeEntryId,
   });
 
   final String entryId;
   final String reference;
   final int cycleNumber;
   final String subjectUserId;
+
+  /// Late fee paid with it; verifying the payment verifies both.
+  final int? lateFeeMinor;
+  final String? lateFeeEntryId;
   final String subjectName;
   final int amountMinor;
   final DateTime recordedAt;
@@ -877,5 +928,7 @@ class VerifyItem {
         method: j['method'] == null ? null : _enum(PaymentMethod.values, j['method'], PaymentMethod.cash),
         provider: j['provider'] as String?,
         receiptReference: j['receiptReference'] as String?,
+        lateFeeMinor: j['lateFeeMinor'] == null ? null : _int(j['lateFeeMinor']),
+        lateFeeEntryId: j['lateFeeEntryId'] as String?,
       );
 }

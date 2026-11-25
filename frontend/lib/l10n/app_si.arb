@@ -3961,5 +3961,93 @@
   "errAmountCannotSplit": "මෙම දායකත්වය සමාන භාග දෙකකට බෙදිය නොහැක.",
   "@errAmountCannotSplit": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateRulesTitle": "ප්‍රමාද ගෙවීම්",
+  "@lateRulesTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "graceLabel": "සහන කාලය",
+  "@graceLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "graceDaysOption": "{count, plural, =0{සහන කාලයක් නැත} =1{නියමිත දිනයෙන් දින 1කට පසු} other{නියමිත දිනයෙන් දින {count}කට පසු}}",
+  "@graceDaysOption": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "graceDaysPickerTitle": "නියමිත දිනයෙන් පසු සාමාජිකයන්ට තවමත් කොපමණ කලක් ගෙවිය හැකිද?",
+  "@graceDaysPickerTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeeLabel": "ප්‍රමාද ගාස්තුව (විකල්ප)",
+  "@lateFeeLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeeHelp": "සහන කාලයෙන් පසු සටහන් කරන ගෙවීමකට එකතු වේ. එය එම චක්‍රයේ මුදලට යයි, කිසි විටෙක Pay&Save වෙත නොවේ.",
+  "@lateFeeHelp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateRulesSummary": "{grace} · ප්‍රමාද ගාස්තුව {fee}",
+  "@lateRulesSummary": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateRulesNone": "සහන කාලයක් හෝ ප්‍රමාද ගාස්තුවක් නැත",
+  "@lateRulesNone": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeeWord": "ප්‍රමාද ගාස්තුව",
+  "@lateFeeWord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeeOnTop": "ප්‍රමාද ගාස්තුව {amount} ද සමඟ",
+  "@lateFeeOnTop": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "graceUntilLine": "{date} දක්වා සහන කාලය",
+  "@graceUntilLine": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermGrace": "{count, plural, =1{ගෙවීමක් නියමිත දිනයෙන් දින 1කට පසු ප්‍රමාද වේ.} other{ගෙවීමක් නියමිත දිනයෙන් දින {count}කට පසු ප්‍රමාද වේ.}}",
+  "@agreementTermGrace": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermLateFee": "ඉන් පසු සටහන් කරන ගෙවීමකට {amount} ප්‍රමාද ගාස්තුවක් එකතු වන අතර, එය එම චක්‍රයේ මුදලට යයි.",
+  "@agreementTermLateFee": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "waiveLateFee": "ප්‍රමාද ගාස්තුව අත්හරින්න",
+  "@waiveLateFee": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "waiveLateFeeTitle": "ප්‍රමාද ගාස්තුව අත්හරින්නද?",
+  "@waiveLateFeeTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "waiveLateFeeBody": "ගාස්තුව අත්හැරි බව සහ හේතුව සීට්ටුවේ සැමට පෙනේ.",
+  "@waiveLateFeeBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "waiveReasonHint": "උදා. බැංකුව වසා තිබුණි",
+  "@waiveReasonHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeeWaivedToast": "ප්‍රමාද ගාස්තුව අත්හරින ලදී",
+  "@lateFeeWaivedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "waivedWord": "අත්හරින ලදී",
+  "@waivedWord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryLateFee": "ප්‍රමාද ගාස්තුව",
+  "@entryLateFee": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeesArithmetic": "ප්‍රමාද ගාස්තු {count} × {unit} = {total}",
+  "@lateFeesArithmetic": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errInvalidLateFee": "ප්‍රමාද ගාස්තුවක් සම්පූර්ණ රුපියල් වලින් වන අතර එක් දායකත්වයකට වඩා වැඩි නොවේ.",
+  "@errInvalidLateFee": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

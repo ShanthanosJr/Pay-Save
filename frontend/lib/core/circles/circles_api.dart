@@ -35,6 +35,8 @@ class CirclesApi {
     required int plannedCycles,
     required DateTime firstDueDate,
     int? intervalDays,
+    int graceDays = 0,
+    int lateFeeMinor = 0,
     CollectionMode collectionMode = CollectionMode.directToRecipient,
   }) =>
       _call(() => _detail(_dio.post('/circles', data: {
@@ -43,6 +45,8 @@ class CirclesApi {
             'contributionMinor': contributionMinor,
             'interval': wireName(interval),
             if (interval == CircleInterval.custom) 'intervalDays': intervalDays,
+            if (graceDays > 0) 'graceDays': graceDays,
+            if (lateFeeMinor > 0) 'lateFeeMinor': lateFeeMinor,
             'turnRule': wireName(turnRule),
             'plannedCycles': plannedCycles,
             'firstDueDate': DateFormat('yyyy-MM-dd').format(firstDueDate),
@@ -128,6 +132,14 @@ class CirclesApi {
   /// A [reason] is required once the circle is running.
   Future<CircleDetail> removeMember(String id, String userId, {String? reason}) =>
       _call(() => _detail(_dio.post('/circles/$id/members/$userId/remove', data: {'reason': ?reason})));
+
+  /// Organizer, draft only: grace period and late fee (CF-CE-04).
+  Future<CircleDetail> setLateRules(String id, {required int graceDays, required int lateFeeMinor}) =>
+      _call(() => _detail(_dio.patch('/circles/$id', data: {'graceDays': graceDays, 'lateFeeMinor': lateFeeMinor})));
+
+  /// Organizer: waive a late fee while the cycle is open; everyone sees why.
+  Future<void> waiveLateFee(String circleId, String entryId, String reason) =>
+      _call(() => _dio.post('/circles/$circleId/late-fees/$entryId/waive', data: {'reason': reason}));
 
   /// Organizer, draft only: how many slots (turns) a member holds, 1 to 5.
   Future<CircleDetail> setSlots(String id, String userId, int slots) =>

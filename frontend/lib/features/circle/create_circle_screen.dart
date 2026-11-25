@@ -21,7 +21,7 @@ import '../../core/widgets/ps_text_field.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/widgets/auth_scaffold.dart';
 import '../auth/widgets/error_banner.dart';
-import 'circle_setup.dart' show CollectionModeExplainer;
+import 'circle_setup.dart' show CollectionModeExplainer, LateRulesFields;
 
 /// FR-04: create a circle in three steps; the turn rule is asked once (U-03).
 class CreateCircleScreen extends ConsumerStatefulWidget {
@@ -39,6 +39,10 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
   final _members = TextEditingController(text: '6');
   final _intervalText = TextEditingController();
   final _intervalDays = TextEditingController(text: '10');
+  final _grace = TextEditingController();
+  final _lateFee = TextEditingController();
+  final _form3 = GlobalKey<FormState>();
+  int _graceDays = 0;
   int _step = 1;
   CircleInterval _interval = CircleInterval.monthly;
   TurnRule _rule = TurnRule.fixed;
@@ -54,6 +58,8 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
     _members.dispose();
     _intervalText.dispose();
     _intervalDays.dispose();
+    _grace.dispose();
+    _lateFee.dispose();
     super.dispose();
   }
 
@@ -62,6 +68,7 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
     super.didChangeDependencies();
     // the picker shows the stored text, so keep it in the current language
     _intervalText.text = intervalLabel(AppLocalizations.of(context), _interval);
+    _grace.text = AppLocalizations.of(context).graceDaysOption(_graceDays);
   }
 
   int get _amountMinor => RupeeInputFormatter.parse(_amount.text) * 100;
@@ -87,6 +94,7 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
 
   Future<void> _create() async {
     final l10n = AppLocalizations.of(context);
+    if (!(_form3.currentState?.validate() ?? true)) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -97,6 +105,8 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
             contributionMinor: _amountMinor,
             interval: _interval,
             intervalDays: _days,
+            graceDays: _graceDays,
+            lateFeeMinor: RupeeInputFormatter.parse(_lateFee.text) * 100,
             turnRule: _rule,
             collectionMode: _mode,
             plannedCycles: _memberCount,
@@ -259,6 +269,21 @@ class _CreateCircleScreenState extends ConsumerState<CreateCircleScreen> {
       ),
       const SizedBox(height: 8),
       CollectionModeExplainer(mode: _mode),
+      const SizedBox(height: 12),
+      PsGroupLabel(l10n.lateRulesTitle),
+      Form(
+        key: _form3,
+        child: LateRulesFields(
+          graceController: _grace,
+          feeController: _lateFee,
+          unitMinor: _amountMinor,
+          onGracePicked: (n) => setState(() => _graceDays = n),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: Text(l10n.lateFeeHelp, style: AppText.caption),
+      ),
       const SizedBox(height: 12),
       PsArithmeticRow(
         summary: l10n.createSummary(

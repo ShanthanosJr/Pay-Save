@@ -289,6 +289,44 @@ void main() {
     expect(find.text('Kamala Silva & Ruwan Perera'), findsNothing);
   });
 
+  testWidgets('Create circle with a grace period and a late fee', (tester) async {
+    final api = await pumpSignedIn(tester, FakeSeed.none);
+    await tapButton(tester, 'Create a circle');
+    await tester.enterText(find.byType(TextFormField).at(0), 'Strict Seettu');
+    await tester.enterText(find.byType(TextFormField).at(1), '5000');
+    await tapButton(tester, 'Continue');
+    await tapButton(tester, 'Continue');
+
+    expect(find.text('Late payments'), findsOneWidget);
+    final grace = find.widgetWithText(TextFormField, 'No grace period');
+    await tester.ensureVisible(grace);
+    await tester.pumpAndSettle();
+    await tester.tap(grace);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('3 days after the due date'));
+    await tester.pumpAndSettle();
+    expect(find.text('Late fee (optional)'), findsOneWidget);
+    // the fee is the last field of the last step
+    final fee = find.byType(TextFormField).last;
+    await tester.enterText(fee, '6000');
+    await tapButton(tester, 'Create circle');
+    // a fee above one contribution is refused before anything is sent
+    expect(find.text('A late fee is whole rupees and at most one contribution.'), findsOneWidget);
+    expect(api.calls, isEmpty);
+
+    await tester.enterText(fee, '200');
+    await tapButton(tester, 'Create circle');
+    expect(api.calls.single, endsWith(':late=3/20000'));
+  });
+
+  testWidgets('A member paying after the grace period sees the late fee', (tester) async {
+    await pumpSignedIn(tester, FakeSeed.activeMember, setup: (api) => api.myLateFeeMinor = 20000);
+    expect(find.textContaining('Plus late fee LKR 200'), findsOneWidget);
+    await tapButton(tester, 'Pay now');
+    expect(find.text('Late fee'), findsOneWidget);
+    expect(find.text('LKR 200'), findsOneWidget);
+  });
+
   testWidgets('A member with two slots sees what they owe with its arithmetic', (tester) async {
     await pumpSignedIn(
       tester,

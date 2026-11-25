@@ -19,6 +19,10 @@ export interface CircleRecord {
   interval: CircleInterval;
   /** Days between due dates; set only when interval is 'custom'. */
   intervalDays: number | null;
+  /** Days after the due date before a payment is overdue (CF-CE-04). */
+  graceDays: number;
+  /** Flat fee for a payment recorded after the grace period; 0 = none. */
+  lateFeeMinor: number;
   turnRule: TurnRule;
   plannedCycles: number;
   status: CircleStatus;
@@ -71,6 +75,9 @@ export interface MemberStatusRecord {
   verifiedAt: Date | null;
   /** What they owe this cycle: unit × slots, or 0 while they receive. */
   dueMinor: number;
+  /** Late fee charged on their payment, if any (not waived). */
+  lateFeeEntryId: string | null;
+  lateFeeMinor: number | null;
 }
 
 /**
@@ -84,6 +91,10 @@ export interface CycleTotalsRecord {
   /** Slots that pay this cycle; sharesDue × unit = expectedMinor. */
   sharesDue: number;
   expectedMinor: number;
+  /** Late fees on verified / recorded payments: count × fee = total. */
+  lateFeesVerified: { count: number; totalMinor: number; entryIds: string[] };
+  lateFeesAwaiting: { count: number; totalMinor: number; entryIds: string[] };
+  lateFeeMinor: number;
   verifiedCount: number;
   verifiedTotalMinor: number;
   verifiedIds: string[];
@@ -102,6 +113,8 @@ interface CircleRow {
   contribution_minor: string;
   interval: CircleInterval;
   interval_days: number | null;
+  grace_days: number;
+  late_fee_minor: string;
   turn_rule: TurnRule;
   planned_cycles: number;
   status: CircleStatus;
@@ -114,7 +127,7 @@ interface CircleRow {
   created_at: Date;
 }
 
-const CIRCLE_COLUMNS = `id, public_code, join_code, name, contribution_minor, interval, interval_days, turn_rule,
+const CIRCLE_COLUMNS = `id, public_code, join_code, name, contribution_minor, interval, interval_days, grace_days, late_fee_minor, turn_rule,
   planned_cycles, status, collection_mode, first_due_date::text AS first_due_date, lottery_commitment, lottery_seed,
   lottery_committed_at, lottery_revealed_at, created_at`;
 
@@ -126,6 +139,8 @@ const toCircle = (r: CircleRow): CircleRecord => ({
   contributionMinor: toInt(r.contribution_minor),
   interval: r.interval,
   intervalDays: r.interval_days,
+  graceDays: r.grace_days,
+  lateFeeMinor: toInt(r.late_fee_minor),
   turnRule: r.turn_rule,
   plannedCycles: r.planned_cycles,
   status: r.status,
@@ -144,6 +159,8 @@ export interface NewCircle {
   contributionMinor: number;
   interval: CircleInterval;
   intervalDays: number | null;
+  graceDays: number;
+  lateFeeMinor: number;
   turnRule: TurnRule;
   plannedCycles: number;
   firstDueDate: string;
@@ -185,8 +202,9 @@ export class CirclesRepository {
   async insert(tx: PoolClient, c: NewCircle): Promise<string | null> {
     const { rows } = await tx.query<{ id: string }>(
       `INSERT INTO circles (public_code, join_code, name, contribution_minor, interval, turn_rule,
-                            planned_cycles, first_due_date, created_by, collection_mode, interval_days)
-       VALUES ('RC-' || nextval('circle_public_code_seq'), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+                            planned_cycles, first_due_date, created_by, collection_mode, interval_days,
+                            grace_days, late_fee_minor)
+       VALUES ('RC-' || nextval('circle_public_code_seq'), $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (join_code) DO NOTHING
        RETURNING id`,
       [
@@ -200,6 +218,8 @@ export class CirclesRepository {
         c.createdBy,
         c.collectionMode,
         c.intervalDays,
+        c.graceDays,
+        c.lateFeeMinor,
       ],
     );
     return rows[0]?.id ?? null;
@@ -427,6 +447,19 @@ export class CirclesRepository {
     };
   }
 
+  /** Draft only: grace period and late fee (CF-CE-04). */
+  async setLateRules(
+    tx: PoolClient,
+    circleId: string,
+    graceDays: number,
+    lateFeeMinor: number,
+  ): Promise<void> {
+    await tx.query(
+      'UPDATE circles SET grace_days = $2, late_fee_minor = $3 WHERE id = $1',
+      [circleId, graceDays, lateFeeMinor],
+    );
+  }
+
   async setFirstDueDate(
     tx: PoolClient,
     circleId: string,
@@ -615,9 +648,11 @@ export class CirclesRepository {
       recorded_at: Date | null;
       verified_at: Date | null;
       due_minor: string;
+      late_fee_entry_id: string | null;
+      late_fee_minor: string | null;
     }>(
       `SELECT s.user_id, u.display_name, s.status, s.contribution_id, s.reference, e.method,
-              s.recorded_at, s.verified_at, s.due_minor
+              s.recorded_at, s.verified_at, s.due_minor, s.late_fee_entry_id, s.late_fee_minor
        FROM v_cycle_member_status s
        JOIN users u ON u.id = s.user_id
        JOIN circle_members m ON m.circle_id = s.circle_id AND m.user_id = s.user_id
@@ -636,6 +671,8 @@ export class CirclesRepository {
       recordedAt: r.recorded_at,
       verifiedAt: r.verified_at,
       dueMinor: toInt(r.due_minor),
+      lateFeeEntryId: r.late_fee_entry_id,
+      lateFeeMinor: r.late_fee_minor === null ? null : toInt(r.late_fee_minor),
     }));
   }
 
@@ -681,6 +718,13 @@ export class CirclesRepository {
       awaiting_ids: string[];
       unpaid_count: number;
       unpaid_user_ids: string[];
+      late_fee_minor: string;
+      fees_verified_count: number;
+      fees_verified_total: string;
+      fees_verified_ids: string[];
+      fees_awaiting_count: number;
+      fees_awaiting_total: string;
+      fees_awaiting_ids: string[];
     }>(
       `SELECT count(s.user_id)::int AS members_due,
               su.unit AS unit_minor,
@@ -698,6 +742,19 @@ export class CirclesRepository {
                 AS awaiting_total_minor,
               COALESCE(array_agg(s.contribution_id::text ORDER BY s.recorded_at)
                 FILTER (WHERE s.status = 'recorded'), '{}') AS awaiting_ids,
+              c.late_fee_minor,
+              count(s.late_fee_entry_id) FILTER (WHERE s.status = 'verified')::int AS fees_verified_count,
+              COALESCE(sum(s.late_fee_minor) FILTER (WHERE s.status = 'verified'), 0)::bigint
+                AS fees_verified_total,
+              COALESCE(array_agg(s.late_fee_entry_id::text ORDER BY s.recorded_at)
+                FILTER (WHERE s.status = 'verified' AND s.late_fee_entry_id IS NOT NULL), '{}')
+                AS fees_verified_ids,
+              count(s.late_fee_entry_id) FILTER (WHERE s.status = 'recorded')::int AS fees_awaiting_count,
+              COALESCE(sum(s.late_fee_minor) FILTER (WHERE s.status = 'recorded'), 0)::bigint
+                AS fees_awaiting_total,
+              COALESCE(array_agg(s.late_fee_entry_id::text ORDER BY s.recorded_at)
+                FILTER (WHERE s.status = 'recorded' AND s.late_fee_entry_id IS NOT NULL), '{}')
+                AS fees_awaiting_ids,
               count(*) FILTER (WHERE s.status IN ('due', 'overdue'))::int AS unpaid_count,
               COALESCE(array_agg(s.user_id::text ORDER BY s.user_id)
                 FILTER (WHERE s.status IN ('due', 'overdue')), '{}') AS unpaid_user_ids
@@ -710,7 +767,7 @@ export class CirclesRepository {
        ) su
        LEFT JOIN v_cycle_member_status s ON s.cycle_id = cy.id
        WHERE cy.id = $1
-       GROUP BY su.unit`,
+       GROUP BY su.unit, c.late_fee_minor`,
       [cycleId],
     );
     const r = rows[0];
@@ -719,6 +776,17 @@ export class CirclesRepository {
       unitMinor: toInt(r.unit_minor),
       sharesDue: r.shares_due,
       expectedMinor: toInt(r.expected_minor),
+      lateFeeMinor: toInt(r.late_fee_minor),
+      lateFeesVerified: {
+        count: r.fees_verified_count,
+        totalMinor: toInt(r.fees_verified_total),
+        entryIds: r.fees_verified_ids,
+      },
+      lateFeesAwaiting: {
+        count: r.fees_awaiting_count,
+        totalMinor: toInt(r.fees_awaiting_total),
+        entryIds: r.fees_awaiting_ids,
+      },
       verifiedCount: r.verified_count,
       verifiedTotalMinor: toInt(r.verified_total_minor),
       verifiedIds: r.verified_ids,

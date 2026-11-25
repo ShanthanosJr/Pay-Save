@@ -33,6 +33,7 @@ Future<void> showRecordPaymentSheet(
   required int cycleNumber,
   CircleMember? subject,
   int? amountMinor,
+  int? lateFeeMinor,
 }) {
   final l10n = AppLocalizations.of(context);
   return showPsSheet<void>(
@@ -47,6 +48,7 @@ Future<void> showRecordPaymentSheet(
       subject: subject,
       // what the server will record: unit × the member's slots
       amountMinor: amountMinor ?? (subject == null ? circle.myDueMinor : circle.contributionMinor * subject.slots),
+      lateFeeMinor: lateFeeMinor ?? (subject == null ? circle.currentCycle?.myLateFeeMinor ?? 0 : 0),
     ),
   );
 }
@@ -56,6 +58,7 @@ class _RecordPaymentBody extends ConsumerStatefulWidget {
     required this.circle,
     required this.cycleNumber,
     required this.amountMinor,
+    this.lateFeeMinor = 0,
     this.subject,
   });
 
@@ -63,6 +66,9 @@ class _RecordPaymentBody extends ConsumerStatefulWidget {
   final int cycleNumber;
   final CircleMember? subject;
   final int amountMinor;
+
+  /// Recorded after the grace period: the fee the server will add.
+  final int lateFeeMinor;
 
   @override
   ConsumerState<_RecordPaymentBody> createState() => _RecordPaymentBodyState();
@@ -157,6 +163,13 @@ class _RecordPaymentBodyState extends ConsumerState<_RecordPaymentBody> {
         const SizedBox(height: AppSpace.xl),
       ],
       PsInfoRow(label: l10n.amountLabel, value: formatLkr(widget.amountMinor)),
+      if (widget.lateFeeMinor > 0) ...[
+        PsInfoRow(label: l10n.lateFeeWord, value: formatLkr(widget.lateFeeMinor)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+          child: Text(l10n.lateFeeHelp, style: AppText.caption),
+        ),
+      ],
       if (widget.amountMinor > widget.circle.contributionMinor) ...[
         const SizedBox(height: AppSpace.s),
         PsArithmeticRow(

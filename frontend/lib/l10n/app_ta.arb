@@ -3961,5 +3961,93 @@
   "errAmountCannotSplit": "இந்தப் பங்களிப்பை சம பாதிகளாகப் பிரிக்க முடியாது.",
   "@errAmountCannotSplit": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateRulesTitle": "தாமதமான கொடுப்பனவுகள்",
+  "@lateRulesTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "graceLabel": "சலுகைக் காலம்",
+  "@graceLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "graceDaysOption": "{count, plural, =0{சலுகைக் காலம் இல்லை} =1{செலுத்த வேண்டிய தேதிக்கு 1 நாள் பின்} other{செலுத்த வேண்டிய தேதிக்கு {count} நாட்கள் பின்}}",
+  "@graceDaysOption": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "graceDaysPickerTitle": "செலுத்த வேண்டிய தேதிக்குப் பின் உறுப்பினர்கள் எவ்வளவு காலம் செலுத்தலாம்?",
+  "@graceDaysPickerTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeeLabel": "தாமதக் கட்டணம் (விருப்பம்)",
+  "@lateFeeLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeeHelp": "சலுகைக் காலத்திற்குப் பின் பதிவு செய்யப்படும் கொடுப்பனவுடன் சேர்க்கப்படும். அது அந்தச் சுற்றின் தொகைக்குச் செல்லும், ஒருபோதும் Pay&Save க்கு அல்ல.",
+  "@lateFeeHelp": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateRulesSummary": "{grace} · தாமதக் கட்டணம் {fee}",
+  "@lateRulesSummary": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateRulesNone": "சலுகைக் காலமோ தாமதக் கட்டணமோ இல்லை",
+  "@lateRulesNone": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeeWord": "தாமதக் கட்டணம்",
+  "@lateFeeWord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeeOnTop": "கூடுதலாக தாமதக் கட்டணம் {amount}",
+  "@lateFeeOnTop": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "graceUntilLine": "{date} வரை சலுகைக் காலம்",
+  "@graceUntilLine": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermGrace": "{count, plural, =1{செலுத்த வேண்டிய தேதிக்கு 1 நாள் பின் கொடுப்பனவு தாமதமாகும்.} other{செலுத்த வேண்டிய தேதிக்கு {count} நாட்கள் பின் கொடுப்பனவு தாமதமாகும்.}}",
+  "@agreementTermGrace": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "agreementTermLateFee": "அதன் பின் பதிவு செய்யப்படும் கொடுப்பனவுடன் {amount} தாமதக் கட்டணம் சேரும்; அது அந்தச் சுற்றின் தொகைக்குச் செல்லும்.",
+  "@agreementTermLateFee": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "waiveLateFee": "தாமதக் கட்டணத்தை தள்ளுபடி செய்",
+  "@waiveLateFee": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "waiveLateFeeTitle": "தாமதக் கட்டணத்தை தள்ளுபடி செய்யவா?",
+  "@waiveLateFeeTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "waiveLateFeeBody": "கட்டணம் தள்ளுபடி செய்யப்பட்டதும் அதன் காரணமும் சீட்டில் உள்ள அனைவருக்கும் தெரியும்.",
+  "@waiveLateFeeBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "waiveReasonHint": "எ.கா. வங்கி மூடப்பட்டிருந்தது",
+  "@waiveReasonHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeeWaivedToast": "தாமதக் கட்டணம் தள்ளுபடி செய்யப்பட்டது",
+  "@lateFeeWaivedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "waivedWord": "தள்ளுபடி",
+  "@waivedWord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryLateFee": "தாமதக் கட்டணம்",
+  "@entryLateFee": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "lateFeesArithmetic": "{count} தாமதக் கட்டணங்கள் × {unit} = {total}",
+  "@lateFeesArithmetic": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errInvalidLateFee": "தாமதக் கட்டணம் முழு ரூபாய்களில் இருக்க வேண்டும், ஒரு பங்களிப்புக்கு மேல் இருக்கக் கூடாது.",
+  "@errInvalidLateFee": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

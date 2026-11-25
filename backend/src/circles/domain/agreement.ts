@@ -31,6 +31,9 @@ export interface AgreementTerms {
   slots?: Record<string, number>;
   /** Shared half slots as sorted id pairs; absent when none. */
   shared?: [string, string][];
+  /** Grace period in days and late fee; each absent when 0 (CF-CE-04). */
+  graceDays?: number;
+  lateFeeMinor?: number;
   turnRule: string;
   collectionMode: string;
   firstDueDate: string | null;
@@ -54,6 +57,8 @@ export function agreementTerms(
     firstDueDate: c.firstDueDate,
     ...(slots ? { slots } : {}),
     ...(shared.length > 0 ? { shared } : {}),
+    ...(c.graceDays > 0 ? { graceDays: c.graceDays } : {}),
+    ...(c.lateFeeMinor > 0 ? { lateFeeMinor: c.lateFeeMinor } : {}),
   };
 }
 

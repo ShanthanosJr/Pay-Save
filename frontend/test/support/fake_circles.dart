@@ -186,6 +186,8 @@ class FakeCirclesApi extends CirclesApi {
               'dueDate': cur['dueDate'],
               'myStatus': statusFor(me),
               'myDueMinor': cur['recipientUserId'] == me ? 0 : 500000 * c.slotsOf(me),
+              'myLateFeeMinor': myLateFeeMinor,
+              'graceUntil': cur['dueDate'],
               'myContribution': myC == null
                   ? null
                   : {
@@ -295,10 +297,13 @@ class FakeCirclesApi extends CirclesApi {
     required int plannedCycles,
     required DateTime firstDueDate,
     int? intervalDays,
+    int graceDays = 0,
+    int lateFeeMinor = 0,
     CollectionMode collectionMode = CollectionMode.directToRecipient,
   }) async {
     calls.add('create:$name:$contributionMinor:${wireName(interval)}${intervalDays == null ? '' : '/$intervalDays'}:'
-        '${wireName(turnRule)}:$plannedCycles:${DateFormat('yyyy-MM-dd').format(firstDueDate)}');
+        '${wireName(turnRule)}:$plannedCycles:${DateFormat('yyyy-MM-dd').format(firstDueDate)}'
+        '${graceDays == 0 && lateFeeMinor == 0 ? '' : ':late=$graceDays/$lateFeeMinor'}');
     final c = _C(
       id: 'c9',
       name: name,
@@ -402,6 +407,20 @@ class FakeCirclesApi extends CirclesApi {
     final c = _get(id);
     c.partners.remove(c.partners.remove(userId));
     return _detailOf(id);
+  }
+
+  /// Late fee shown for my current payment (what the server would charge).
+  int myLateFeeMinor = 0;
+
+  @override
+  Future<CircleDetail> setLateRules(String id, {required int graceDays, required int lateFeeMinor}) async {
+    calls.add('late:$id:$graceDays:$lateFeeMinor');
+    return _detailOf(id);
+  }
+
+  @override
+  Future<void> waiveLateFee(String circleId, String entryId, String reason) async {
+    calls.add('waive:$circleId:$entryId:$reason');
   }
 
   /// Test setup: two members share one slot.

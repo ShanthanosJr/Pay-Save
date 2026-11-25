@@ -211,6 +211,19 @@ class _EntryRow extends ConsumerWidget {
           subtitle: '${e.reference} · $when',
           trailing: e.amountMinor == null ? null : Text(formatLkr(e.amountMinor!), style: AppText.label),
         );
+      case LedgerType.lateFee:
+        // waived = a correction points at it; the fee entry never changes
+        final waived = byId.values.any((x) => x.type == LedgerType.correction && x.targetEntryId == e.id);
+        return PsListRow(
+          icon: Icons.schedule_rounded,
+          tone: PsBadgeTone.warning,
+          title: '$who${l10n.entryLateFee} · ${e.reference}',
+          onTap: dispute,
+          subtitle: [l10n.correctsRef(byId[e.targetEntryId]?.reference ?? ''), when].join('\n'),
+          trailing: waived
+              ? PsStatusPill(label: l10n.waivedWord, tone: PsPillTone.neutral, icon: Icons.undo_rounded, filled: false)
+              : Text(formatLkr(e.amountMinor ?? 0), style: AppText.label.copyWith(color: AppColors.warning)),
+        );
       case LedgerType.unknown:
         return PsListRow(icon: Icons.receipt_long_rounded, tone: PsBadgeTone.neutral, title: l10n.entryOther, subtitle: '${e.reference} · $when');
     }

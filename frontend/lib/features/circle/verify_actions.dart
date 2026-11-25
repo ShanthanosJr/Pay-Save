@@ -29,6 +29,8 @@ class PendingPayment {
     this.receiptReference,
     this.recordedAt,
     this.actorName,
+    this.lateFeeMinor,
+    this.lateFeeEntryId,
   });
 
   final String entryId;
@@ -42,6 +44,10 @@ class PendingPayment {
   final DateTime? recordedAt;
   final String? actorName;
 
+  /// Late fee paid with it (CF-CE-04); verifying the payment verifies both.
+  final int? lateFeeMinor;
+  final String? lateFeeEntryId;
+
   factory PendingPayment.fromItem(VerifyItem i) => PendingPayment(
         entryId: i.entryId,
         reference: i.reference,
@@ -53,6 +59,8 @@ class PendingPayment {
         receiptReference: i.receiptReference,
         recordedAt: i.recordedAt,
         actorName: i.actorName,
+        lateFeeMinor: i.lateFeeMinor,
+        lateFeeEntryId: i.lateFeeEntryId,
       );
 }
 
@@ -70,6 +78,7 @@ class PaymentEvidence extends StatelessWidget {
         : [methodLabel(l10n, p.method!), if (p.provider != null) p.provider!].join(' · ');
     return Column(children: [
       PsInfoRow(label: l10n.amountLabel, value: formatLkr(p.amountMinor)),
+      if (p.lateFeeMinor != null) PsInfoRow(label: l10n.lateFeeWord, value: formatLkr(p.lateFeeMinor!)),
       PsInfoRow(label: l10n.methodLabel, value: method),
       if (p.receiptReference != null) PsInfoRow(label: l10n.receiptRefLabel, value: p.receiptReference!),
       if (p.recordedAt != null) PsInfoRow(label: p.reference, value: dateTime(l10n, p.recordedAt!)),
@@ -144,6 +153,21 @@ class _ReviewBodyState extends ConsumerState<_ReviewBody> {
                 showRejectSheet(nav.context, circleId: widget.circleId, p: widget.p);
               },
       ),
+      if (widget.p.lateFeeEntryId != null) ...[
+        const SizedBox(height: 12),
+        PsButton(
+          label: l10n.waiveLateFee,
+          variant: PsButtonVariant.secondary,
+          icon: Icons.money_off_rounded,
+          onPressed: _busy
+              ? null
+              : () {
+                  final nav = Navigator.of(context);
+                  nav.pop();
+                  showWaiveLateFeeSheet(nav.context, circleId: widget.circleId, entryId: widget.p.lateFeeEntryId!);
+                },
+        ),
+      ],
     ]);
   }
 }
@@ -244,7 +268,8 @@ Future<void> showCloseCycleSheet(BuildContext context, {required CircleDetail de
         final b = detail.memberById(c.recipientPartnerUserId ?? '')?.displayName;
         return b == null ? a : l10n.sharedTurnTitle(a, b);
       }(),
-      formatMinor(current.totals.verified.totalMinor),
+      // the pot: verified payments plus the late fees charged on them
+      formatMinor(current.totals.verified.totalMinor + (current.totals.lateFeesVerified?.totalMinor ?? 0)),
       current.totals.verified.count,
     ),
     builder: (_) => _CloseBody(detail: detail),
@@ -323,6 +348,74 @@ class _CloseBodyState extends ConsumerState<_CloseBody> {
         variant: PsButtonVariant.secondary,
         onPressed: _busy ? null : () => Navigator.of(context).pop(),
       ),
+    ]);
+  }
+}
+
+/// Organizer waives a late fee with a reason the whole circle can read.
+Future<void> showWaiveLateFeeSheet(BuildContext context, {required String circleId, required String entryId}) {
+  final l10n = AppLocalizations.of(context);
+  return showPsSheet<void>(
+    context: context,
+    title: l10n.waiveLateFeeTitle,
+    subtitle: l10n.waiveLateFeeBody,
+    builder: (_) => _WaiveBody(circleId: circleId, entryId: entryId),
+  );
+}
+
+class _WaiveBody extends ConsumerStatefulWidget {
+  const _WaiveBody({required this.circleId, required this.entryId});
+
+  final String circleId;
+  final String entryId;
+
+  @override
+  ConsumerState<_WaiveBody> createState() => _WaiveBodyState();
+}
+
+class _WaiveBodyState extends ConsumerState<_WaiveBody> {
+  final _reason = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _waive() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    if (_reason.text.trim().length < 2) {
+      setState(() => _error = l10n.errRequired);
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref.read(circlesApiProvider).waiveLateFee(widget.circleId, widget.entryId, _reason.text.trim());
+      refreshCircle(ref, widget.circleId);
+      nav.pop();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.lateFeeWaivedToast)));
+    } catch (e) {
+      if (mounted) setState(() => _error = messageFor(l10n, e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      PsTextField(label: l10n.rejectReasonLabel, hint: l10n.waiveReasonHint, controller: _reason, maxLength: 200),
+      if (_error != null) ...[const SizedBox(height: 12), ErrorBanner(_error!)],
+      const SizedBox(height: 16),
+      PsButton(label: l10n.waiveLateFee, icon: Icons.money_off_rounded, loading: _busy, onPressed: _waive),
     ]);
   }
 }

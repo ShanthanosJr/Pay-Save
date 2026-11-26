@@ -1,6 +1,5 @@
 import { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
-import request from 'supertest';
 import { App } from 'supertest/types';
 import { notifySignature } from './../src/billing/payhere';
 import {
@@ -8,6 +7,7 @@ import {
   TestUser,
   createTestApp,
   registerUser,
+  api,
 } from './support/app';
 import { TestDatabase, createTestDatabase } from './support/test-db';
 
@@ -37,7 +37,7 @@ describe('Billing (e2e)', () => {
   let kamala: TestUser;
   let amaya: TestUser;
   const saved = { ...process.env };
-  const http = () => request(app.getHttpServer());
+  const http = () => api(app);
   let seq = 0;
 
   const checkout = async (u: TestUser, period: 'month' | 'year') => {

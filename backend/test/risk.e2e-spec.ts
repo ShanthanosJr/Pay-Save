@@ -1,7 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import request from 'supertest';
 import { App } from 'supertest/types';
 import { StaffAccountsService } from './../src/admin/staff-accounts.service';
 import type { StaffRole } from './../src/admin/staff-auth';
@@ -13,6 +12,7 @@ import {
   createTestApp,
   registerUser,
   signAgreement,
+  api,
 } from './support/app';
 import { TestDatabase, createTestDatabase } from './support/test-db';
 
@@ -49,7 +49,7 @@ describe('Fraud rules v1 (e2e)', () => {
   let bigCircleId: string;
   let runningId: string;
   const savedUrl = process.env.DATABASE_URL;
-  const http = () => request(app.getHttpServer());
+  const http = () => api(app);
   const PASSWORD = 'correct-horse-battery';
   const firstDue = addDays(localDate(new Date()), 10);
   const staffSecrets: Partial<Record<StaffRole, string>> = {};

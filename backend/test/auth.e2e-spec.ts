@@ -1,10 +1,9 @@
-import { ageForNic } from './support/app';
+import { ageForNic, listenOnLoopback, api } from './support/app';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Pool } from 'pg';
-import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { configureApp } from './../src/app.setup';
@@ -66,7 +65,7 @@ async function createApp(env: Record<string, string> = {}): Promise<Ctx> {
       .compile();
     const app = moduleRef.createNestApplication<INestApplication<App>>();
     configureApp(app);
-    await app.init();
+    await listenOnLoopback(app);
     return { app, sender, clock };
   } finally {
     for (const [k, v] of Object.entries(saved)) {
@@ -81,7 +80,7 @@ describe('Auth (e2e)', () => {
   let pool: Pool;
   let db: TestDatabase;
   const savedUrl = process.env.DATABASE_URL;
-  const http = () => request(ctx.app.getHttpServer());
+  const http = () => api(ctx.app);
 
   // Own database: the shared dev DB may hold circles whose append-only
   // ledger rows reference users, which would block this suite's cleanup.

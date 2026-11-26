@@ -1,6 +1,5 @@
 import { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
-import request from 'supertest';
 import { App } from 'supertest/types';
 import { localDate, addDays } from '../src/circles/domain/schedule';
 import {
@@ -8,6 +7,7 @@ import {
   ageForNic,
   createTestApp,
   signAgreement,
+  api,
 } from './support/app';
 import { TestDatabase, createTestDatabase } from './support/test-db';
 
@@ -58,7 +58,7 @@ describe('Circle members: invitations and payout details (e2e)', () => {
   let sender: RecordingSender;
   let pool: Pool;
   const savedUrl = process.env.DATABASE_URL;
-  const http = () => request(app.getHttpServer());
+  const http = () => api(app);
   let seq = 0;
 
   let org: User;

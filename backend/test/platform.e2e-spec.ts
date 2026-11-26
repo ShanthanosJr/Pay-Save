@@ -1,6 +1,5 @@
 import { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
-import request from 'supertest';
 import { App } from 'supertest/types';
 import { withTransaction } from './../src/database/transaction';
 import { NotificationsService } from './../src/notifications/notifications.service';
@@ -11,6 +10,7 @@ import {
   TestUser,
   createTestApp,
   registerUser,
+  api,
 } from './support/app';
 import { TestDatabase, createTestDatabase } from './support/test-db';
 
@@ -28,7 +28,7 @@ describe('Production platform (e2e)', () => {
   let a: TestUser;
   let b: TestUser;
   const savedUrl = process.env.DATABASE_URL;
-  const http = () => request(app.getHttpServer());
+  const http = () => api(app);
 
   beforeAll(async () => {
     db = await createTestDatabase(savedUrl as string);

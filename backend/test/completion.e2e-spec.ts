@@ -1,9 +1,8 @@
-import { ageForNic, signAgreement } from './support/app';
+import { ageForNic, signAgreement, listenOnLoopback, api } from './support/app';
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Pool } from 'pg';
-import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { configureApp } from './../src/app.setup';
@@ -57,7 +56,7 @@ describe('Reminders, member removal, statements and community (e2e)', () => {
   const sms: SmsMessage[] = [];
   const mail: EmailMessage[] = [];
   const savedUrl = process.env.DATABASE_URL;
-  const http = () => request(app.getHttpServer());
+  const http = () => api(app);
   let seq = 0;
 
   const codeFrom = (text: string) => /\d{6}/.exec(text)![0];
@@ -179,7 +178,7 @@ describe('Reminders, member removal, statements and community (e2e)', () => {
       .compile();
     app = moduleRef.createNestApplication<INestApplication<App>>();
     configureApp(app);
-    await app.init();
+    await listenOnLoopback(app);
     org = await register('Kamala Silva');
     amaya = await register('Amaya Perera');
     bimal = await register('Bimal Fernando');

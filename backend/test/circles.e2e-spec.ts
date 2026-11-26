@@ -1,9 +1,9 @@
-import { ageForNic, signAgreement } from './support/app';
+import { ageForNic, signAgreement, listenOnLoopback, api } from './support/app';
 import { createHash, randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Pool } from 'pg';
-import request from 'supertest';
+import type request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { configureApp } from './../src/app.setup';
@@ -76,7 +76,7 @@ describe('Circles & ledger (e2e)', () => {
   let pool: Pool;
   let sender: RecordingSender;
   const savedUrl = process.env.DATABASE_URL;
-  const http = () => request(app.getHttpServer());
+  const http = () => api(app);
   const today = localDate(new Date());
   const firstDue = addDays(today, 20);
 
@@ -187,7 +187,7 @@ describe('Circles & ledger (e2e)', () => {
       .compile();
     app = moduleRef.createNestApplication<INestApplication<App>>();
     configureApp(app);
-    await app.init();
+    await listenOnLoopback(app);
     org = await registerUser('Kamala Silva');
     m1 = await registerUser('Nimal Perera');
     m2 = await registerUser('Sunil Fernando');

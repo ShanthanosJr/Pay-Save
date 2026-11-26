@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
-import request from 'supertest';
 import { App } from 'supertest/types';
 import { addDays, localDate } from './../src/circles/domain/schedule';
 import {
@@ -10,6 +9,7 @@ import {
   createTestApp,
   signAgreement,
   verifyPhone,
+  api,
 } from './support/app';
 import { TestDatabase, createTestDatabase } from './support/test-db';
 import { createHash } from 'node:crypto';
@@ -65,7 +65,7 @@ describe('Trust foundation (e2e)', () => {
   let sender: RecordingSender;
   let pool: Pool;
   const savedUrl = process.env.DATABASE_URL;
-  const http = () => request(app.getHttpServer());
+  const http = () => api(app);
   let seq = 0;
 
   let org: User;

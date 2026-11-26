@@ -1,6 +1,5 @@
 import { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
-import request from 'supertest';
 import { App } from 'supertest/types';
 import { StaffAccountsService } from './../src/admin/staff-accounts.service';
 import type { StaffRole } from './../src/admin/staff-auth';
@@ -12,6 +11,7 @@ import {
   TestUser,
   createTestApp,
   registerUser,
+  api,
 } from './support/app';
 import { TestDatabase, createTestDatabase } from './support/test-db';
 
@@ -30,7 +30,7 @@ describe('Back office and plans (e2e)', () => {
   let org: TestUser;
   let member: TestUser;
   const savedUrl = process.env.DATABASE_URL;
-  const http = () => request(app.getHttpServer());
+  const http = () => api(app);
   const PASSWORD = 'correct-horse-battery';
   const firstDue = addDays(localDate(new Date()), 10);
   const staffAccounts: Partial<Record<StaffRole, StaffLogin>> = {};

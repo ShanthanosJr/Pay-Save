@@ -19,6 +19,28 @@ export function ageForNic(nic: string): number {
   return ageOn(nicBirthDate(nic.toUpperCase())!, localDate(new Date()));
 }
 
+const baseUrls = new WeakMap<INestApplication, string>();
+
+/**
+ * Starts `app` on an IPv4 loopback port, once. Letting supertest call
+ * `listen(0)` per request binds `::` and dials 127.0.0.1, and on macOS
+ * another process can own that port number on the other address family,
+ * so requests reached the wrong server and suites failed at random.
+ */
+export async function listenOnLoopback(app: INestApplication): Promise<string> {
+  await app.listen(0, '127.0.0.1');
+  const url = await app.getUrl();
+  baseUrls.set(app, url);
+  return url;
+}
+
+/** A supertest agent aimed at the URL `listenOnLoopback` bound for `app`. */
+export function api(app: INestApplication) {
+  const url = baseUrls.get(app);
+  if (!url) throw new Error('call listenOnLoopback(app) first');
+  return request(url);
+}
+
 export class RecordingSender implements OtpSender {
   sent: { purpose: OtpPurpose; target: string; code: string }[] = [];
   send(m: { purpose: OtpPurpose; target: string; code: string }) {
@@ -53,7 +75,7 @@ export async function createTestApp(push = new RecordingPush()) {
     .compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   configureApp(app);
-  await app.init();
+  await listenOnLoopback(app);
   return { app, sender, push };
 }
 
@@ -69,11 +91,8 @@ export async function verifyPhone(
   sender: RecordingSender,
   phone: string,
 ): Promise<string> {
-  await request(app.getHttpServer())
-    .post('/auth/otp/request')
-    .send({ phone })
-    .expect(200);
-  const res = await request(app.getHttpServer())
+  await api(app).post('/auth/otp/request').send({ phone }).expect(200);
+  const res = await api(app)
     .post('/auth/otp/verify')
     .send({ phone, code: sender.last('phone_register') })
     .expect(200);
@@ -90,7 +109,7 @@ export async function registerUser(
   const suffix = String(n).padStart(2, '0');
   const phone = `07711000${suffix}`;
   const token = await verifyPhone(app, sender, phone);
-  const res = await request(app.getHttpServer())
+  const res = await api(app)
     .post('/auth/register')
     .send({
       fullName,
@@ -120,13 +139,13 @@ export async function signAgreement(
   members: { Authorization: string }[],
 ): Promise<void> {
   for (const auth of members) {
-    const detail = await request(app.getHttpServer())
+    const detail = await api(app)
       .get(`/circles/${circleId}`)
       .set(auth)
       .expect(200);
     const { termsHash } = (detail.body as { agreement: { termsHash: string } })
       .agreement;
-    await request(app.getHttpServer())
+    await api(app)
       .post(`/circles/${circleId}/agreement`)
       .set(auth)
       .send({ termsHash })

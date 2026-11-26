@@ -59,6 +59,13 @@ String messageFor(AppLocalizations l10n, Object error) {
       return l10n.errAmountCannotSplit;
     case 'INVALID_LATE_FEE':
       return l10n.errInvalidLateFee;
+    case 'SWAP_PENDING':
+      return l10n.errSwapPending;
+    case 'SWAP_NOT_OPEN':
+    case 'SWAP_NOT_ACCEPTED':
+      return l10n.errSwapNotOpen;
+    case 'SWAP_OUT_OF_DATE':
+      return l10n.errSwapOutOfDate;
     case 'PAYOUT_DETAILS_MISSING':
       return l10n.errPayoutMissingStart;
     case 'PAYOUT_METHOD_IN_USE':

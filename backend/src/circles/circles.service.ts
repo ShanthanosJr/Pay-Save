@@ -694,6 +694,7 @@ export class CirclesService {
           })),
       );
       await this.repo.closeCycle(tx, current.id, this.clock.now());
+      await this.repo.cancelSwapsForCycle(tx, current.id, this.clock.now());
       await this.repo.completeIfNoOpenCycles(tx, circle.id);
       return this.detail(tx, circle.id, m.userId);
     });
@@ -853,6 +854,7 @@ export class CirclesService {
           entryIds: paidIn.entryIds,
         };
         cycleId = current.id;
+        await this.repo.cancelSwapsOf(tx, circle.id, userId, now);
         await this.repo.removeFromActive(
           tx,
           circle.id,
@@ -1156,6 +1158,10 @@ export class CirclesService {
           .map((x) => x.userId)
       : [];
     const payouts = await this.repo.payoutEntries(db, circleId);
+    // open swap requests: only the two members and the organizer see one
+    const swaps = (await this.repo.openSwaps(db, circleId)).filter(
+      (x) => isOrganizer || x.requestedBy === userId || x.toUserId === userId,
+    );
     return {
       ...this.toSummary(loaded, userId),
       myPayout: await this.payouts.mySharedSummaries(db, circleId, userId),
@@ -1220,6 +1226,15 @@ export class CirclesService {
         closedAt: iso(c.closedAt),
         payoutConfirmedAt: iso(confirmedByAll(c, payouts.get(c.id))),
         payoutConfirmedBy: [...(payouts.get(c.id)?.confirmedBy.keys() ?? [])],
+      })),
+      swaps: swaps.map((x) => ({
+        id: x.id,
+        requestedBy: x.requestedBy,
+        fromCycle: x.fromCycle,
+        toUserId: x.toUserId,
+        toCycle: x.toCycle,
+        status: x.status as 'requested' | 'accepted',
+        createdAt: x.createdAt.toISOString(),
       })),
       lottery: {
         commitment: circle.lotteryCommitment,

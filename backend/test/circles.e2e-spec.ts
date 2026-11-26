@@ -1802,4 +1802,174 @@ describe('Circles & ledger (e2e)', () => {
       ).toBeNull();
     });
   });
+  describe('turn swaps (CF-CE-05)', () => {
+    let circle: CircleDetail;
+    const recipients = async () =>
+      (await detail(org, circle.id)).cycles.map((c) => c.recipientUserId);
+    const kinds = async (u: User) =>
+      (
+        await pool.query<{ kind: string; payload: Record<string, unknown> }>(
+          `SELECT kind, payload FROM notifications
+           WHERE user_id = $1 AND circle_id = $2 AND kind LIKE 'swap_%'
+           ORDER BY created_at`,
+          [u.id, circle.id],
+        )
+      ).rows;
+    const swapOf = async (u: User) => (await detail(u, circle.id)).swaps[0];
+
+    it('validates who may ask for which turns', async () => {
+      circle = await createCircle(org, { name: 'Swaps', plannedCycles: 3 });
+      for (const u of [m1, m2])
+        await as(u)
+          .post('/circles/join', { code: circle.joinCode })
+          .expect(200);
+      await signAgreement(app, circle.id, [org, m1, m2].map(authOf));
+      await as(org)
+        .post(`/circles/${circle.id}/start`, { order: [m1.id, m2.id, org.id] })
+        .expect(200);
+      await expectError(
+        as(m1).post(`/circles/${circle.id}/swaps`, {
+          myCycle: 2,
+          theirCycle: 3,
+        }),
+        403,
+        'FORBIDDEN_ROLE',
+      );
+      await expectError(
+        as(m1).post(`/circles/${circle.id}/swaps`, {
+          myCycle: 1,
+          theirCycle: 9,
+        }),
+        404,
+        'CYCLE_NOT_FOUND',
+      );
+    });
+
+    it('with the organizer as one of the two, both agreeing is enough', async () => {
+      await as(m2)
+        .post(`/circles/${circle.id}/swaps`, { myCycle: 2, theirCycle: 3 })
+        .expect(201);
+      // a turn can be in one request at a time
+      await expectError(
+        as(m1).post(`/circles/${circle.id}/swaps`, {
+          myCycle: 1,
+          theirCycle: 3,
+        }),
+        409,
+        'SWAP_PENDING',
+      );
+      // only the two members and the organizer see it
+      expect((await detail(m1, circle.id)).swaps).toEqual([]);
+      const s = await swapOf(org);
+      expect(s).toMatchObject({
+        requestedBy: m2.id,
+        fromCycle: 2,
+        toUserId: org.id,
+        toCycle: 3,
+        status: 'requested',
+      });
+      expect((await kinds(org)).map((n) => n.kind)).toEqual(['swap_requested']);
+      await as(org)
+        .post(`/circles/${circle.id}/swaps/${s.id}/accept`)
+        .expect(200);
+      expect(await recipients()).toEqual([m1.id, org.id, m2.id]);
+      const { rows } = await pool.query<{ payload: { turns: unknown } }>(
+        `SELECT payload FROM ledger_entries
+         WHERE circle_id = $1 AND entry_type = 'turn_swapped'`,
+        [circle.id],
+      );
+      expect(rows[0].payload.turns).toEqual([
+        { cycleNumber: 2, userId: org.id },
+        { cycleNumber: 3, userId: m2.id },
+      ]);
+      expect((await detail(m2, circle.id)).myTurns).toEqual([3]);
+      expect(
+        (await kinds(m2)).map((n) => [n.kind, n.payload.cycleNumber]),
+      ).toEqual([['swap_approved', 3]]);
+    });
+
+    it('the other member can decline, with a reason the requester sees', async () => {
+      await as(m1)
+        .post(`/circles/${circle.id}/swaps`, { myCycle: 1, theirCycle: 3 })
+        .expect(201);
+      const s = await swapOf(m2);
+      await expectError(
+        as(m1).post(`/circles/${circle.id}/swaps/${s.id}/accept`),
+        403,
+        'FORBIDDEN_ROLE',
+      );
+      await as(m2)
+        .post(`/circles/${circle.id}/swaps/${s.id}/decline`, {
+          reason: 'I need it in March',
+        })
+        .expect(200);
+      expect((await detail(m1, circle.id)).swaps).toEqual([]);
+      expect((await kinds(m1)).at(-1)).toMatchObject({
+        kind: 'swap_declined',
+        payload: { status: 'declined', reason: 'I need it in March' },
+      });
+      expect(await recipients()).toEqual([m1.id, org.id, m2.id]);
+    });
+
+    it('otherwise the organizer approves after the other member agrees', async () => {
+      await as(m1)
+        .post(`/circles/${circle.id}/swaps`, { myCycle: 1, theirCycle: 3 })
+        .expect(201);
+      const s = await swapOf(m2);
+      await expectError(
+        as(org).post(`/circles/${circle.id}/swaps/${s.id}/approve`),
+        409,
+        'SWAP_NOT_ACCEPTED',
+      );
+      await as(m2)
+        .post(`/circles/${circle.id}/swaps/${s.id}/accept`)
+        .expect(200);
+      expect((await swapOf(org)).status).toBe('accepted');
+      expect((await kinds(org)).at(-1)?.kind).toBe('swap_accepted');
+      // still waiting: nothing moved yet
+      expect(await recipients()).toEqual([m1.id, org.id, m2.id]);
+      await expectError(
+        as(m2).post(`/circles/${circle.id}/swaps/${s.id}/approve`),
+        403,
+        'FORBIDDEN_ROLE',
+      );
+      await as(org)
+        .post(`/circles/${circle.id}/swaps/${s.id}/approve`)
+        .expect(200);
+      expect(await recipients()).toEqual([m2.id, org.id, m1.id]);
+      const mine = await detail(m2, circle.id);
+      expect(mine.myTurn).toBe(1);
+      expect(mine.currentCycle!.recipient!.isYou).toBe(true);
+    });
+
+    it('a turn already paid into cannot be swapped; a request can be cancelled', async () => {
+      await record(org, circle.id).expect(201);
+      await expectError(
+        as(m2).post(`/circles/${circle.id}/swaps`, {
+          myCycle: 1,
+          theirCycle: 2,
+        }),
+        409,
+        'CYCLE_HAS_PAYMENTS',
+      );
+      await as(m1)
+        .post(`/circles/${circle.id}/swaps`, { myCycle: 3, theirCycle: 2 })
+        .expect(201);
+      const s = await swapOf(m1);
+      await expectError(
+        as(org).post(`/circles/${circle.id}/swaps/${s.id}/cancel`),
+        403,
+        'FORBIDDEN_ROLE',
+      );
+      await as(m1)
+        .post(`/circles/${circle.id}/swaps/${s.id}/cancel`)
+        .expect(200);
+      await expectError(
+        as(m1).post(`/circles/${circle.id}/swaps/${s.id}/cancel`),
+        409,
+        'SWAP_NOT_OPEN',
+      );
+      expect(await recipients()).toEqual([m2.id, org.id, m1.id]);
+    });
+  });
 });

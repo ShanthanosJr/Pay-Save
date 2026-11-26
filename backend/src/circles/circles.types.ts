@@ -137,6 +137,19 @@ export interface CircleDetail extends CircleSummary {
     /** Who has confirmed (each partner of a shared turn confirms). */
     payoutConfirmedBy: string[];
   }[];
+  /**
+   * Turn swaps waiting (CF-CE-05): `requested` waits for the other member,
+   * `accepted` for the organizer. Shown to the two members and the organizer.
+   */
+  swaps: {
+    id: string;
+    requestedBy: string;
+    fromCycle: number;
+    toUserId: string;
+    toCycle: number;
+    status: 'requested' | 'accepted';
+    createdAt: string;
+  }[];
   lottery: {
     commitment: string | null;
     seed: string | null;

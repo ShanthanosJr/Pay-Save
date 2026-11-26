@@ -4049,5 +4049,93 @@
   "errInvalidLateFee": "ප්‍රමාද ගාස්තුවක් සම්පූර්ණ රුපියල් වලින් වන අතර එක් දායකත්වයකට වඩා වැඩි නොවේ.",
   "@errInvalidLateFee": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapAsk": "වාර මාරු කිරීමට ඉල්ලන්න",
+  "@swapAsk": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapAskTitle": "{name} සමඟ වාර මාරු කරන්නද?",
+  "@swapAskTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapAskBody": "{name} එකඟ විය යුතු අතර, පසුව සංවිධායක අනුමත කරයි. එතෙක් කිසිවක් වෙනස් නොවේ.",
+  "@swapAskBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapOffer": "චක්‍රය {theirs} සඳහා චක්‍රය {mine} හි මගේ වාරය ලබා දෙන්න",
+  "@swapOffer": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapRequestedToast": "මාරු ඉල්ලීම යැව්වා",
+  "@swapRequestedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapsTitle": "වාර මාරු",
+  "@swapsTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapLine": "{from}: චක්‍රය {fromCycle} ⇄ {to}: චක්‍රය {toCycle}",
+  "@swapLine": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapWaitingMember": "{name} එකඟ වන තෙක් රැඳී සිටී",
+  "@swapWaitingMember": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapWaitingOrganizer": "සංවිධායක අනුමත කරන තෙක් රැඳී සිටී",
+  "@swapWaitingOrganizer": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapAccept": "එකඟයි",
+  "@swapAccept": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapDecline": "ප්‍රතික්ෂේප කරන්න",
+  "@swapDecline": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapApprove": "මාරුව අනුමත කරන්න",
+  "@swapApprove": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapReject": "ප්‍රතික්ෂේප කරන්න",
+  "@swapReject": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapCancel": "ඉල්ලීම අවලංගු කරන්න",
+  "@swapCancel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryTurnSwapped": "වාර මාරු කළා",
+  "@entryTurnSwapped": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifSwapRequested": "චක්‍රය {cycle} හි ඔබේ වාරය මාරු කිරීමට සාමාජිකයෙක් ඉල්ලයි",
+  "@notifSwapRequested": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifSwapAccepted": "වාර මාරුවක් ඔබේ අනුමැතිය බලාපොරොත්තු වේ",
+  "@notifSwapAccepted": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifSwapApproved": "වාර මාරුව අනුමත විය: ඔබේ වාරය දැන් චක්‍රය {cycle}",
+  "@notifSwapApproved": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifSwapDeclined": "ඔබේ වාර මාරු ඉල්ලීමට එකඟ නොවීය",
+  "@notifSwapDeclined": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errSwapPending": "මෙම වාර වලින් එකකට දැනටමත් මාරු ඉල්ලීමක් ඇත.",
+  "@errSwapPending": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errSwapNotOpen": "මෙම මාරුව තවදුරටත් බලාපොරොත්තුවෙන් නැත.",
+  "@errSwapNotOpen": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errSwapOutOfDate": "මාරුව ඉල්ලූ පසු මෙම වාර වෙනස් විය. නැවත ඉල්ලන්න.",
+  "@errSwapOutOfDate": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

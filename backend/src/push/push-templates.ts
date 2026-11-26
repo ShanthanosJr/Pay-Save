@@ -188,6 +188,62 @@ const T: Record<string, Record<Language, Render>> = {
       body: `${c.circle} · சுற்று ${c.cycle}`,
     }),
   },
+  swap_requested: {
+    en: (c) => ({
+      title: 'A member asks to swap turns',
+      body: `${c.circle} · your turn in cycle ${c.cycle}`,
+    }),
+    si: (c) => ({
+      title: 'සාමාජිකයෙක් වාර මාරු කිරීමට ඉල්ලයි',
+      body: `${c.circle} · චක්‍රය ${c.cycle} හි ඔබේ වාරය`,
+    }),
+    ta: (c) => ({
+      title: 'ஒரு உறுப்பினர் சுற்றுகளை மாற்றக் கேட்கிறார்',
+      body: `${c.circle} · சுற்று ${c.cycle} இல் உங்கள் முறை`,
+    }),
+  },
+  swap_accepted: {
+    en: (c) => ({
+      title: 'A turn swap needs your approval',
+      body: `${c.circle} · cycle ${c.cycle}`,
+    }),
+    si: (c) => ({
+      title: 'වාර මාරුවක් ඔබේ අනුමැතිය බලාපොරොත්තු වේ',
+      body: `${c.circle} · චක්‍රය ${c.cycle}`,
+    }),
+    ta: (c) => ({
+      title: 'சுற்று மாற்றத்திற்கு உங்கள் ஒப்புதல் தேவை',
+      body: `${c.circle} · சுற்று ${c.cycle}`,
+    }),
+  },
+  swap_approved: {
+    en: (c) => ({
+      title: 'Turn swap approved',
+      body: `${c.circle} · your turn is now cycle ${c.cycle}`,
+    }),
+    si: (c) => ({
+      title: 'වාර මාරුව අනුමත විය',
+      body: `${c.circle} · ඔබේ වාරය දැන් චක්‍රය ${c.cycle}`,
+    }),
+    ta: (c) => ({
+      title: 'சுற்று மாற்றம் அங்கீகரிக்கப்பட்டது',
+      body: `${c.circle} · உங்கள் முறை இப்போது சுற்று ${c.cycle}`,
+    }),
+  },
+  swap_declined: {
+    en: (c) => ({
+      title: 'Turn swap not agreed',
+      body: `${c.circle} · your turn stays as it was`,
+    }),
+    si: (c) => ({
+      title: 'වාර මාරුවට එකඟ නොවීය',
+      body: `${c.circle} · ඔබේ වාරය පෙර පරිදිම පවතී`,
+    }),
+    ta: (c) => ({
+      title: 'சுற்று மாற்றம் ஏற்கப்படவில்லை',
+      body: `${c.circle} · உங்கள் முறை முன்பு போலவே இருக்கும்`,
+    }),
+  },
   circle_cancelled: {
     en: (c) => ({
       title: 'Circle cancelled',

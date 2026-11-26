@@ -25,7 +25,11 @@ export type NotificationKind =
   | 'payout_details_changed'
   | 'payout_confirmed'
   | 'agreement_ready'
-  | 'circle_cancelled';
+  | 'circle_cancelled'
+  | 'swap_requested'
+  | 'swap_accepted'
+  | 'swap_approved'
+  | 'swap_declined';
 
 export interface NewNotification {
   userId: string;

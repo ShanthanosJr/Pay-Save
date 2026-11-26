@@ -188,6 +188,29 @@ export class ShareSlotDto {
   userIds!: string[];
 }
 
+export class RequestSwapDto {
+  /** One of my turns. */
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  myCycle!: number;
+
+  /** The other member's turn I would like instead. */
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  theirCycle!: number;
+}
+
+export class SwapAnswerDto {
+  /** Optional reason for declining or rejecting; the requester sees it. */
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Length(2, 200)
+  reason?: string;
+}
+
 export class SignAgreementDto {
   @IsString()
   @Matches(/^[0-9a-f]{64}$/)

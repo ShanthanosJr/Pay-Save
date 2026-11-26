@@ -224,6 +224,13 @@ class _EntryRow extends ConsumerWidget {
               ? PsStatusPill(label: l10n.waivedWord, tone: PsPillTone.neutral, icon: Icons.undo_rounded, filled: false)
               : Text(formatLkr(e.amountMinor ?? 0), style: AppText.label.copyWith(color: AppColors.warning)),
         );
+      case LedgerType.turnSwapped:
+        return PsListRow(
+          icon: Icons.swap_vert_rounded,
+          tone: PsBadgeTone.mint,
+          title: l10n.entryTurnSwapped,
+          subtitle: '${e.reference} · $when',
+        );
       case LedgerType.unknown:
         return PsListRow(icon: Icons.receipt_long_rounded, tone: PsBadgeTone.neutral, title: l10n.entryOther, subtitle: '${e.reference} · $when');
     }

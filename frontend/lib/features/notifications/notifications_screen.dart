@@ -43,6 +43,10 @@ String notificationTitle(AppLocalizations l10n, AppNotification n) {
     'payout_confirmed' => l10n.notifPayoutConfirmed(cycle),
     'agreement_ready' => l10n.notifAgreementReady,
     'circle_cancelled' => l10n.notifCircleCancelled,
+    'swap_requested' => l10n.notifSwapRequested(cycle),
+    'swap_accepted' => l10n.notifSwapAccepted,
+    'swap_approved' => l10n.notifSwapApproved(cycle),
+    'swap_declined' => l10n.notifSwapDeclined,
     _ => l10n.notifGeneric,
   };
 }
@@ -55,7 +59,7 @@ String? notificationDetail(AppLocalizations l10n, AppNotification n) {
   return switch (n.kind) {
     'payment_rejected' => n.textOf('reason'),
     'payout_details_changed' => l10n.notifPayoutDetailsChangedBody,
-    'member_removed' => n.textOf('reason'),
+    'member_removed' || 'swap_declined' => n.textOf('reason'),
     'cycle_closed' || 'payout_due_to_you' when total != null && count != null && unit != null =>
       l10n.arithmeticVerified(count, formatLkr(unit), formatLkr(total)),
     'circle_started' when n.intOf('turn') != null => l10n.turnNumber(n.intOf('turn')!),
@@ -78,6 +82,8 @@ String? notificationDetail(AppLocalizations l10n, AppNotification n) {
       'payout_confirmed' => (Icons.task_alt_rounded, PsBadgeTone.forest),
       'agreement_ready' => (Icons.history_edu_rounded, PsBadgeTone.forest),
       'circle_cancelled' => (Icons.cancel_rounded, PsBadgeTone.neutral),
+      'swap_requested' || 'swap_accepted' || 'swap_approved' => (Icons.swap_vert_rounded, PsBadgeTone.mint),
+      'swap_declined' => (Icons.swap_vert_rounded, PsBadgeTone.neutral),
       'dispute_consent_requested' || 'dispute_updated' => (Icons.gavel_rounded, PsBadgeTone.mint),
       _ => (Icons.groups_rounded, PsBadgeTone.mint),
     };

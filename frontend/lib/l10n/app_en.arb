@@ -2822,5 +2822,88 @@
       }
     }
   },
-  "errInvalidLateFee": "A late fee is whole rupees and at most one contribution."
+  "errInvalidLateFee": "A late fee is whole rupees and at most one contribution.",
+  "swapAsk": "Ask to swap turns",
+  "swapAskTitle": "Swap turns with {name}?",
+  "@swapAskTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "swapAskBody": "{name} must agree, then the organizer approves. Nothing changes until then.",
+  "@swapAskBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "swapOffer": "Offer my turn in cycle {mine} for cycle {theirs}",
+  "@swapOffer": {
+    "placeholders": {
+      "mine": {
+        "type": "int"
+      },
+      "theirs": {
+        "type": "int"
+      }
+    }
+  },
+  "swapRequestedToast": "Swap request sent",
+  "swapsTitle": "Turn swaps",
+  "swapLine": "{from}: cycle {fromCycle} ⇄ {to}: cycle {toCycle}",
+  "@swapLine": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "fromCycle": {
+        "type": "int"
+      },
+      "to": {
+        "type": "String"
+      },
+      "toCycle": {
+        "type": "int"
+      }
+    }
+  },
+  "swapWaitingMember": "Waiting for {name} to agree",
+  "@swapWaitingMember": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "swapWaitingOrganizer": "Waiting for the organizer to approve",
+  "swapAccept": "Agree",
+  "swapDecline": "Decline",
+  "swapApprove": "Approve swap",
+  "swapReject": "Reject",
+  "swapCancel": "Cancel request",
+  "entryTurnSwapped": "Turns swapped",
+  "notifSwapRequested": "A member asks to swap your turn in cycle {cycle}",
+  "@notifSwapRequested": {
+    "placeholders": {
+      "cycle": {
+        "type": "int"
+      }
+    }
+  },
+  "notifSwapAccepted": "A turn swap is waiting for your approval",
+  "notifSwapApproved": "Turn swap approved: your turn is now cycle {cycle}",
+  "@notifSwapApproved": {
+    "placeholders": {
+      "cycle": {
+        "type": "int"
+      }
+    }
+  },
+  "notifSwapDeclined": "Your turn swap request was not agreed",
+  "errSwapPending": "One of these turns already has a swap request waiting.",
+  "errSwapNotOpen": "This swap is no longer waiting.",
+  "errSwapOutOfDate": "These turns changed since the swap was asked for. Ask again."
 }

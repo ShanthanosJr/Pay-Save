@@ -20,6 +20,7 @@ import type { AuthUser } from '../auth/jwt-auth.guard';
 import { CircleRole, CurrentMembership } from './circle-role.guard';
 import type { Membership } from './circle-role.guard';
 import { CirclesService } from './circles.service';
+import { TurnSwapsService } from './turn-swaps.service';
 import {
   AcceptInvitationDto,
   CircleSettingsDto,
@@ -29,7 +30,9 @@ import {
   JoinCircleDto,
   LedgerQueryDto,
   RemoveMemberDto,
+  RequestSwapDto,
   SetSlotsDto,
+  SwapAnswerDto,
   ShareSlotDto,
   SignAgreementDto,
   StartCircleDto,
@@ -41,6 +44,7 @@ export class CirclesController {
   constructor(
     private readonly circles: CirclesService,
     private readonly invitations: CircleInvitationsService,
+    private readonly swaps: TurnSwapsService,
   ) {}
 
   @Post()
@@ -212,6 +216,65 @@ export class CirclesController {
     @Param('userId', new ParseUUIDPipe()) userId: string,
   ) {
     return this.circles.stopSharing(m, userId);
+  }
+
+  /** Ask another member to trade turns (CF-CE-05). */
+  @Post(':id/swaps')
+  @CircleRole('member')
+  requestSwap(@CurrentMembership() m: Membership, @Body() dto: RequestSwapDto) {
+    return this.swaps.request(m, dto.myCycle, dto.theirCycle);
+  }
+
+  @Post(':id/swaps/:swapId/accept')
+  @HttpCode(200)
+  @CircleRole('member')
+  acceptSwap(
+    @CurrentMembership() m: Membership,
+    @Param('swapId') swapId: string,
+  ) {
+    return this.swaps.accept(m, swapId);
+  }
+
+  @Post(':id/swaps/:swapId/decline')
+  @HttpCode(200)
+  @CircleRole('member')
+  declineSwap(
+    @CurrentMembership() m: Membership,
+    @Param('swapId') swapId: string,
+    @Body() dto: SwapAnswerDto,
+  ) {
+    return this.swaps.decline(m, swapId, dto.reason);
+  }
+
+  @Post(':id/swaps/:swapId/approve')
+  @HttpCode(200)
+  @CircleRole('organizer')
+  approveSwap(
+    @CurrentMembership() m: Membership,
+    @Param('swapId') swapId: string,
+  ) {
+    return this.swaps.approve(m, swapId);
+  }
+
+  @Post(':id/swaps/:swapId/reject')
+  @HttpCode(200)
+  @CircleRole('organizer')
+  rejectSwap(
+    @CurrentMembership() m: Membership,
+    @Param('swapId') swapId: string,
+    @Body() dto: SwapAnswerDto,
+  ) {
+    return this.swaps.reject(m, swapId, dto.reason);
+  }
+
+  @Post(':id/swaps/:swapId/cancel')
+  @HttpCode(200)
+  @CircleRole('member')
+  cancelSwap(
+    @CurrentMembership() m: Membership,
+    @Param('swapId') swapId: string,
+  ) {
+    return this.swaps.cancel(m, swapId);
   }
 
   @Get(':id/ledger')

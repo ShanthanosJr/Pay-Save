@@ -37,6 +37,9 @@ enum LedgerType {
   /// A payment recorded after the grace period (CF-CE-04); targets it.
   lateFee,
 
+  /// Two members traded turns (CF-CE-05).
+  turnSwapped,
+
   /// A type this version of the app does not know yet.
   unknown,
 }
@@ -482,7 +485,11 @@ class CircleDetail {
     this.invitations = const [],
     this.agreement = const CircleAgreement(),
     this.largeCircle = false,
+    this.swaps = const [],
   });
+
+  /// Turn swaps waiting (two members and the organizer see them).
+  final List<SwapRequest> swaps;
 
   final CircleSummary summary;
   final List<CircleMember> members;
@@ -523,6 +530,38 @@ class CircleDetail {
             ? const CircleAgreement()
             : CircleAgreement.fromJson(j['agreement'] as Map<String, dynamic>),
         largeCircle: j['largeCircle'] as bool? ?? false,
+        swaps: [for (final s in j['swaps'] as List? ?? const []) SwapRequest.fromJson(s as Map<String, dynamic>)],
+      );
+}
+
+/// A member asked to trade their turn [fromCycle] for [toUserId]'s
+/// [toCycle]. Waiting for that member, or (once they agreed) the organizer.
+class SwapRequest {
+  const SwapRequest({
+    required this.id,
+    required this.requestedBy,
+    required this.fromCycle,
+    required this.toUserId,
+    required this.toCycle,
+    required this.accepted,
+  });
+
+  final String id;
+  final String requestedBy;
+  final int fromCycle;
+  final String toUserId;
+  final int toCycle;
+
+  /// The other member agreed; the organizer decides.
+  final bool accepted;
+
+  factory SwapRequest.fromJson(Map<String, dynamic> j) => SwapRequest(
+        id: j['id'] as String,
+        requestedBy: j['requestedBy'] as String,
+        fromCycle: _int(j['fromCycle']),
+        toUserId: j['toUserId'] as String,
+        toCycle: _int(j['toCycle']),
+        accepted: j['status'] == 'accepted',
       );
 }
 

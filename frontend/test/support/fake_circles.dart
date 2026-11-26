@@ -247,6 +247,7 @@ class FakeCirclesApi extends CirclesApi {
       'largeCircle': false,
       'invitations': <Object>[],
       'cycles': c.cycles,
+      'swaps': c.swaps,
       'lottery': {'commitment': c.commitment, 'seed': c.status == 'draft' ? null : c.seed},
       'current': cur == null
           ? null
@@ -408,6 +409,22 @@ class FakeCirclesApi extends CirclesApi {
     c.partners.remove(c.partners.remove(userId));
     return _detailOf(id);
   }
+
+  @override
+  Future<CircleDetail> requestSwap(String id, {required int myCycle, required int theirCycle}) async {
+    calls.add('swap:$id:$myCycle:$theirCycle');
+    return _detailOf(id);
+  }
+
+  @override
+  Future<CircleDetail> answerSwap(String id, String swapId, String action) async {
+    calls.add('answer:$id:$swapId:$action');
+    _get(id).swaps.removeWhere((s) => s['id'] == swapId);
+    return _detailOf(id);
+  }
+
+  /// Test setup: a swap waiting in [circleId].
+  void addSwap(String circleId, Map<String, dynamic> swap) => _circles[circleId]!.swaps.add(swap);
 
   /// Late fee shown for my current payment (what the server would charge).
   int myLateFeeMinor = 0;
@@ -649,6 +666,9 @@ class _C {
 
   /// Shared half slots: each partner maps to the other.
   final partners = <String, String>{};
+
+  /// Turn swaps waiting, as the API sends them.
+  final swaps = <Map<String, dynamic>>[];
   int slotsOf(String u) => partners.containsKey(u) ? 0 : slots[u] ?? 1;
   int get seatsTaken => members.fold(0, (sum, u) => sum + slotsOf(u)) + partners.length ~/ 2;
   final cycles = <Map<String, dynamic>>[];

@@ -11,6 +11,7 @@ import {
 } from './circles.controller';
 import { CirclesRepository } from './circles.repository';
 import { CirclesService } from './circles.service';
+import { TurnSwapsService } from './turn-swaps.service';
 
 @Module({
   imports: [TokensModule, LedgerModule, PayoutsModule],
@@ -21,6 +22,7 @@ import { CirclesService } from './circles.service';
     CircleRoleGuard,
     CircleInvitationsRepository,
     CircleInvitationsService,
+    TurnSwapsService,
   ],
   exports: [CirclesRepository, CirclesService, CircleRoleGuard],
 })

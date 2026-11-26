@@ -590,10 +590,7 @@ export class CirclesRepository {
    * Each member's first turn, from the cycles (a member with several slots
    * receives more than once; both partners of a shared slot share a turn).
    */
-  private async syncFirstTurns(
-    tx: PoolClient,
-    circleId: string,
-  ): Promise<void> {
+  async syncFirstTurns(tx: PoolClient, circleId: string): Promise<void> {
     await tx.query(
       `UPDATE circle_members SET payout_position = NULL
        WHERE circle_id = $1 AND left_cycle IS NULL`,
@@ -878,4 +875,172 @@ export class CirclesRepository {
       ]),
     );
   }
+
+  // ---------------------------------------------------------- turn swaps
+
+  /** Requested or accepted swaps, oldest first, with cycle numbers. */
+  async openSwaps(db: Db, circleId: string): Promise<SwapRecord[]> {
+    const { rows } = await db.query<SwapRow>(
+      `${SWAP_SELECT} WHERE s.circle_id = $1 AND s.status IN ('requested', 'accepted')
+       ORDER BY s.created_at`,
+      [circleId],
+    );
+    return rows.map(toSwap);
+  }
+
+  async lockSwap(
+    tx: PoolClient,
+    circleId: string,
+    id: string,
+  ): Promise<SwapRecord | null> {
+    const { rows } = await tx.query<SwapRow>(
+      `${SWAP_SELECT} WHERE s.circle_id = $1 AND s.id = $2 FOR UPDATE OF s`,
+      [circleId, id],
+    );
+    return rows[0] ? toSwap(rows[0]) : null;
+  }
+
+  async insertSwap(
+    tx: PoolClient,
+    s: {
+      circleId: string;
+      requestedBy: string;
+      fromCycleId: string;
+      toUserId: string;
+      toCycleId: string;
+    },
+  ): Promise<string> {
+    const { rows } = await tx.query<{ id: string }>(
+      `INSERT INTO turn_swaps (circle_id, requested_by, from_cycle_id, to_user_id, to_cycle_id)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [s.circleId, s.requestedBy, s.fromCycleId, s.toUserId, s.toCycleId],
+    );
+    return rows[0].id;
+  }
+
+  /**
+   * accepted / declined: the other member's answer (responded_at).
+   * approved / rejected / cancelled (and declined): the end (decided_at).
+   */
+  async setSwapStatus(
+    tx: PoolClient,
+    id: string,
+    status: SwapStatus,
+    at: Date,
+    by: string,
+    note: string | null = null,
+  ): Promise<void> {
+    await tx.query(
+      `UPDATE turn_swaps SET status = $2::text, note = COALESCE($5, note),
+              responded_at = CASE WHEN $2::text IN ('accepted', 'declined') THEN $3 ELSE responded_at END,
+              decided_at = CASE WHEN $2::text = 'accepted' THEN decided_at ELSE $3 END,
+              decided_by = CASE WHEN $2::text = 'accepted' THEN decided_by ELSE $4::uuid END
+       WHERE id = $1`,
+      [id, status, at, by, note],
+    );
+  }
+
+  /** Any live payment (recorded or verified) in the cycle. */
+  async cycleHasPayments(db: Db, cycleId: string): Promise<boolean> {
+    const { rows } = await db.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM v_cycle_member_status
+       WHERE cycle_id = $1 AND contribution_id IS NOT NULL`,
+      [cycleId],
+    );
+    return rows[0].n > 0;
+  }
+
+  /** The two cycles trade recipients; first turns follow. */
+  async swapRecipients(
+    tx: PoolClient,
+    circleId: string,
+    a: string,
+    b: string,
+  ): Promise<void> {
+    await tx.query(
+      `UPDATE cycles c SET payout_user_id = o.payout_user_id
+       FROM cycles o
+       WHERE c.circle_id = $1 AND o.circle_id = $1
+         AND ((c.id = $2 AND o.id = $3) OR (c.id = $3 AND o.id = $2))`,
+      [circleId, a, b],
+    );
+    await this.syncFirstTurns(tx, circleId);
+  }
+
+  /** A turn that closed can no longer be swapped. */
+  async cancelSwapsForCycle(
+    tx: PoolClient,
+    cycleId: string,
+    at: Date,
+  ): Promise<void> {
+    await tx.query(
+      `UPDATE turn_swaps SET status = 'cancelled', decided_at = $2
+       WHERE status IN ('requested', 'accepted')
+         AND (from_cycle_id = $1 OR to_cycle_id = $1)`,
+      [cycleId, at],
+    );
+  }
+
+  /** Open swaps touching a member are cancelled when they leave. */
+  async cancelSwapsOf(
+    tx: PoolClient,
+    circleId: string,
+    userId: string,
+    at: Date,
+  ): Promise<void> {
+    await tx.query(
+      `UPDATE turn_swaps SET status = 'cancelled', decided_at = $3
+       WHERE circle_id = $1 AND status IN ('requested', 'accepted')
+         AND (requested_by = $2 OR to_user_id = $2)`,
+      [circleId, userId, at],
+    );
+  }
 }
+
+export type SwapStatus =
+  'requested' | 'accepted' | 'approved' | 'declined' | 'rejected' | 'cancelled';
+
+export interface SwapRecord {
+  id: string;
+  requestedBy: string;
+  fromCycleId: string;
+  fromCycle: number;
+  toUserId: string;
+  toCycleId: string;
+  toCycle: number;
+  status: SwapStatus;
+  createdAt: Date;
+  respondedAt: Date | null;
+}
+
+interface SwapRow {
+  id: string;
+  requested_by: string;
+  from_cycle_id: string;
+  from_cycle: number;
+  to_user_id: string;
+  to_cycle_id: string;
+  to_cycle: number;
+  status: SwapStatus;
+  created_at: Date;
+  responded_at: Date | null;
+}
+
+const SWAP_SELECT = `SELECT s.id, s.requested_by, s.from_cycle_id, f.number AS from_cycle, s.to_user_id,
+  s.to_cycle_id, t.number AS to_cycle, s.status, s.created_at, s.responded_at
+  FROM turn_swaps s
+  JOIN cycles f ON f.id = s.from_cycle_id
+  JOIN cycles t ON t.id = s.to_cycle_id`;
+
+const toSwap = (r: SwapRow): SwapRecord => ({
+  id: r.id,
+  requestedBy: r.requested_by,
+  fromCycleId: r.from_cycle_id,
+  fromCycle: r.from_cycle,
+  toUserId: r.to_user_id,
+  toCycleId: r.to_cycle_id,
+  toCycle: r.to_cycle,
+  status: r.status,
+  createdAt: r.created_at,
+  respondedAt: r.responded_at,
+});

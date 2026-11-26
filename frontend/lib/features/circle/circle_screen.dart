@@ -20,6 +20,7 @@ import '../../core/widgets/ps_list_row.dart';
 import '../../core/widgets/ps_section.dart';
 import '../../core/widgets/ps_sheet.dart';
 import '../../core/widgets/ps_status_badge.dart';
+import 'turn_swaps.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/widgets/error_banner.dart';
 import '../home/member_home_screen.dart' show JoinCodeCard;
@@ -575,9 +576,15 @@ class _LiveCircle extends StatelessWidget {
         ),
       ],
       const SizedBox(height: AppSpace.xxxl),
+      if (detail.swaps.isNotEmpty) ...[
+        SwapRequestsCard(detail: detail),
+        const SizedBox(height: AppSpace.l),
+      ],
       PsSectionHeader(title: l10n.cyclesTitle),
       for (final c in detail.cycles)
         PsListRow(
+          // another member's turn still to come: ask to swap for it
+          onTap: canAskSwap(detail, c) ? () => showAskSwapSheet(context, detail, c) : null,
           leading: Container(
             width: 42,
             height: 42,

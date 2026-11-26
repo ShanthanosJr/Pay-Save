@@ -327,6 +327,46 @@ void main() {
     expect(find.text('LKR 200'), findsOneWidget);
   });
 
+  testWidgets('A member asks to swap their turn for another member\'s', (tester) async {
+    final api = await pumpSignedIn(tester, FakeSeed.activeMember);
+    await tapText(tester, 'Circles');
+    // cycle 3 is Ruwan's; mine is cycle 2
+    final row = find.text('Ruwan Perera').last;
+    await tester.ensureVisible(row);
+    await tester.pumpAndSettle();
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text('Swap turns with Ruwan Perera?'), findsOneWidget);
+    await tapText(tester, 'Offer my turn in cycle 2 for cycle 3');
+    expect(api.calls.last, 'swap:c1:2:3');
+    expect(find.text('Swap request sent'), findsOneWidget);
+  });
+
+  testWidgets('The member asked can agree to a swap', (tester) async {
+    final api = await pumpSignedIn(
+      tester,
+      FakeSeed.activeMember,
+      setup: (api) => api.addSwap('c1', {
+        'id': 's1',
+        'requestedBy': FakeCirclesApi.ruwan,
+        'fromCycle': 3,
+        'toUserId': FakeCirclesApi.me,
+        'toCycle': 2,
+        'status': 'requested',
+        'createdAt': '2026-11-20T08:00:00Z',
+      }),
+    );
+    await tapText(tester, 'Circles');
+    expect(find.text('Turn swaps'), findsOneWidget);
+    expect(find.text('Ruwan Perera: cycle 3 ⇄ You: cycle 2'), findsOneWidget);
+    expect(find.text('Waiting for You to agree'), findsOneWidget);
+    await tester.ensureVisible(find.text('Agree'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Agree'));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'answer:c1:s1:accept');
+  });
+
   testWidgets('A member with two slots sees what they owe with its arithmetic', (tester) async {
     await pumpSignedIn(
       tester,

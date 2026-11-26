@@ -133,6 +133,14 @@ class CirclesApi {
   Future<CircleDetail> removeMember(String id, String userId, {String? reason}) =>
       _call(() => _detail(_dio.post('/circles/$id/members/$userId/remove', data: {'reason': ?reason})));
 
+  /// Ask another member to trade turns (CF-CE-05).
+  Future<CircleDetail> requestSwap(String id, {required int myCycle, required int theirCycle}) =>
+      _call(() => _detail(_dio.post('/circles/$id/swaps', data: {'myCycle': myCycle, 'theirCycle': theirCycle})));
+
+  /// accept / decline (the other member), approve / reject (organizer), cancel (requester).
+  Future<CircleDetail> answerSwap(String id, String swapId, String action) =>
+      _call(() => _detail(_dio.post('/circles/$id/swaps/$swapId/$action')));
+
   /// Organizer, draft only: grace period and late fee (CF-CE-04).
   Future<CircleDetail> setLateRules(String id, {required int graceDays, required int lateFeeMinor}) =>
       _call(() => _detail(_dio.patch('/circles/$id', data: {'graceDays': graceDays, 'lateFeeMinor': lateFeeMinor})));

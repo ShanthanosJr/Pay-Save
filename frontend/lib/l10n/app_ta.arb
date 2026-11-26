@@ -4049,5 +4049,93 @@
   "errInvalidLateFee": "தாமதக் கட்டணம் முழு ரூபாய்களில் இருக்க வேண்டும், ஒரு பங்களிப்புக்கு மேல் இருக்கக் கூடாது.",
   "@errInvalidLateFee": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapAsk": "சுற்றுகளை மாற்றக் கேள்",
+  "@swapAsk": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapAskTitle": "{name} உடன் சுற்றுகளை மாற்றவா?",
+  "@swapAskTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapAskBody": "{name} ஒப்புக்கொள்ள வேண்டும், பின்னர் ஒருங்கிணைப்பாளர் அங்கீகரிப்பார். அதுவரை எதுவும் மாறாது.",
+  "@swapAskBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapOffer": "சுற்று {theirs} க்காக சுற்று {mine} இல் உள்ள என் முறையை வழங்கு",
+  "@swapOffer": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapRequestedToast": "மாற்றக் கோரிக்கை அனுப்பப்பட்டது",
+  "@swapRequestedToast": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapsTitle": "சுற்று மாற்றங்கள்",
+  "@swapsTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapLine": "{from}: சுற்று {fromCycle} ⇄ {to}: சுற்று {toCycle}",
+  "@swapLine": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapWaitingMember": "{name} ஒப்புக்கொள்ளக் காத்திருக்கிறது",
+  "@swapWaitingMember": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapWaitingOrganizer": "ஒருங்கிணைப்பாளர் அங்கீகரிக்கக் காத்திருக்கிறது",
+  "@swapWaitingOrganizer": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapAccept": "ஒப்புக்கொள்",
+  "@swapAccept": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapDecline": "மறு",
+  "@swapDecline": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapApprove": "மாற்றத்தை அங்கீகரி",
+  "@swapApprove": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapReject": "நிராகரி",
+  "@swapReject": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "swapCancel": "கோரிக்கையை ரத்து செய்",
+  "@swapCancel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryTurnSwapped": "சுற்றுகள் மாற்றப்பட்டன",
+  "@entryTurnSwapped": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifSwapRequested": "சுற்று {cycle} இல் உள்ள உங்கள் முறையை மாற்ற ஒரு உறுப்பினர் கேட்கிறார்",
+  "@notifSwapRequested": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifSwapAccepted": "ஒரு சுற்று மாற்றம் உங்கள் ஒப்புதலுக்காகக் காத்திருக்கிறது",
+  "@notifSwapAccepted": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifSwapApproved": "சுற்று மாற்றம் அங்கீகரிக்கப்பட்டது: உங்கள் முறை இப்போது சுற்று {cycle}",
+  "@notifSwapApproved": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifSwapDeclined": "உங்கள் சுற்று மாற்றக் கோரிக்கை ஏற்கப்படவில்லை",
+  "@notifSwapDeclined": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errSwapPending": "இந்தச் சுற்றுகளில் ஒன்றுக்கு ஏற்கனவே மாற்றக் கோரிக்கை காத்திருக்கிறது.",
+  "@errSwapPending": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errSwapNotOpen": "இந்த மாற்றம் இனி காத்திருக்கவில்லை.",
+  "@errSwapNotOpen": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errSwapOutOfDate": "மாற்றம் கேட்ட பின் இந்தச் சுற்றுகள் மாறின. மீண்டும் கேளுங்கள்.",
+  "@errSwapOutOfDate": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

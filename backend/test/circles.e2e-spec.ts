@@ -1972,4 +1972,151 @@ describe('Circles & ledger (e2e)', () => {
       expect(await recipients()).toEqual([m2.id, org.id, m1.id]);
     });
   });
+  describe('defaults and the evidence pack (CF-CE-11)', () => {
+    let circle: CircleDetail;
+    const url = (n: number, u: User) =>
+      `/circles/${circle.id}/cycles/${n}/members/${u.id}/default`;
+    const defaultsOf = async (u: User) =>
+      (await detail(org, circle.id)).members.find((x) => x.userId === u.id)!
+        .defaults;
+    const pack = (viewer: User, about: User) =>
+      as(viewer)
+        .get(`/circles/${circle.id}/members/${about.id}/evidence-pack`)
+        .responseType('blob');
+
+    it('a default can be marked only once a payment is overdue', async () => {
+      circle = await createCircle(org, { name: 'Defaults', plannedCycles: 3 });
+      for (const u of [m1, m2])
+        await as(u)
+          .post('/circles/join', { code: circle.joinCode })
+          .expect(200);
+      await signAgreement(app, circle.id, [org, m1, m2].map(authOf));
+      await as(org)
+        .post(`/circles/${circle.id}/start`, { order: [org.id, m1.id, m2.id] })
+        .expect(200);
+      await expectError(
+        as(org).post(url(1, m1), { note: 'No payment' }),
+        409,
+        'NOT_OVERDUE',
+      );
+      await pool.query(
+        `UPDATE cycles SET due_date = $2::date WHERE circle_id = $1 AND number = 1`,
+        [circle.id, addDays(today, -3)],
+      );
+      await expectError(
+        as(m2).post(url(1, m1), { note: 'No payment' }),
+        403,
+        'FORBIDDEN_ROLE',
+      );
+      // the receiver of the cycle owed nothing
+      await expectError(
+        as(org).post(url(1, org), { note: 'No payment' }),
+        409,
+        'NOTHING_OWED',
+      );
+      await record(m2, circle.id).expect(201);
+      await expectError(
+        as(org).post(url(1, m2), { note: 'No payment' }),
+        409,
+        'MEMBER_HAS_PAYMENT',
+      );
+    });
+
+    it('the organizer marks a default; the member is told', async () => {
+      await as(org)
+        .post(url(1, m1), { note: 'Did not pay after two reminders' })
+        .expect(200);
+      expect(await defaultsOf(m1)).toMatchObject([
+        { cycleNumber: 1, amountMinor: UNIT },
+      ]);
+      await expectError(
+        as(org).post(url(1, m1), { note: 'Again' }),
+        409,
+        'ALREADY_DEFAULTED',
+      );
+      const { rows } = await pool.query<{
+        kind: string;
+        payload: { reason: string };
+      }>(
+        `SELECT kind, payload FROM notifications
+         WHERE user_id = $1 AND circle_id = $2 AND kind = 'default_marked'`,
+        [m1.id, circle.id],
+      );
+      expect(rows[0].payload.reason).toBe('Did not pay after two reminders');
+    });
+
+    it('the evidence pack is a PDF whose fingerprint is on the record', async () => {
+      await expectError(
+        as(m2).get(`/circles/${circle.id}/members/${m1.id}/evidence-pack`),
+        403,
+        'FORBIDDEN_ROLE',
+      );
+      const res = await pack(org, m1).expect(200);
+      expect(res.headers['content-type']).toBe('application/pdf');
+      const pdf = res.body as Buffer;
+      expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
+      const { rows } = await pool.query<{
+        subject_user_id: string;
+        payload: { sha256: string };
+      }>(
+        `SELECT subject_user_id, payload FROM ledger_entries
+         WHERE circle_id = $1 AND entry_type = 'evidence_pack_issued'`,
+        [circle.id],
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0].subject_user_id).toBe(m1.id);
+      expect(rows[0].payload.sha256).toBe(
+        createHash('sha256').update(pdf).digest('hex'),
+      );
+      const told = await pool.query(
+        `SELECT 1 FROM notifications
+         WHERE user_id = $1 AND circle_id = $2 AND kind = 'evidence_pack_issued'`,
+        [m1.id, circle.id],
+      );
+      expect(told.rowCount).toBe(1);
+      // a member may print their own record
+      await pack(m1, m1).expect(200);
+    });
+
+    it('a default is withdrawn with a reason, never edited', async () => {
+      const [d] = await defaultsOf(m1);
+      await as(org)
+        .post(`/circles/${circle.id}/defaults/${d.entryId}/withdraw`, {
+          reason: 'Paid in cash on Friday',
+        })
+        .expect(200);
+      expect(await defaultsOf(m1)).toEqual([]);
+      await expectError(
+        as(org).post(`/circles/${circle.id}/defaults/${d.entryId}/withdraw`, {
+          reason: 'Again',
+        }),
+        409,
+        'ENTRY_CORRECTED',
+      );
+      const { rows } = await pool.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM ledger_entries
+         WHERE circle_id = $1 AND entry_type = 'default_marked'`,
+        [circle.id],
+      );
+      expect(rows[0].n).toBe(1);
+    });
+
+    it('after a cycle closes unpaid, the default can be marked again', async () => {
+      const e = (await detail(org, circle.id)).current!.members.find(
+        (x) => x.userId === m2.id,
+      )!;
+      await as(org)
+        .post(
+          `/circles/${circle.id}/contributions/${e.contributionEntryId}/verify`,
+        )
+        .expect(201);
+      await as(org)
+        .post(`/circles/${circle.id}/cycles/1/close`, { acknowledgeUnpaid: 1 })
+        .expect(200);
+      await as(org)
+        .post(url(1, m1), { note: 'Still unpaid at close' })
+        .expect(200);
+      expect(await defaultsOf(m1)).toHaveLength(1);
+    });
+  });
 });

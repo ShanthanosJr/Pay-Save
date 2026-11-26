@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 
@@ -132,6 +134,23 @@ class CirclesApi {
   /// A [reason] is required once the circle is running.
   Future<CircleDetail> removeMember(String id, String userId, {String? reason}) =>
       _call(() => _detail(_dio.post('/circles/$id/members/$userId/remove', data: {'reason': ?reason})));
+
+  /// Organizer: a missed payment becomes a default, with a note (CF-CE-11).
+  Future<CircleDetail> markDefault(String id, int cycleNumber, String userId, String note) =>
+      _call(() => _detail(_dio.post('/circles/$id/cycles/$cycleNumber/members/$userId/default', data: {'note': note})));
+
+  /// Organizer: settled later or marked by mistake.
+  Future<CircleDetail> withdrawDefault(String id, String entryId, String reason) =>
+      _call(() => _detail(_dio.post('/circles/$id/defaults/$entryId/withdraw', data: {'reason': reason})));
+
+  /// The evidence pack PDF about [userId] (organizer, or a member for themself).
+  Future<Uint8List> evidencePack(String id, String userId) => _call(() async {
+        final r = await _dio.get<List<int>>(
+          '/circles/$id/members/$userId/evidence-pack',
+          options: Options(responseType: ResponseType.bytes),
+        );
+        return Uint8List.fromList(r.data!);
+      });
 
   /// Ask another member to trade turns (CF-CE-05).
   Future<CircleDetail> requestSwap(String id, {required int myCycle, required int theirCycle}) =>

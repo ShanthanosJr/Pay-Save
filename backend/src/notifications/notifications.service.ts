@@ -29,7 +29,9 @@ export type NotificationKind =
   | 'swap_requested'
   | 'swap_accepted'
   | 'swap_approved'
-  | 'swap_declined';
+  | 'swap_declined'
+  | 'default_marked'
+  | 'evidence_pack_issued';
 
 export interface NewNotification {
   userId: string;

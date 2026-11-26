@@ -2905,5 +2905,79 @@
   "notifSwapDeclined": "Your turn swap request was not agreed",
   "errSwapPending": "One of these turns already has a swap request waiting.",
   "errSwapNotOpen": "This swap is no longer waiting.",
-  "errSwapOutOfDate": "These turns changed since the swap was asked for. Ask again."
+  "errSwapOutOfDate": "These turns changed since the swap was asked for. Ask again.",
+  "memberActions": "More for {name}",
+  "@memberActions": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "markDefault": "Mark cycle {cycle} as a default",
+  "@markDefault": {
+    "placeholders": {
+      "cycle": {
+        "type": "int"
+      }
+    }
+  },
+  "markDefaultTitle": "Mark a default?",
+  "markDefaultBody": "{name} did not pay {amount} for cycle {cycle}. The member is told, and it goes on the circle's record. You can withdraw it later if they settle.",
+  "@markDefaultBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      },
+      "cycle": {
+        "type": "int"
+      }
+    }
+  },
+  "defaultNoteLabel": "Note (the member sees this)",
+  "defaultNoteHint": "e.g. No payment after two reminders",
+  "withdrawDefault": "Withdraw default for cycle {cycle}",
+  "@withdrawDefault": {
+    "placeholders": {
+      "cycle": {
+        "type": "int"
+      }
+    }
+  },
+  "withdrawDefaultTitle": "Withdraw this default?",
+  "withdrawReasonHint": "e.g. Paid in cash on Friday",
+  "evidencePack": "Evidence pack (PDF)",
+  "evidencePackBody": "The signed agreement, every payment and reminder, and the defaults marked, for a Mediation Board. Making it is recorded, and the member is told.",
+  "defaultedCycles": "Defaulted: cycle {cycles}",
+  "@defaultedCycles": {
+    "placeholders": {
+      "cycles": {
+        "type": "String"
+      }
+    }
+  },
+  "entryDefaultMarked": "Default marked · cycle {cycle}",
+  "@entryDefaultMarked": {
+    "placeholders": {
+      "cycle": {
+        "type": "int"
+      }
+    }
+  },
+  "entryEvidencePack": "Evidence pack issued",
+  "withdrawnWord": "Withdrawn",
+  "notifDefaultMarked": "Your missed payment for cycle {cycle} was marked as a default",
+  "@notifDefaultMarked": {
+    "placeholders": {
+      "cycle": {
+        "type": "int"
+      }
+    }
+  },
+  "notifEvidencePack": "The organizer made an evidence pack of your payments",
+  "errNotOverdue": "A default can be marked once the grace period has passed.",
+  "errAlreadyDefaulted": "This default is already marked."
 }

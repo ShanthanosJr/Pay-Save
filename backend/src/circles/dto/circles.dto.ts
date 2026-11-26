@@ -211,6 +211,14 @@ export class SwapAnswerDto {
   reason?: string;
 }
 
+export class MarkDefaultDto {
+  /** Why: shown to the member and printed in the evidence pack. */
+  @Transform(trim)
+  @IsString()
+  @Length(3, 200)
+  note!: string;
+}
+
 export class SignAgreementDto {
   @IsString()
   @Matches(/^[0-9a-f]{64}$/)

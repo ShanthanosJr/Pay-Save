@@ -66,6 +66,10 @@ String messageFor(AppLocalizations l10n, Object error) {
       return l10n.errSwapNotOpen;
     case 'SWAP_OUT_OF_DATE':
       return l10n.errSwapOutOfDate;
+    case 'NOT_OVERDUE':
+      return l10n.errNotOverdue;
+    case 'ALREADY_DEFAULTED':
+      return l10n.errAlreadyDefaulted;
     case 'PAYOUT_DETAILS_MISSING':
       return l10n.errPayoutMissingStart;
     case 'PAYOUT_METHOD_IN_USE':

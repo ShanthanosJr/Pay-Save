@@ -967,6 +967,40 @@ export class CirclesRepository {
     await this.syncFirstTurns(tx, circleId);
   }
 
+  /** Defaults still standing (not withdrawn), per member (CF-CE-11). */
+  async liveDefaults(
+    db: Db,
+    circleId: string,
+  ): Promise<
+    {
+      userId: string;
+      entryId: string;
+      cycleNumber: number;
+      amountMinor: number;
+    }[]
+  > {
+    const { rows } = await db.query<{
+      subject_user_id: string;
+      id: string;
+      number: number;
+      amount_minor: string;
+    }>(
+      `SELECT e.subject_user_id, e.id, cy.number, e.amount_minor
+       FROM ledger_entries e JOIN cycles cy ON cy.id = e.cycle_id
+       WHERE e.circle_id = $1 AND e.entry_type::text = 'default_marked'
+         AND NOT EXISTS (SELECT 1 FROM ledger_entries c
+                         WHERE c.entry_type = 'correction' AND c.target_entry_id = e.id)
+       ORDER BY cy.number`,
+      [circleId],
+    );
+    return rows.map((r) => ({
+      userId: r.subject_user_id,
+      entryId: r.id,
+      cycleNumber: r.number,
+      amountMinor: toInt(r.amount_minor),
+    }));
+  }
+
   /** A turn that closed can no longer be swapped. */
   async cancelSwapsForCycle(
     tx: PoolClient,

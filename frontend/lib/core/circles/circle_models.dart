@@ -40,6 +40,12 @@ enum LedgerType {
   /// Two members traded turns (CF-CE-05).
   turnSwapped,
 
+  /// The organizer marked a missed payment as a default (CF-CE-11).
+  defaultMarked,
+
+  /// An evidence pack PDF was issued about a member.
+  evidencePackIssued,
+
   /// A type this version of the app does not know yet.
   unknown,
 }
@@ -267,6 +273,7 @@ class CircleMember {
     this.slots = 1,
     this.halfPartnerId,
     this.turns = const [],
+    this.defaults = const [],
     this.avatarUrl,
     this.payoutReady = false,
     this.payoutKinds = const [],
@@ -289,6 +296,9 @@ class CircleMember {
 
   /// Every cycle this member receives, once started.
   final List<int> turns;
+
+  /// Missed payments marked as defaults (not withdrawn).
+  final List<MemberDefault> defaults;
   final String? avatarUrl;
 
   /// Has shared at least one way to be paid (kinds only, never details).
@@ -307,6 +317,9 @@ class CircleMember {
         payoutPosition: j['payoutPosition'] == null ? null : _int(j['payoutPosition']),
         slots: _int(j['slots'] ?? 1),
         halfPartnerId: j['halfPartnerId'] as String?,
+        defaults: [
+          for (final d in j['defaults'] as List? ?? const []) MemberDefault.fromJson(d as Map<String, dynamic>),
+        ],
         turns: [
           for (final t in j['turns'] as List? ?? [?j['payoutPosition']]) _int(t),
         ],
@@ -314,6 +327,21 @@ class CircleMember {
         payoutReady: (j['payout'] as Map?)?['ready'] as bool? ?? false,
         payoutKinds: [for (final k in (j['payout'] as Map?)?['kinds'] as List? ?? const []) PayoutKind.parse(k)],
         kycTier: (j['kycTier'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// A missed payment the organizer marked as a default; its ledger entry.
+class MemberDefault {
+  const MemberDefault({required this.entryId, required this.cycleNumber, required this.amountMinor});
+
+  final String entryId;
+  final int cycleNumber;
+  final int amountMinor;
+
+  factory MemberDefault.fromJson(Map<String, dynamic> j) => MemberDefault(
+        entryId: j['entryId'] as String,
+        cycleNumber: _int(j['cycleNumber']),
+        amountMinor: _int(j['amountMinor']),
       );
 }
 

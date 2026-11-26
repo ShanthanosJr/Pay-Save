@@ -21,7 +21,11 @@ export type LedgerEntryType =
   /** A payment recorded after the grace period; targets the contribution. */
   | 'late_fee'
   /** Two members traded turns (CF-CE-05). */
-  | 'turn_swapped';
+  | 'turn_swapped'
+  /** The organizer marked a member's missed payment as a default (CF-CE-11). */
+  | 'default_marked'
+  /** An evidence pack PDF was issued; payload holds its SHA-256. */
+  | 'evidence_pack_issued';
 
 export interface AppendInput {
   circleId: string;

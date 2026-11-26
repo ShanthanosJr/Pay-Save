@@ -1158,6 +1158,7 @@ export class CirclesService {
           .map((x) => x.userId)
       : [];
     const payouts = await this.repo.payoutEntries(db, circleId);
+    const defaults = await this.repo.liveDefaults(db, circleId);
     // open swap requests: only the two members and the organizer see one
     const swaps = (await this.repo.openSwaps(db, circleId)).filter(
       (x) => isOrganizer || x.requestedBy === userId || x.toUserId === userId,
@@ -1213,6 +1214,13 @@ export class CirclesService {
         slots: x.slots,
         halfPartnerId: x.halfPartnerId,
         turns: turnsOf(cycles, x.userId),
+        defaults: defaults
+          .filter((d) => d.userId === x.userId)
+          .map(({ entryId, cycleNumber, amountMinor }) => ({
+            entryId,
+            cycleNumber,
+            amountMinor,
+          })),
         isYou: x.userId === userId,
         joinedCycle: x.joinedCycle,
         kycTier: x.kycTier,

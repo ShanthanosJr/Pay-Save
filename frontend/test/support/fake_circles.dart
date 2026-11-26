@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
 import 'package:pay_and_save/core/api/api_exception.dart';
@@ -151,7 +153,7 @@ class FakeCirclesApi extends CirclesApi {
     String statusFor(String u) {
       if (n == null) return 'due';
       final e = _liveContribution(c, u, n);
-      return e == null ? 'due' : _statusOf(c, e['id'] as String);
+      return e == null ? (overdue.contains(u) ? 'overdue' : 'due') : _statusOf(c, e['id'] as String);
     }
 
     List<String> idsWith(String s) => [
@@ -219,6 +221,7 @@ class FakeCirclesApi extends CirclesApi {
             'payoutPosition': c.positions[u],
             'slots': c.slotsOf(u),
             'halfPartnerId': c.partners[u],
+            'defaults': c.defaults[u] ?? const [],
             'turns': [for (final x in c.cycles) if (x['recipientUserId'] == u) x['number']],
             'isYou': u == me,
             'joinedCycle': 1,
@@ -421,6 +424,35 @@ class FakeCirclesApi extends CirclesApi {
     calls.add('answer:$id:$swapId:$action');
     _get(id).swaps.removeWhere((s) => s['id'] == swapId);
     return _detailOf(id);
+  }
+
+  /// Members whose open-cycle payment is past the grace period.
+  final overdue = <String>{};
+
+  @override
+  Future<CircleDetail> markDefault(String id, int cycleNumber, String userId, String note) async {
+    calls.add('default:$id:$cycleNumber:$userId:$note');
+    _get(id).defaults.putIfAbsent(userId, () => []).add({
+      'entryId': 'd${calls.length}',
+      'cycleNumber': cycleNumber,
+      'amountMinor': 500000,
+    });
+    return _detailOf(id);
+  }
+
+  @override
+  Future<CircleDetail> withdrawDefault(String id, String entryId, String reason) async {
+    calls.add('withdraw:$id:$entryId:$reason');
+    for (final l in _get(id).defaults.values) {
+      l.removeWhere((d) => d['entryId'] == entryId);
+    }
+    return _detailOf(id);
+  }
+
+  @override
+  Future<Uint8List> evidencePack(String id, String userId) async {
+    calls.add('evidence:$id:$userId');
+    return Uint8List.fromList('%PDF-1.3'.codeUnits);
   }
 
   /// Test setup: a swap waiting in [circleId].
@@ -669,6 +701,9 @@ class _C {
 
   /// Turn swaps waiting, as the API sends them.
   final swaps = <Map<String, dynamic>>[];
+
+  /// Defaults marked, per member, as the API sends them.
+  final defaults = <String, List<Map<String, dynamic>>>{};
   int slotsOf(String u) => partners.containsKey(u) ? 0 : slots[u] ?? 1;
   int get seatsTaken => members.fold(0, (sum, u) => sum + slotsOf(u)) + partners.length ~/ 2;
   final cycles = <Map<String, dynamic>>[];

@@ -47,6 +47,8 @@ String notificationTitle(AppLocalizations l10n, AppNotification n) {
     'swap_accepted' => l10n.notifSwapAccepted,
     'swap_approved' => l10n.notifSwapApproved(cycle),
     'swap_declined' => l10n.notifSwapDeclined,
+    'default_marked' => l10n.notifDefaultMarked(cycle),
+    'evidence_pack_issued' => l10n.notifEvidencePack,
     _ => l10n.notifGeneric,
   };
 }
@@ -59,7 +61,7 @@ String? notificationDetail(AppLocalizations l10n, AppNotification n) {
   return switch (n.kind) {
     'payment_rejected' => n.textOf('reason'),
     'payout_details_changed' => l10n.notifPayoutDetailsChangedBody,
-    'member_removed' || 'swap_declined' => n.textOf('reason'),
+    'member_removed' || 'swap_declined' || 'default_marked' => n.textOf('reason'),
     'cycle_closed' || 'payout_due_to_you' when total != null && count != null && unit != null =>
       l10n.arithmeticVerified(count, formatLkr(unit), formatLkr(total)),
     'circle_started' when n.intOf('turn') != null => l10n.turnNumber(n.intOf('turn')!),
@@ -84,6 +86,8 @@ String? notificationDetail(AppLocalizations l10n, AppNotification n) {
       'circle_cancelled' => (Icons.cancel_rounded, PsBadgeTone.neutral),
       'swap_requested' || 'swap_accepted' || 'swap_approved' => (Icons.swap_vert_rounded, PsBadgeTone.mint),
       'swap_declined' => (Icons.swap_vert_rounded, PsBadgeTone.neutral),
+      'default_marked' => (Icons.report_rounded, PsBadgeTone.warning),
+      'evidence_pack_issued' => (Icons.picture_as_pdf_rounded, PsBadgeTone.neutral),
       'dispute_consent_requested' || 'dispute_updated' => (Icons.gavel_rounded, PsBadgeTone.mint),
       _ => (Icons.groups_rounded, PsBadgeTone.mint),
     };

@@ -4137,5 +4137,81 @@
   "errSwapOutOfDate": "මාරුව ඉල්ලූ පසු මෙම වාර වෙනස් විය. නැවත ඉල්ලන්න.",
   "@errSwapOutOfDate": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "memberActions": "{name} සඳහා තවත්",
+  "@memberActions": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "markDefault": "චක්‍රය {cycle} පැහැර හැරීමක් ලෙස සටහන් කරන්න",
+  "@markDefault": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "markDefaultTitle": "පැහැර හැරීමක් සටහන් කරන්නද?",
+  "@markDefaultTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "markDefaultBody": "{name} චක්‍රය {cycle} සඳහා {amount} ගෙවූයේ නැත. සාමාජිකයාට දැනුම් දෙන අතර, එය සීට්ටුවේ වාර්තාවට එක් වේ. පසුව ඔවුන් ගෙවුවහොත් ඔබට එය ඉවත් කළ හැක.",
+  "@markDefaultBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "defaultNoteLabel": "සටහන (සාමාජිකයාට පෙනේ)",
+  "@defaultNoteLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "defaultNoteHint": "උදා. මතක් කිරීම් දෙකකට පසුවත් ගෙවීමක් නැත",
+  "@defaultNoteHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "withdrawDefault": "චක්‍රය {cycle} හි පැහැර හැරීම ඉවත් කරන්න",
+  "@withdrawDefault": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "withdrawDefaultTitle": "මෙම පැහැර හැරීම ඉවත් කරන්නද?",
+  "@withdrawDefaultTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "withdrawReasonHint": "උදා. සිකුරාදා මුදලින් ගෙවුවා",
+  "@withdrawReasonHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "evidencePack": "සාක්ෂි පැකේජය (PDF)",
+  "@evidencePack": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "evidencePackBody": "සමථ මණ්ඩලයක් සඳහා අත්සන් කළ ගිවිසුම, සියලු ගෙවීම් සහ මතක් කිරීම්, සහ සටහන් කළ පැහැර හැරීම්. එය සෑදීම සටහන් වන අතර සාමාජිකයාට දැනුම් දෙයි.",
+  "@evidencePackBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "defaultedCycles": "පැහැර හැරියා: චක්‍රය {cycles}",
+  "@defaultedCycles": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryDefaultMarked": "පැහැර හැරීම සටහන් විය · චක්‍රය {cycle}",
+  "@entryDefaultMarked": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryEvidencePack": "සාක්ෂි පැකේජයක් නිකුත් විය",
+  "@entryEvidencePack": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "withdrawnWord": "ඉවත් කළා",
+  "@withdrawnWord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifDefaultMarked": "චක්‍රය {cycle} සඳහා ඔබ නොගෙවූ මුදල පැහැර හැරීමක් ලෙස සටහන් විය",
+  "@notifDefaultMarked": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifEvidencePack": "සංවිධායක ඔබේ ගෙවීම් පිළිබඳ සාක්ෂි පැකේජයක් සෑදුවා",
+  "@notifEvidencePack": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errNotOverdue": "සහන කාලය අවසන් වූ පසු පැහැර හැරීමක් සටහන් කළ හැක.",
+  "@errNotOverdue": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errAlreadyDefaulted": "මෙම පැහැර හැරීම දැනටමත් සටහන් කර ඇත.",
+  "@errAlreadyDefaulted": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

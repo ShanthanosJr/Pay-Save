@@ -20,6 +20,7 @@ import '../../core/widgets/ps_list_row.dart';
 import '../../core/widgets/ps_section.dart';
 import '../../core/widgets/ps_sheet.dart';
 import '../../core/widgets/ps_status_badge.dart';
+import 'member_defaults.dart';
 import 'turn_swaps.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../auth/widgets/error_banner.dart';
@@ -695,21 +696,37 @@ class _MemberRow extends StatelessWidget {
       else if (member.payoutPosition != null)
         l10n.turnNumber(member.payoutPosition!),
       if (member.sharesSlot) l10n.halfSlotWith(detail.memberById(member.halfPartnerId!)?.displayName ?? ''),
+      if (member.defaults.isNotEmpty) l10n.defaultedCycles(member.defaults.map((d) => d.cycleNumber).join(', ')),
       if (member.role == CircleRole.organizer) l10n.organizerLabel,
       if (member.isVerified) l10n.identityVerified,
       if (status?.reference != null) status!.reference!,
     ].join(' · ');
 
+    final badge = st == null
+        // no status this cycle: this member is the one being paid
+        ? (current != null && detail.cycles.any((c) => c.number == current.number && c.receives(member.userId))
+            ? PsStatusPill(label: l10n.turnCurrent, tone: PsPillTone.success, icon: Icons.south_west_rounded)
+            : null)
+        : PsStatusBadge(status: st, label: st == ContributionStatus.recorded ? l10n.filterPending : statusLabel(l10n, st));
+    // defaults and the evidence pack: the organizer for anyone, a member for themself
+    final more = s.isOrganizer || member.isYou
+        ? IconButton(
+            tooltip: l10n.memberActions(member.displayName),
+            icon: const Icon(Icons.more_vert_rounded),
+            onPressed: () => showMemberActionsSheet(
+              context,
+              detail: detail,
+              member: member,
+              overdueCycle: st == ContributionStatus.overdue ? current?.number : null,
+              owedMinor: status?.dueMinor,
+            ),
+          )
+        : null;
     return PsListRow(
       leading: PsAvatar(name: member.displayName, size: 46),
       title: member.isYou ? '${member.displayName} (${l10n.youLabel})' : member.displayName,
       subtitle: subtitle.isEmpty ? null : subtitle,
-      trailing: st == null
-          // no status this cycle: this member is the one being paid
-          ? (current != null && detail.cycles.any((c) => c.number == current.number && c.receives(member.userId))
-              ? PsStatusPill(label: l10n.turnCurrent, tone: PsPillTone.success, icon: Icons.south_west_rounded)
-              : null)
-          : PsStatusBadge(status: st, label: st == ContributionStatus.recorded ? l10n.filterPending : statusLabel(l10n, st)),
+      trailing: more == null ? badge : Row(mainAxisSize: MainAxisSize.min, children: [?badge, more]),
       showChevron: onTap != null,
       onTap: onTap,
     );

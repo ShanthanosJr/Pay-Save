@@ -88,6 +88,8 @@ export interface CircleDetail extends CircleSummary {
     halfPartnerId: string | null;
     /** Cycle numbers this member receives, once started. */
     turns: number[];
+    /** Missed payments the organizer marked as defaults (not withdrawn). */
+    defaults: { entryId: string; cycleNumber: number; amountMinor: number }[];
     isYou: boolean;
     joinedCycle: number;
     /** Identity tier: 0 phone, 1 NIC + selfie (shown as "Verified"), 2 bank. */

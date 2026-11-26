@@ -10,6 +10,7 @@ import {
   Post,
   Put,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
 import { SharePayoutMethodsDto } from '../payouts/dto/payouts.dto';
@@ -21,6 +22,9 @@ import { CircleRole, CurrentMembership } from './circle-role.guard';
 import type { Membership } from './circle-role.guard';
 import { CirclesService } from './circles.service';
 import { TurnSwapsService } from './turn-swaps.service';
+import { DefaultsService } from './defaults.service';
+import { RejectContributionDto } from '../contributions/dto/contributions.dto';
+import type { Response } from 'express';
 import {
   AcceptInvitationDto,
   CircleSettingsDto,
@@ -33,6 +37,7 @@ import {
   RequestSwapDto,
   SetSlotsDto,
   SwapAnswerDto,
+  MarkDefaultDto,
   ShareSlotDto,
   SignAgreementDto,
   StartCircleDto,
@@ -45,6 +50,7 @@ export class CirclesController {
     private readonly circles: CirclesService,
     private readonly invitations: CircleInvitationsService,
     private readonly swaps: TurnSwapsService,
+    private readonly defaults: DefaultsService,
   ) {}
 
   @Post()
@@ -275,6 +281,51 @@ export class CirclesController {
     @Param('swapId') swapId: string,
   ) {
     return this.swaps.cancel(m, swapId);
+  }
+
+  /** Organizer marks a missed payment as a default (CF-CE-11). */
+  @Post(':id/cycles/:n/members/:userId/default')
+  @HttpCode(200)
+  @CircleRole('organizer')
+  markDefault(
+    @CurrentMembership() m: Membership,
+    @Param('n') n: string,
+    @Param('userId', new ParseUUIDPipe()) userId: string,
+    @Body() dto: MarkDefaultDto,
+  ) {
+    return this.defaults.mark(m, n, userId, dto.note);
+  }
+
+  /** Settled later or marked by mistake: a correction with a reason. */
+  @Post(':id/defaults/:entryId/withdraw')
+  @HttpCode(200)
+  @CircleRole('organizer')
+  withdrawDefault(
+    @CurrentMembership() m: Membership,
+    @Param('entryId') entryId: string,
+    @Body() dto: RejectContributionDto,
+  ) {
+    return this.defaults.withdraw(m, entryId, dto.reason);
+  }
+
+  /** PDF for a Mediation Board: the organizer for anyone, a member for themself. */
+  @Get(':id/members/:userId/evidence-pack')
+  @CircleRole('member')
+  async evidencePack(
+    @CurrentMembership() m: Membership,
+    @Param('userId', new ParseUUIDPipe()) userId: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const { pdf, fileName } = await this.defaults.evidencePack(m, userId);
+    res
+      .status(200)
+      .set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${fileName}"`,
+        'Content-Length': String(pdf.length),
+        'Cache-Control': 'private, no-store',
+      })
+      .end(pdf);
   }
 
   @Get(':id/ledger')

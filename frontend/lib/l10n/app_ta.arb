@@ -4137,5 +4137,81 @@
   "errSwapOutOfDate": "மாற்றம் கேட்ட பின் இந்தச் சுற்றுகள் மாறின. மீண்டும் கேளுங்கள்.",
   "@errSwapOutOfDate": {
     "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "memberActions": "{name} க்கு மேலும்",
+  "@memberActions": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "markDefault": "சுற்று {cycle} ஐ தவறலாகப் பதிவு செய்",
+  "@markDefault": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "markDefaultTitle": "தவறலைப் பதிவு செய்யவா?",
+  "@markDefaultTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "markDefaultBody": "{name} சுற்று {cycle} க்கு {amount} செலுத்தவில்லை. உறுப்பினருக்குத் தெரிவிக்கப்படும், அது சீட்டின் பதிவில் சேரும். பின்னர் அவர் செலுத்தினால் நீங்கள் அதைத் திரும்பப் பெறலாம்.",
+  "@markDefaultBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "defaultNoteLabel": "குறிப்பு (உறுப்பினருக்குத் தெரியும்)",
+  "@defaultNoteLabel": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "defaultNoteHint": "எ.கா. இரண்டு நினைவூட்டல்களுக்குப் பின்னும் கொடுப்பனவு இல்லை",
+  "@defaultNoteHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "withdrawDefault": "சுற்று {cycle} இன் தவறலைத் திரும்பப் பெறு",
+  "@withdrawDefault": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "withdrawDefaultTitle": "இந்தத் தவறலைத் திரும்பப் பெறவா?",
+  "@withdrawDefaultTitle": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "withdrawReasonHint": "எ.கா. வெள்ளிக்கிழமை பணமாகச் செலுத்தினார்",
+  "@withdrawReasonHint": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "evidencePack": "சான்றுத் தொகுப்பு (PDF)",
+  "@evidencePack": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "evidencePackBody": "சமரச சபைக்காக கையொப்பமிட்ட ஒப்பந்தம், அனைத்து கொடுப்பனவுகள் மற்றும் நினைவூட்டல்கள், பதிவான தவறல்கள். அதை உருவாக்குவது பதிவாகும், உறுப்பினருக்குத் தெரிவிக்கப்படும்.",
+  "@evidencePackBody": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "defaultedCycles": "தவறல்: சுற்று {cycles}",
+  "@defaultedCycles": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryDefaultMarked": "தவறல் பதிவானது · சுற்று {cycle}",
+  "@entryDefaultMarked": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "entryEvidencePack": "சான்றுத் தொகுப்பு வழங்கப்பட்டது",
+  "@entryEvidencePack": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "withdrawnWord": "திரும்பப் பெறப்பட்டது",
+  "@withdrawnWord": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifDefaultMarked": "சுற்று {cycle} க்கு நீங்கள் செலுத்தாத தொகை தவறலாகப் பதிவானது",
+  "@notifDefaultMarked": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "notifEvidencePack": "ஒருங்கிணைப்பாளர் உங்கள் கொடுப்பனவுகளின் சான்றுத் தொகுப்பை உருவாக்கினார்",
+  "@notifEvidencePack": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errNotOverdue": "சலுகைக் காலம் முடிந்த பின் தவறலைப் பதிவு செய்யலாம்.",
+  "@errNotOverdue": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
+  },
+  "errAlreadyDefaulted": "இந்தத் தவறல் ஏற்கனவே பதிவாகியுள்ளது.",
+  "@errAlreadyDefaulted": {
+    "description": "TODO(translate): drafted by an AI agent, needs native-speaker review"
   }
 }

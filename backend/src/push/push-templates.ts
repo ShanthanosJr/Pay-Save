@@ -244,6 +244,34 @@ const T: Record<string, Record<Language, Render>> = {
       body: `${c.circle} · உங்கள் முறை முன்பு போலவே இருக்கும்`,
     }),
   },
+  default_marked: {
+    en: (c) => ({
+      title: 'Missed payment marked as a default',
+      body: `${c.circle} · cycle ${c.cycle} · ${c.amount}`,
+    }),
+    si: (c) => ({
+      title: 'නොගෙවූ මුදල පැහැර හැරීමක් ලෙස සටහන් විය',
+      body: `${c.circle} · චක්‍රය ${c.cycle} · ${c.amount}`,
+    }),
+    ta: (c) => ({
+      title: 'செலுத்தாத தொகை தவறலாகப் பதிவானது',
+      body: `${c.circle} · சுற்று ${c.cycle} · ${c.amount}`,
+    }),
+  },
+  evidence_pack_issued: {
+    en: (c) => ({
+      title: 'An evidence pack was made about your payments',
+      body: `${c.circle}: the organizer printed your record. You can see it in the circle's history.`,
+    }),
+    si: (c) => ({
+      title: 'ඔබේ ගෙවීම් පිළිබඳ සාක්ෂි පැකේජයක් සෑදුවා',
+      body: `${c.circle}: සංවිධායක ඔබේ වාර්තාව මුද්‍රණය කළා. එය සීට්ටුවේ ඉතිහාසයේ දැකිය හැක.`,
+    }),
+    ta: (c) => ({
+      title: 'உங்கள் கொடுப்பனவுகள் பற்றிய சான்றுத் தொகுப்பு உருவாக்கப்பட்டது',
+      body: `${c.circle}: ஒருங்கிணைப்பாளர் உங்கள் பதிவை அச்சிட்டார். சீட்டின் வரலாற்றில் காணலாம்.`,
+    }),
+  },
   circle_cancelled: {
     en: (c) => ({
       title: 'Circle cancelled',

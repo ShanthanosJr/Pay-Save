@@ -231,6 +231,25 @@ class _EntryRow extends ConsumerWidget {
           title: l10n.entryTurnSwapped,
           subtitle: '${e.reference} · $when',
         );
+      case LedgerType.defaultMarked:
+        final withdrawn = byId.values.any((x) => x.type == LedgerType.correction && x.targetEntryId == e.id);
+        return PsListRow(
+          icon: Icons.report_rounded,
+          tone: PsBadgeTone.warning,
+          title: '$who${l10n.entryDefaultMarked(e.cycleNumber ?? 0)}',
+          onTap: dispute,
+          subtitle: [e.reference, if (e.note != null) '“${e.note}”', when].join(' · '),
+          trailing: withdrawn
+              ? PsStatusPill(label: l10n.withdrawnWord, tone: PsPillTone.neutral, icon: Icons.undo_rounded, filled: false)
+              : Text(formatLkr(e.amountMinor ?? 0), style: AppText.label.copyWith(color: AppColors.warning)),
+        );
+      case LedgerType.evidencePackIssued:
+        return PsListRow(
+          icon: Icons.picture_as_pdf_rounded,
+          tone: PsBadgeTone.neutral,
+          title: '$who${l10n.entryEvidencePack}',
+          subtitle: [e.reference, l10n.recordedBy(e.actorName), when].join(' · '),
+        );
       case LedgerType.unknown:
         return PsListRow(icon: Icons.receipt_long_rounded, tone: PsBadgeTone.neutral, title: l10n.entryOther, subtitle: '${e.reference} · $when');
     }

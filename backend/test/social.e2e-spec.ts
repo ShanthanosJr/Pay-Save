@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
-import request from 'supertest';
 import { App } from 'supertest/types';
 import {
   RecordingSender,
@@ -10,6 +9,7 @@ import {
   createTestApp,
   registerUser,
   verifyPhone,
+  api,
 } from './support/app';
 import { TestDatabase, createTestDatabase } from './support/test-db';
 
@@ -31,7 +31,7 @@ describe('Profile, people and chat (e2e)', () => {
   let a: TestUser;
   let b: TestUser;
   let c: TestUser;
-  const http = () => request(app.getHttpServer());
+  const http = () => api(app);
 
   const becomePals = async (x: TestUser, y: TestUser) => {
     await http().put(`/people/${y.id}/pal`).set(x.auth).expect(200);
